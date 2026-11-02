@@ -1,3 +1,4 @@
+from app.services.ratelimit import RateLimitedClient
 from app.jobs import JobManager
 import asyncio
 import logging
@@ -8,7 +9,7 @@ import httpx
 
 from app.client import GraphGithubClient
 from app.config import settings
-from app.constants import ALL_NOISE, HOSTING_BLOCKLIST, NORM, SLUG_MAP
+from app.constants import ALL_NOISE, NORM, NOISE, SLUG_MAP, is_generic_host
 from app.models import PKGInfo, ProjectLinks
 from app.reporting.ops import DepOpsLogger
 from app.processor import ImageProcessor
@@ -29,6 +30,22 @@ for lang_map in NORM.values():
     all_norm.update({k.lower(): v for k, v in lang_map.items()})
 
 
+def _is_noise(norm_name: str, key: str, dep_origin: str) -> bool:
+    """Check noise for the package's own ecosystem.
+
+    `ALL_NOISE` is a union of every language. Using it here would let a generic
+    Go name such as "json" hide a Python/TS package with the same canonical
+    name, so keep the check origin-aware.
+
+    Only the canonical name and slug are checked. A group can contain several
+    raw names and `resolve()` picks one arbitrarily; checking that raw name
+    would let a noisy sub-crate (for example `serde_derive`) hide its branded
+    parent (Serde).
+    """
+    noise = NOISE.get(dep_origin, ALL_NOISE) if dep_origin else ALL_NOISE
+    return norm_name.lower() in noise or key in noise
+
+
 class ImageResolver:
     def __init__(
         self,
@@ -38,7 +55,9 @@ class ImageResolver:
         cache: Optional[DepsDB] = None,
         job_manager:Optional[JobManager] = None,
         exporter: Optional[DepOpsLogger] = None,
+        client:Optional[httpx.AsyncClient] = None 
     ):
+
         self.cache = cache or DepsDB()
         self.url_cache: dict[str, str] = {}
         self.failed_icons: list[dict] = []
@@ -50,19 +69,23 @@ class ImageResolver:
         self.resolved_urls: dict[str, str] = {}
         self.exporter = exporter
 
-        client_headers = headers or {"User-Agent": "logo-ext/1.0"}
-        self.client = httpx.AsyncClient(timeout=timeout, headers=client_headers)
-        self.github_token = github_token
-        self.ghc = GraphGithubClient(token=github_token)
+        contact = settings.crates_contact_email or "dineshthumma15@gmail.com"
+        repo_url = settings.app_repo_url or "https://github.com/DineshThumma9/LibCloud"
+        default_ua = f"LibCloud-IconResolver/1.0 (contact: {contact}; {repo_url})"
+        client_headers = headers or {"User-Agent": default_ua}
+        self.client = client or RateLimitedClient(timeout=timeout, headers=client_headers)
+        self.ghc = GraphGithubClient(token=github_token, client=self.client)
+        self.github_token = self.ghc.token
 
         # Image processing & validation
         self.processor = ImageProcessor()
         self.job_manager = job_manager
         # Resolution strategies
         self.db_cache = DBCache(cache=self.cache, processor=self.processor)
-        self.iconlib = IconLib(self.client, self.processor, self.url_cache)
+        catalog_store = getattr(self.cache, "catalog_store", None)
+        self.iconlib = IconLib(self.client, self.processor, self.url_cache, catalog_store=catalog_store)
         self.registry = RegistryStrategy(self.client, self.processor, self.url_cache)
-        self.github = HeuristicStrategy(self.client, self.processor, github_token, self.url_cache, self.ghc)
+        self.github = HeuristicStrategy(self.client, self.processor, self.github_token, self.url_cache, self.ghc)
         self.favicon = FaviconStrategy(self.client, self.processor, self.url_cache)
 
     @property
@@ -131,13 +154,20 @@ class ImageResolver:
                     res_h = await self.github.resolve(owner, repo, pkg_name)
                     if res_h:
                         return await self._emit_resolved(slug, norm_name, res_h, strategy="github")
+
+                    # Fall back to GitHub organization avatar
+                    avatar = await self.github.resolve_avatar(owner, pkg_name)
+                    if avatar:
+                        return await self._emit_resolved(slug, norm_name, avatar, strategy="github_avatar")
+                return None
             elif "/" in pkg_name:
                 parts = [p for p in pkg_name.split("/") if p]
                 domain = parts[0]
-                if domain not in HOSTING_BLOCKLIST and "." in domain:
+                if not is_generic_host(domain):
                     res_fav = await self.favicon.resolve_domain(domain, pkg_name)
                     if res_fav:
                         return await self._emit_resolved(slug, norm_name, res_fav, strategy="favicon")
+                return None
 
         # Registry lookup (PyPI, npm, Maven, Cargo, RubyGems)
         links = await self.registry.get_links(pkg_name, dep_origin)
@@ -185,6 +215,7 @@ class ImageResolver:
         self,
         pkg_dic: Union[dict[str, Union[PKGInfo, int]], Iterable[tuple[str, Union[PKGInfo, int]]]],
         export_csv: bool = True,
+        theme: Optional[str] = None,
     ) -> list[tuple[str, str, int]]:
         """
         Resolves all packages to data URI icons.
@@ -208,7 +239,7 @@ class ImageResolver:
                 dep_origin = ""
                 raw_name = norm_name
 
-            if canonical_name.lower() in ALL_NOISE or raw_name.lower() in ALL_NOISE or key in ALL_NOISE:
+            if _is_noise(canonical_name, key, dep_origin):
                 continue
 
             if key in grouped:
@@ -235,6 +266,9 @@ class ImageResolver:
 
                 # Check DB cache first
                 slug = SLUG_MAP.get(norm_name, norm_name)
+                if not slug.startswith(("http://", "https://")):
+                    slug = slug.lower()
+
                 cached = await self.db_cache.resolve(slug)
                 if cached:
                     cached_icon, method, cached_url = cached
@@ -245,7 +279,7 @@ class ImageResolver:
                     return (norm_name, cached_icon, count)
 
                 # 1. Check icon libraries first (Devicon, SimpleIcons, Iconify)
-                res_cdn = await self.iconlib.resolve(slug)
+                res_cdn = await self.iconlib.resolve(slug, theme=theme)
                 if res_cdn:
                     icon, method, source_url = res_cdn
                     self.recovery_stats[method] += 1

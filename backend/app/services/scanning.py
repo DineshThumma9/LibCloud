@@ -14,6 +14,7 @@ from app.config import settings
 import time 
 from typing import Optional
 import os 
+import httpx 
 
 
 log = logging.getLogger(__name__)
@@ -34,11 +35,12 @@ class GraphGithubAPI:
         allow_fork: bool = False,
         job_manager: Optional[JobManager] = None,
         report_dir: Optional[Path] = None,
+        client:Optional[httpx.AsyncClient] = None 
     ):
         self.token = token or os.environ.get("GITHUB_TOKEN")
         self.allow_fork = allow_fork 
         self.username = username
-        self.ghc = GraphGithubClient(token=self.token)
+        self.ghc = GraphGithubClient(token=self.token, client=client)
         self.dep_db = DepsDB()
         self.parser = DependencyParser()
         self.job_manager = job_manager 
@@ -163,15 +165,22 @@ class GraphGithubAPI:
         res = await self.dep_db.get_repo_deps(username=self.username, repo=repo, repo_sha=repo_sha)
         if res:
             pkg_dic = defaultdict(PKGInfo)
-            for norm, data in res.items():
+            for norm_key, data in res.items():
                 if isinstance(data, dict):
-                    pkg_dic[norm] = PKGInfo(
-                        count=data.get("count", 0),
-                        dep_origin=data.get("dep_origin", ""),
-                        raw_names=set(data.get("raw_names", []))
-                    )
+                    dep_origin = data.get("dep_origin", "")
+                    count = data.get("count", 0)
+                    raw_names = set(data.get("raw_names", []))
+                    # Re-normalize using current rules so normalization/noise updates take effect even on cache hits
+                    norm, lang = self.parser.normalize_pkg(norm_key, dep_origin)
+                    if norm:
+                        pkg = pkg_dic[norm]
+                        pkg.count += count
+                        pkg.dep_origin = lang or dep_origin
+                        pkg.raw_names.update(raw_names)
                 else:
-                    pkg_dic[norm] = data
+                    norm, _ = self.parser.normalize_pkg(norm_key, "")
+                    if norm:
+                        pkg_dic[norm] = data
             log.info("  ⚡ [Cache HIT: Repo] %s/%s (%d packages restored — scan skipped)", self.username, repo, len(pkg_dic))
             await self._emit_packages(repo, pkg_dic)
             if self.job_manager:

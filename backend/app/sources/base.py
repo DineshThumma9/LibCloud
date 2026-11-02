@@ -13,6 +13,7 @@ class BaseStrategy:
         processor: ImageProcessor,
         url_cache: Optional[dict[str, str]] = None,
     ):
+         
         self.client = client
         self.processor = processor
         self.url_cache = url_cache if url_cache is not None else {}
@@ -35,10 +36,10 @@ class BaseStrategy:
             log.debug("Failed fetching image from %s: %s", url, e)
         return None
 
-    async def _fetch_json(self, url: str) -> Optional[dict]:
+    async def _fetch_json(self, url: str, headers: Optional[dict] = None) -> Optional[dict]:
         """Fetch JSON data from package registries."""
         try:
-            res = await self.client.get(url, follow_redirects=True)
+            res = await self.client.get(url, headers=headers, follow_redirects=True)
             if res.status_code == 200:
                 return res.json()
             log.debug("HTTP %d for registry JSON: %s", res.status_code, url)

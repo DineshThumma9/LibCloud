@@ -27,3 +27,10 @@ backend/output
 backend/data/
 backend/.env.dev 
 *.env 
+run.log
+*.log 
+*.archive 
+backend/scripts/*
+backend/resolved/*
+backend/failed/*
+*.csv

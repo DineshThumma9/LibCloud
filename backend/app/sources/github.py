@@ -4,11 +4,15 @@ from typing import Optional
 from urllib.parse import quote_plus, urlparse
 import httpx
 from app.client import GraphGithubClient
+from app.constants import is_generic_host
 from app.queries import IMAGE_QUERY
 from app.processor import ImageProcessor
 from app.sources.base import BaseStrategy
 
 log = logging.getLogger(__name__)
+
+# Org avatars for these owners are language/tooling logos, not package logos.
+GENERIC_AVATAR_ORGS = {"golang", "rust-lang", "rust-lang-nursery", "google", "golangci"}
 
 
 def _data_uri_bytes(uri: str) -> bytes:
@@ -162,6 +166,21 @@ class HeuristicStrategy(BaseStrategy):
                         log.info("✓ Icon hit for %r via custom OpenGraph (%s)", pkg_name or repo, og_url)
                         return icon, "github_opengraph", og_url
 
+            # Use only the site's real favicon. Guessed /logo.svg paths produce
+            # generic 404 pages and unrelated site chrome on many homepages.
+            homepage = data.get("homepageUrl")
+            if homepage:
+                domain = urlparse(homepage).netloc
+                if domain and not is_generic_host(domain):
+                    fav_url = (
+                        "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON"
+                        f"&fallback_opts=TYPE,SIZE,URL&url=https://{domain}&size=128"
+                    )
+                    icon = await self._fetch_image(fav_url)
+                    if icon:
+                        log.info("✓ Icon hit for %r via homepage favicon (%s)", pkg_name or repo, domain)
+                        return icon, "homepage_favicon", fav_url
+
         return None
 
     async def search_repo(self, pkg_name: str) -> Optional[tuple[str, str, Optional[str]]]:
@@ -187,7 +206,7 @@ class HeuristicStrategy(BaseStrategy):
                         custom_domain = None
                         if item.get("homepage"):
                             parsed_hp = urlparse(item["homepage"]).netloc
-                            if parsed_hp and parsed_hp not in ("github.com", "gitlab.com", "pypi.org"):
+                            if parsed_hp and not is_generic_host(parsed_hp):
                                 custom_domain = parsed_hp
                         return owner, repo, custom_domain
             elif res_search.status_code in (403, 429):
@@ -197,6 +216,9 @@ class HeuristicStrategy(BaseStrategy):
         return None
 
     async def resolve_avatar(self, owner: str, pkg_name: str = "") -> Optional[tuple[str, str, str]]:
+        if owner.lower() in GENERIC_AVATAR_ORGS:
+            log.debug("Skipping generic organization avatar for %r (%s)", pkg_name or owner, owner)
+            return None
         if not await self._is_github_org(owner):
             log.debug("Skipping avatar for %r: %s is a personal User account", pkg_name or owner, owner)
             return None

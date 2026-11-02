@@ -3,6 +3,7 @@
 from typing import Optional
 
 from app.config import settings
+from app.storage.catalog import CatalogStore
 from app.storage.icons import IconStore
 from app.storage.mongo import get_client
 from app.storage.repos import RepoStore
@@ -17,6 +18,7 @@ class DepsDB:
         target_db = db_name or settings.mongo_db_name
         self.db_client = get_client(uri)
         self.db = self.db_client[target_db]
+        self.catalog_store = CatalogStore(self.db)
         self.icon_store = IconStore(self.db)
         self.repo_store = RepoStore(self.db)
         self.run_store = RunStore(self.db)

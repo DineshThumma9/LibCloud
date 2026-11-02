@@ -28,13 +28,14 @@ if not USERNAME:
     sys.exit(1)
 
 # ── logging ────────────────────────────────────────────────────────────────
+LOG_FILE = Path(__file__).resolve().parent.parent / "run.log"
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s  %(levelname)-8s  %(name)s  %(message)s",
     datefmt="%H:%M:%S",
     handlers=[
         logging.StreamHandler(),
-        logging.FileHandler("run.log", mode="w", encoding="utf-8"),
+        logging.FileHandler(LOG_FILE, mode="a", encoding="utf-8"),
     ],
 )
 

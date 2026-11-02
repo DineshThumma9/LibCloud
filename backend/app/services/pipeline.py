@@ -91,10 +91,14 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
             "run_id": run.run_id,
         })
 
-        async with GraphGithubAPI(username=username, token=token, job_manager=job_manager) as api:
-            pkg_dic = await api.fetch_all_repos_deps()
-
-            async with ImageResolver(github_token=token, job_manager=job_manager) as resolver:
+        async with ImageResolver(github_token=token, job_manager=job_manager) as resolver:
+            async with GraphGithubAPI(
+                username=username,
+                token=token,
+                job_manager=job_manager,
+                client=resolver.client,
+            ) as api:
+                pkg_dic = await api.fetch_all_repos_deps()
                 badge_items = await resolver.resolve(pkg_dic)
     except asyncio.CancelledError:
         status = "cancelled"

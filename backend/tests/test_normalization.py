@@ -134,9 +134,22 @@ class TestTechnologyNormalization:
             ("fs", "package.json", "Node.js", "ts"),
             ("expo-constants", "package.json", "Expo", "ts"),
             ("@nextui-org/react", "package.json", "HeroUI", "ts"),
-            ("@nomiclabs/hardhat-ethers", "package.json", "nomiclabs", "ts"),
+            ("@nomiclabs/hardhat-ethers", "package.json", "hardhat-ethers", "ts"),
             ("@nomicfoundation/hardhat-ethers", "package.json", "nomiclabs", "ts"),
             ("@tabler/icons-react", "package.json", "Tabler Icons", "ts"),
+            ("appleboy/ssh-action@v1.0.3", ".github/workflows/ci.yml", "GitHub Actions", "actions"),
+            ("pygithub", "requirements.txt", "GitHub", "py"),
+            ("PyGithub", "pyproject.toml", "GitHub", "py"),
+            # Polyglot cleaners keep the owner/group/scope for normalization.
+            ("github.com/jackc/pgx/v5", "go.mod", "PostgreSQL", "go"),
+            ("github.com/gorilla/csrf", "go.mod", "Gorilla", "go"),
+            ("androidx.compose.material3:material3", "build.gradle.kts", "Material Design", "kotlin"),
+            ("io.ktor:ktor-client", "build.gradle.kts", "Ktor", "kotlin"),
+            ("@resvg/resvg-js", "package.json", "Resvg", "ts"),
+            ("@heroicons/react", "package.json", "Heroicons", "ts"),
+            ("@alloc/quick-lru", "package.json", "quick-lru", "ts"),
+            ("@jridgewell/resolve-uri", "package.json", "resolve-uri", "ts"),
+            ("tauri-plugin-sql", "Cargo.toml", "Tauri", "rust"),
         ]
 
         for raw, fname, expected_norm, expected_lang in cases:
@@ -160,7 +173,118 @@ class TestTechnologyNormalization:
             ("zkpdf-lib", "Cargo.toml"),
             ("github.com/peterh/liner", "go.mod"),
             ("github.com/mattn/go-runewidth", "go.mod"),
+            ("github.com/dustin/go-humanize", "go.mod"),
+            ("github.com/google/uuid", "go.mod"),
+            ("github.com/kballard/go-shellquote", "go.mod"),
+            ("github.com/google/pprof", "go.mod"),
+            ("google.golang.org/genproto", "go.mod"),
+            ("google.golang.org/genproto/googleapis/api", "go.mod"),
+            ("gopkg.in/yaml.v3", "go.mod"),
+            ("golang.org/x/exp", "go.mod"),
+            ("golang.org/x/mod", "go.mod"),
+            ("modernc.org/libc", "go.mod"),
+            ("github.com/klauspost/compress", "go.mod"),
+            ("github.com/hashicorp/go-hclog", "go.mod"),
+            ("anyhow", "Cargo.toml"),
+            ("rand", "Cargo.toml"),
+            ("rayon", "Cargo.toml"),
+            ("chrono", "Cargo.toml"),
+            ("regex-automata", "Cargo.toml"),
+            ("tokio-util", "Cargo.toml"),
+            ("hyper-util", "Cargo.toml"),
+            ("clap_derive", "Cargo.toml"),
+            ("serde_derive", "Cargo.toml"),
+            ("sqlx-core", "Cargo.toml"),
+            ("diesel_derives", "Cargo.toml"),
+            ("github.com/hashicorp/go-hclog", "go.mod"),
+            ("libc", "Cargo.toml"),
+            ("futures", "Cargo.toml"),
+            ("uuid", "Cargo.toml"),
+            ("tempfile", "Cargo.toml"),
+            ("winnow", "Cargo.toml"),
+            ("yansi", "Cargo.toml"),
+            ("toml", "Cargo.toml"),
+            ("globset", "Cargo.toml"),
+            ("thiserror", "Cargo.toml"),
+            ("androidx.navigation:navigation-fragment-ktx", "build.gradle.kts"),
+            ("com.google.guava:guava", "pom.xml"),
+            ("commons-io:commons-io", "pom.xml"),
+            ("json", "Gemfile"),
+            ("faker", "Gemfile"),
+            ("simplecov", "Gemfile"),
+            ("watchdog", "requirements.txt"),
+            ("pynacl", "requirements.txt"),
+            ("PyNaCl", "pyproject.toml"),
+            ("bufferutil", "package.json"),
+            ("utf-8-validate", "package.json"),
+            ("ws", "package.json"),
+            ("stream", "package.json"),
+            ("supports-color", "package.json"),
+            ("@swc-node/register", "package.json"),
+            ("express-http-proxy", "package.json"),
+            ("metro-react-native-babel-preset", "package.json"),
+            ("@pmmmwh/react-refresh-webpack-plugin", "package.json"),
+            ("jest-util", "package.json"),
+            ("jest-environment-node", "package.json"),
+            ("hiredis", "requirements.txt"),
+            ("more-itertools", "pyproject.toml"),
+            ("androidx.core:core-ktx", "build.gradle.kts"),
+            ("androidx.appcompat:appcompat", "build.gradle"),
+            ("androidx.constraintlayout:constraintlayout", "build.gradle.kts"),
+            ("car-ui-lib", "build.gradle"),
+            ("org.apache.poi:poi-ooxml", "pom.xml"),
+            ("reflect-metadata", "package.json"),
+            ("source-map-support", "package.json"),
+            ("better-sqlite3", "package.json"),
+            ("@repo/typescript-config", "package.json"),
+            ("aiofiles", "requirements.txt"),
+            ("pathspec", "requirements.txt"),
+            ("rank-bm25", "requirements.txt"),
+            ("com.itextpdf:io", "pom.xml"),
+            ("com.itextpdf:kernel", "pom.xml"),
+            ("com.fasterxml.jackson.datatype:jackson-datatype-jsr310", "pom.xml"),
+            ("androidx.core:core-splashscreen", "build.gradle.kts"),
         ]
         for raw, fname in noise_samples:
             norm, lang = parser.normalize_pkg(raw, fname)
             assert norm is None, f"Expected {raw} in {fname} to be filtered as noise, got {norm}"
+
+    def test_noise_keeps_branded_packages(self):
+        parser = DependencyParser()
+        cases = [
+            ("serde_json", "Cargo.toml", "Serde", "rust"),
+            ("tokio", "Cargo.toml", "Tokio", "rust"),
+            ("clap", "Cargo.toml", "Clap", "rust"),
+            ("axum", "Cargo.toml", "Axum", "rust"),
+            ("diesel", "Cargo.toml", "Diesel", "rust"),
+            ("rusqlite", "Cargo.toml", "SQLite", "rust"),
+            ("tauri-plugin-sql", "Cargo.toml", "Tauri", "rust"),
+            ("go.uber.org/zap", "go.mod", "Zap", "go"),
+            ("github.com/sirupsen/logrus", "go.mod", "Logrus", "go"),
+            ("github.com/rs/zerolog", "go.mod", "Zerolog", "go"),
+            ("github.com/gin-gonic/gin", "go.mod", "Gin", "go"),
+            ("github.com/spf13/cobra", "go.mod", "Cobra", "go"),
+            ("github.com/alecthomas/kong", "go.mod", "Kong", "go"),
+            ("modernc.org/sqlite", "go.mod", "SQLite", "go"),
+            ("github.com/mattn/go-sqlite3", "go.mod", "SQLite", "go"),
+            ("github.com/jackc/pgx/v5", "go.mod", "PostgreSQL", "go"),
+            ("github.com/go-sql-driver/mysql", "go.mod", "MySQL", "go"),
+            ("io.ktor:ktor-client", "build.gradle.kts", "Ktor", "kotlin"),
+            ("org.jetbrains.kotlinx:kotlinx-coroutines-test", "build.gradle.kts", "Kotlin", "kotlin"),
+            ("org.junit.jupiter:junit-jupiter", "pom.xml", "JUnit", "java"),
+            ("rails", "Gemfile", "Ruby on Rails", "ruby"),
+            ("rspec", "Gemfile", "RSpec", "ruby"),
+        ]
+        for raw, fname, expected_norm, expected_lang in cases:
+            norm, lang = parser.normalize_pkg(raw, fname)
+            assert norm == expected_norm, f"Expected {raw} -> {expected_norm}, got {norm}"
+            assert lang == expected_lang
+
+    def test_noise_does_not_leak_between_languages(self):
+        from app.services.icons import _is_noise
+
+        assert _is_noise("yaml", "pyyaml", "py") is False
+        assert _is_noise("json", "requests", "py") is False
+        assert _is_noise("yaml", "yaml.v3", "go") is True
+        assert _is_noise("json", "json", "go") is True
+        assert _is_noise("Serde", "serde", "rust") is False

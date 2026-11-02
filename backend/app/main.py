@@ -1,4 +1,8 @@
 import logging
+import os
+import sys
+from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -6,15 +10,45 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.routes import health, ops, scan, shares
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s  %(levelname)-8s  %(name)s  %(message)s",
-    datefmt="%H:%M:%S",
-)
+LOG_FILE = Path(os.getenv("LOG_FILE", Path(__file__).resolve().parent.parent / "run.log"))
+
+
+def setup_logging():
+    LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    formatter = logging.Formatter(
+        fmt="%(asctime)s  %(levelname)-8s  %(name)s  %(message)s",
+        datefmt="%H:%M:%S",
+    )
+
+    stream_handler = logging.StreamHandler(sys.stdout)
+    stream_handler.setFormatter(formatter)
+
+    file_handler = logging.FileHandler(LOG_FILE, mode="a", encoding="utf-8")
+    file_handler.setFormatter(formatter)
+
+    root_logger = logging.getLogger()
+    root_logger.setLevel(logging.INFO)
+    root_logger.handlers = [stream_handler, file_handler]
+
+    # Propagate uvicorn and app loggers to root so they stream to stdout and file
+    for logger_name in ("uvicorn", "uvicorn.error", "uvicorn.access", "app"):
+        l = logging.getLogger(logger_name)
+        l.propagate = True
+
+
+setup_logging()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    setup_logging()
+    logging.info("Server started. Logging to console and %s", LOG_FILE)
+    yield
+    logging.info("Server shutting down.")
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="LibCloud")
+    app = FastAPI(title="LibCloud", lifespan=lifespan)
 
     origins = [
         "http://localhost:5173",

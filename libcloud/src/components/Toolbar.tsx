@@ -405,7 +405,7 @@ export function Toolbar({
                   README Markdown
                 </p>
                 <code className="block break-all font-mono text-[10px] leading-snug text-ink/80">
-                  [![My Tech Stack](https://your-app/s/abc123/cloud.svg)](https://your-app/s/abc123)
+                  [![My Tech Stack](https://libcloud.fastapicloud.dev/s/{username}/cloud.svg)](https://libcloud.fastapicloud.dev/s/{username}/cloud.svg)
                 </code>
               </div>
 

@@ -237,6 +237,31 @@ ACTION_PREFIX_NORM: dict[str, str] = {
 }
 
 
+def _lookup_names(raw: str, lang: str) -> list[str]:
+    """Names to test against NORM/NOISE, most specific first.
+
+    The cleaner drops the owner/group/scope; normalization still needs it.
+    """
+    name = raw.strip()
+    if lang == "go":
+        name = re.sub(r"/v[0-9]+$", "", name)
+        parts = [p for p in name.split("/") if p]
+        if len(parts) >= 3 and "." in parts[0]:
+            names = [parts[2], parts[1], "/".join(parts[:3])]
+        else:
+            names = [parts[-1] if parts else name]
+    elif lang == "actions":
+        names = [name.split("@")[0].strip()]
+    elif lang == "ts" and name.startswith("@") and "/" in name:
+        scope, pkg = name[1:].split("/", 1)
+        names = [name, scope.strip(), pkg.strip()]
+    elif lang in ("java", "kotlin") and ":" in name:
+        names = [name, name.split(":")[-1]]
+    else:
+        names = [name]
+    return list(dict.fromkeys(n for n in names if n))
+
+
 class DependencyParser:
 
     def __init__(self):
@@ -268,7 +293,7 @@ class DependencyParser:
 
     def normalize_pkg(self, dep_name: str, dep_origin: str) -> tuple[Optional[str], Optional[str]]:
         fname = Path(dep_origin).name
-        lang = pkg_to_lang.get(fname)
+        lang = dep_origin if dep_origin in NORM else pkg_to_lang.get(fname)
         if not lang and ("workflow" in str(dep_origin).lower() or fname.endswith((".yml", ".yaml"))):
             lang = "actions"
 
@@ -289,8 +314,13 @@ class DependencyParser:
 
         clean_fn = clean_pkg.get(lang)
         cln_pkg = clean_fn(dep_name) if clean_fn else dep_name
+        candidates = _lookup_names(dep_name, lang)
 
-        if cln_pkg in NOISE.get(lang, set()):
+        noise = NOISE.get(lang, set())
+        # Scoped npm noise lives on the scope (@types/*, @babel/*); Go owners are
+        # not package identity, so only the full name/clean name count there.
+        noise_names = candidates if lang == "ts" else [dep_name, cln_pkg]
+        if any(name in noise for name in noise_names):
             record_key = (dep_name, cln_pkg, dep_origin)
             if record_key not in self._seen_filtered:
                 self._seen_filtered.add(record_key)
@@ -310,11 +340,18 @@ class DependencyParser:
                 if cln_pkg.startswith(prefix):
                     return canonical, lang
 
-        norm_name = NORM.get(lang, {}).get(cln_pkg, None)
+        norm_name = None
+        for candidate in candidates:
+            norm_name = NORM.get(lang, {}).get(candidate)
+            if norm_name:
+                break
         if not norm_name:
-            for pattern, canonical in NORM_PATTERNS.get(lang, ()):
-                if pattern.match(cln_pkg):
-                    norm_name = canonical
+            for candidate in candidates:
+                for pattern, canonical in NORM_PATTERNS.get(lang, ()):
+                    if pattern.match(candidate):
+                        norm_name = canonical
+                        break
+                if norm_name:
                     break
         if not norm_name:
             record_key = (dep_name, cln_pkg, dep_origin)

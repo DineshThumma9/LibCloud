@@ -1,25 +1,96 @@
+import json
 import os
 from pathlib import Path
-from typing import Optional
-from pydantic import field_validator
-from pydantic_settings import BaseSettings 
+from typing import Any, Optional
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+env_path = ".env" if os.getenv("ENV") == "prod" else ".env.dev"
+load_dotenv(Path(__file__).resolve().parent.parent / env_path)
+
+
+# Default per-host limits: host -> (requests per second, burst capacity).
+# Override these from RATE_LIMITS or RATE_LIMIT_OVERRIDES (JSON).
+DEFAULT_RATE_LIMITS: dict[str, list[float]] = {
+    "crates.io": [1.0, 1],
+    "api.iconify.design": [5.0, 10],
+    "cdn.jsdelivr.net": [15.0, 20],
+    "cdn.simpleicons.org": [15.0, 20],
+    "registry.npmjs.org": [15.0, 20],
+    "api.github.com": [2.0, 5],
+    "raw.githubusercontent.com": [10.0, 10],
+    "github.com": [5.0, 5],
+    "t1.gstatic.com": [10.0, 10],
+    "search.maven.org": [5.0, 5],
+    "repo1.maven.org": [5.0, 5],
+    "pypi.org": [10.0, 10],
+    "rubygems.org": [5.0, 5],
+}
+
+
+def _coerce_rate_limits(value: Any) -> dict[str, list[float]]:
+    """Accept a JSON string or dict and normalize it to host -> [rate, burst]."""
+    if value is None or value == "":
+        return {}
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError as exc:
+            raise ValueError("rate limits must be valid JSON") from exc
+    if not isinstance(value, dict):
+        raise ValueError("rate limits must be a JSON object")
+
+    normalized: dict[str, list[float]] = {}
+    for raw_host, raw_limit in value.items():
+        host = str(raw_host).strip().lower()
+        if not host:
+            continue
+        if isinstance(raw_limit, dict):
+            raw_limit = [raw_limit.get("rate"), raw_limit.get("burst")]
+        if not isinstance(raw_limit, (list, tuple)) or len(raw_limit) != 2:
+            raise ValueError(
+                f"rate limit for {host!r} must be [requests_per_second, burst]"
+            )
+        rate = float(raw_limit[0])
+        burst = int(raw_limit[1])
+        if rate <= 0 or burst < 1:
+            raise ValueError(
+                f"rate limit for {host!r} must have rate > 0 and burst >= 1"
+            )
+        normalized[host] = [rate, burst]
+    return normalized
+
 
 class Settings(BaseSettings):
     port: int = 8000
     host: str = "0.0.0.0"
     mongo_uri: Optional[str] = None
     mongo_db_name: str = "my_mongodb"
-    frontend_url:str = ""
-    max_concurrent_repo_scans: int = 5 
+    frontend_url: str = ""
+    max_concurrent_repo_scans: int = 5
     max_concurrent_icon_resolves: int = 10
     request_timeout_seconds: float = 10.0
     runs_dir: str = str(Path(__file__).resolve().parent.parent / "data" / "runs")
     ops_user: str = ""
     ops_password: str = ""
-    
+
+    # Contact & upstream policy identity
+    crates_contact_email: str = "dineshthumma15@gmail.com"
+    app_repo_url: str = "https://github.com/DineshThumma9/LibCloud"
+
+    # Rate limiting. Configure these from the environment / .env file.
+    rate_limits: dict[str, list[float]] = Field(
+        default_factory=lambda: {k: list(v) for k, v in DEFAULT_RATE_LIMITS.items()}
+    )
+    rate_limit_overrides: dict[str, list[float]] = Field(default_factory=dict)
+    rate_limit_default_rps: float = 10.0
+    rate_limit_default_burst: int = 10
+    rate_limit_max_retries: int = 3
+    rate_limit_backoff_base_seconds: float = 1.0
+    rate_limit_backoff_max_seconds: float = 30.0
 
     @field_validator("port", mode="before")
     @classmethod
@@ -27,6 +98,18 @@ class Settings(BaseSettings):
         if isinstance(v, str) and not v.strip():
             return 8000
         return v
+
+    @field_validator("rate_limits", "rate_limit_overrides", mode="before")
+    @classmethod
+    def parse_rate_limits(cls, v):
+        return _coerce_rate_limits(v)
+
+    def effective_rate_limits(self) -> dict[str, tuple[float, int]]:
+        """Default host limits with RATE_LIMIT_OVERRIDES applied."""
+        limits = {host: (float(rate), int(burst)) for host, (rate, burst) in self.rate_limits.items()}
+        for host, (rate, burst) in self.rate_limit_overrides.items():
+            limits[host] = (float(rate), int(burst))
+        return limits
 
     def get_mongo_uri(self) -> str:
         raw_uri = (self.mongo_uri or os.environ.get("MONGO_URI", "")).strip()
@@ -42,5 +125,6 @@ class Settings(BaseSettings):
         if user and pwd:
             return f"mongodb://{user}:{pwd}@{host}:{port}/{db}?authSource=admin"
         return f"mongodb://{host}:{port}/{db}"
+
 
 settings = Settings()

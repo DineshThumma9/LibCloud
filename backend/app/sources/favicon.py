@@ -3,6 +3,7 @@ import re
 from typing import Optional
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
+from app.constants import is_generic_host
 from app.sources.base import BaseStrategy
 
 log = logging.getLogger(__name__)
@@ -12,7 +13,7 @@ class FaviconStrategy(BaseStrategy):
     favicon_url: str = "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://{domain}&size=128"
 
     async def resolve_domain(self, domain: str, pkg_name: str = "") -> Optional[tuple[str, str, str]]:
-        if not domain or "." not in domain:
+        if not domain or "." not in domain or is_generic_host(domain):
             return None
 
         # 1. Probe domain homepage for high-res vector/SVG brand logo via BeautifulSoup
@@ -82,9 +83,21 @@ class FaviconStrategy(BaseStrategy):
 
                 for url in dict.fromkeys(candidates):
                     icon = await self._fetch_image(url)
-                    if icon:
-                        log.info("✓ Brand logo hit for %r via %s (%s)", pkg_name or domain, domain, url)
-                        return icon, "homepage_favicon", url
+                    if not icon:
+                        continue
+                    # Avoid locking in a tiny raster favicon when a higher-res source exists.
+                    if icon.startswith("data:image/png;base64,"):
+                        import base64
+                        try:
+                            raw = base64.b64decode(icon.split(",", 1)[1])
+                            dims = self.processor._png_pixels(raw)
+                            if dims is not None and dims[0] < 64 and dims[1] < 64:
+                                log.debug("Skipping low-res favicon (%dx%d) from %s", dims[0], dims[1], url)
+                                continue
+                        except Exception:
+                            pass
+                    log.info("✓ Brand logo hit for %r via %s (%s)", pkg_name or domain, domain, url)
+                    return icon, "homepage_favicon", url
         except Exception as e:
             log.debug("Homepage extraction error for %s: %s", domain, e)
 

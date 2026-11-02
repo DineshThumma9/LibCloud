@@ -162,8 +162,11 @@ class TestPipelineRecording:
             lambda: SimpleNamespace(run_store=store),
         )
 
+        seen = {}
+
         class FakeAPI:
             def __init__(self, *args, **kwargs):
+                seen["api_client"] = kwargs.get("client")
                 self.repo_count = 1
                 self.parser = SimpleNamespace(
                     unnormalized_rows=lambda: [],
@@ -181,6 +184,8 @@ class TestPipelineRecording:
 
         class FakeResolver:
             def __init__(self, *args, **kwargs):
+                self.client = object()
+                seen["resolver_client"] = self.client
                 self.failed_icons = []
                 self.validation_failures = []
                 self.recovery_stats = Counter()
@@ -204,6 +209,7 @@ class TestPipelineRecording:
 
         event_types = [event_type for event_type, _ in job_manager.events]
         assert event_types == ["job.accepted", "done"]
+        assert seen["api_client"] is seen["resolver_client"]
         run_id = job_manager.events[0][1]["run_id"]
         assert run_id
         assert job_manager.events[1][1]["run_id"] == run_id

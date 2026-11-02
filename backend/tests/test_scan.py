@@ -128,6 +128,25 @@ class TestCachedRepoPackageEvents:
         assert sum(packages.values()) == sum(p.count for p in pkg_dic.values())
         assert job_manager.events[-1][1]["cache_hit"] is True
 
+    @pytest.mark.anyio
+    async def test_cache_hit_renormalizes_stale_rules(self):
+        cached = {
+            "expo-splash-screen": {"count": 1, "dep_origin": "ts", "raw_names": ["expo-splash-screen"]},
+            "expo-asset": {"count": 2, "dep_origin": "ts", "raw_names": ["expo-asset"]},
+            "watchdog": {"count": 1, "dep_origin": "py", "raw_names": ["watchdog"]},
+        }
+        api, job_manager = make_api(cached=cached)
+        try:
+            pkg_dic = await api.fetch_repo_deps("test-repo")
+        finally:
+            await api.aclose()
+
+        assert "Expo" in pkg_dic
+        assert pkg_dic["Expo"].count == 3
+        assert "expo-splash-screen" not in pkg_dic
+        assert "expo-asset" not in pkg_dic
+        assert "watchdog" not in pkg_dic
+
 
 class TestCloneFallbackPackageEvents:
     @pytest.mark.anyio

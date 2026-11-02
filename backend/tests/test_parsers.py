@@ -47,5 +47,6 @@ jobs:
         parser = DependencyParser()
         pkg_dic = parser.parser(content, ".github/workflows/ci.yml")
         assert "GitHub Actions" in pkg_dic
+        assert pkg_dic["GitHub Actions"].count == 2
         assert "Docker" in pkg_dic
-        assert "appleboy/ssh-action" in pkg_dic
+        assert pkg_dic["Docker"].count == 1
