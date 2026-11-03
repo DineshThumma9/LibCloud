@@ -8,6 +8,12 @@ export const JobAcceptedSchema = z.object({
 });
 export type JobAccepted = z.infer<typeof JobAcceptedSchema>;
 
+export const ReposDiscoveredSchema = z.object({
+  username: z.string().default("user"),
+  total_repos: z.number().default(0),
+});
+export type ReposDiscovered = z.infer<typeof ReposDiscoveredSchema>;
+
 export const RepoPageSchema = z.object({
   page: z.number().default(1),
   count: z.number().default(0),
@@ -56,6 +62,8 @@ export const IconResolvedSchema = z.object({
   method: z.string().default(""),
   source: z.string().default(""),
   icon: z.string().default(""),
+  icon_light: z.string().optional(),
+  icon_dark: z.string().optional(),
   icon_meta: z.any().default({}),
 });
 export type IconResolved = z.infer<typeof IconResolvedSchema>;
@@ -118,6 +126,8 @@ export type EventEnvelope = z.infer<typeof EventEnvelopeSchema>;
 // Lookup mapping supporting both singular and plural event variants
 export const eventsLookUp: Record<string, z.ZodTypeAny> = {
   "job.accepted": JobAcceptedSchema,
+  "repos.discovered": ReposDiscoveredSchema,
+  "repo.discovered": ReposDiscoveredSchema,
   "repo.page": RepoPageSchema,
   "repos.page": RepoPageSchema,
   "repo.listed": RepoListedSchema,
@@ -140,11 +150,13 @@ export const eventsLookUp: Record<string, z.ZodTypeAny> = {
 // Formatter mapping for ticker notifications using clean direct property access
 export const eventMessages: Record<string, (d: any) => string> = {
   'job.accepted': (d: JobAccepted) => `Job started for @${d.username}`,
+  'repos.discovered': (d: ReposDiscovered) => `Discovered ${d.total_repos} repositories for @${d.username}`,
+  'repo.discovered': (d: ReposDiscovered) => `Discovered ${d.total_repos} repositories for @${d.username}`,
   'repo.page': (d: RepoPage) => `Fetching repos: page ${d.page} (${d.total_so_far} found)`,
   'repos.page': (d: RepoPage) => `Fetching repos: page ${d.page} (${d.total_so_far} found)`,
   'repo.listed': (d: RepoListed) => `Found ${d.total} total repositories to scan`,
   'repos.listed': (d: RepoListed) => `Found ${d.total} total repositories to scan`,
-  'repo.scan.start': (d: RepoScanStart) => `Scanning repo: ${d.repo}${d.index ? ` (#${d.index})` : ''}`,
+  'repo.scan.start': (d: RepoScanStart) => `Scanning repo: ${d.repo}${d.total ? ` (${d.index}/${d.total})` : (d.index ? ` (#${d.index})` : '')}`,
   'package.found': (d: PackageFound) => {
     const count = Array.isArray(d.packages)
       ? d.packages.length
@@ -157,10 +169,10 @@ export const eventMessages: Record<string, (d: any) => string> = {
       : Object.keys(d.packages).length;
     return `Found ${count} package(s) in ${d.repo}`;
   },
-  'repo.scan.done': (d: RepoScanDone) => `Scanned ${d.repo} (${d.package_count} packages${d.cache_hit ? ', cached' : ''})`,
-  'icon.attempt': (d: IconAttempted) => `Looking up ${d.name || d.slug} via ${d.strategy}...`,
-  'icons.attempted': (d: IconAttempted) => `Looking up ${d.name || d.slug} via ${d.strategy}...`,
-  'icon.resolved': (d: IconResolved) => `Resolved ${d.name || d.slug} via ${d.strategy || d.method || 'icon lookup'}`,
+  'repo.scan.done': (d: RepoScanDone) => `Scanned ${d.repo} (${d.package_count} package${d.package_count === 1 ? '' : 's'}${d.cache_hit ? ', cached' : ''})`,
+  'icon.attempt': (d: IconAttempted) => `Looking up ${d.name || d.slug}...`,
+  'icons.attempted': (d: IconAttempted) => `Looking up ${d.name || d.slug}...`,
+  'icon.resolved': (d: IconResolved) => `Resolved ${d.name || d.slug}`,
   'icon.failed': (d: IconFailed) => `No icon found for ${d.name || d.slug}`,
   'progress': (d: Progress) => `Progress [${d.phase}]: ${d.done}/${d.total}`,
   'done': (_d: Done) => `Scan complete`,
@@ -169,14 +181,13 @@ export const eventMessages: Record<string, (d: any) => string> = {
   'warning': (d: Warning) => `Warning: ${d.message}`,
 };
 
-
-
 export type Logo = {
-
-    id:string
-    slug:string 
-    name:string 
-    count:number
-    icon?:string 
-    status: "placeholder" | "resolved" | "failed"
-}
+  id: string;
+  slug: string;
+  name: string;
+  count: number;
+  icon?: string;
+  icon_light?: string;
+  icon_dark?: string;
+  status: "placeholder" | "resolved" | "failed";
+};

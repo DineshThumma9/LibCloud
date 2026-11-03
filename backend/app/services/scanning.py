@@ -103,7 +103,7 @@ class GraphGithubAPI:
         page = 0
         log.info("Fetching repos for user: %s (forks=%s, private=%s)", self.username, self.allow_fork, self.token_exists)
         total_so_far = 0 
-        
+        total_count = 0
         while has_next:
             page += 1
             payload = {
@@ -114,8 +114,16 @@ class GraphGithubAPI:
             if not user_data:
                 log.warning("No data returned from GitHub API on page %d — stopping", page)
                 break
-
+            
             repos_container = user_data.get("user", {}).get("repositories", {})
+            if page == 1:
+                total_count = repos_container.get("totalCount", 0)
+                if self.job_manager:
+                    await self.job_manager.emit("repo.discovered", {
+                        "username": self.username,
+                        "total_repos": total_count,
+                    })
+                
             nodes = repos_container.get("nodes", [])
 
             for repo in nodes:
@@ -134,7 +142,7 @@ class GraphGithubAPI:
             has_next = page_info.get("hasNextPage", False)
             cursor = page_info.get("endCursor")
             total_so_far += len(nodes)
-            total_repos = len(nodes)*50
+            total_repos = total_count if total_count > 0 else total_so_far
             if self.job_manager:
                 await self.job_manager.emit("repo.page", {
                     "page": page,
@@ -153,14 +161,16 @@ class GraphGithubAPI:
 
 
 
-    async def fetch_repo_deps(self, repo: str, repo_sha: str = "",index:int=0):
+    async def fetch_repo_deps(self, repo: str, repo_sha: str = "", index: int = 0, total: int = 0):
         
         start = time.time() 
 
         if self.job_manager:
-            await self.job_manager.emit("repo.scan.start",{
-                "username":self.username,
-                "repo":repo
+            await self.job_manager.emit("repo.scan.start", {
+                "username": self.username,
+                "repo": repo,
+                "index": index,
+                "total": total,
             })
         res = await self.dep_db.get_repo_deps(username=self.username, repo=repo, repo_sha=repo_sha)
         if res:
@@ -368,7 +378,7 @@ class GraphGithubAPI:
                 if not defaultRef:
                     return None 
                 target_sha = defaultRef.get("target", {}).get("oid", "")
-                return await self.fetch_repo_deps(repo=repo["name"], repo_sha=target_sha,index=i)
+                return await self.fetch_repo_deps(repo=repo["name"], repo_sha=target_sha, index=i, total=len(repos))
 
         results = await asyncio.gather(*(task(i, repo) for i, repo in enumerate(repos, 1)))
 

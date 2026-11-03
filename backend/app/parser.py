@@ -247,9 +247,11 @@ def _lookup_names(raw: str, lang: str) -> list[str]:
         name = re.sub(r"/v[0-9]+$", "", name)
         parts = [p for p in name.split("/") if p]
         if len(parts) >= 3 and "." in parts[0]:
-            names = [parts[2], parts[1], "/".join(parts[:3])]
+            names = [parts[2], parts[1], "/".join(parts[:3]), name]
+        elif len(parts) == 2 and "." in parts[0]:
+            names = [parts[1], "/".join(parts), name]
         else:
-            names = [parts[-1] if parts else name]
+            names = [parts[-1] if parts else name, name]
     elif lang == "actions":
         names = [name.split("@")[0].strip()]
     elif lang == "ts" and name.startswith("@") and "/" in name:

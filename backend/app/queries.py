@@ -8,6 +8,7 @@ query GetUserRepositories($owner: String!, $cursor: String) {
       ownerAffiliations: [OWNER]
       orderBy: { field: PUSHED_AT, direction: DESC }
     ) {
+      totalCount
       pageInfo {
         hasNextPage
         endCursor

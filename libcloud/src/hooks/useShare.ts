@@ -82,10 +82,23 @@ export function useShare({
 
         if (action === "readme") {
           await navigator.clipboard.writeText(res.markdown);
-          toast.success("README Markdown copied", {
-            id: "share-toast",
-            description: "Paste it directly into your GitHub README.",
-          });
+          const isLocal =
+            res.svg_url?.includes("localhost") ||
+            res.svg_url?.startsWith("http://");
+
+          if (isLocal) {
+            toast.warning("README Markdown copied", {
+              id: "share-toast",
+              description:
+                "Note: Localhost URLs won't display on public GitHub READMEs until deployed with a public HTTPS domain.",
+              duration: 5000,
+            });
+          } else {
+            toast.success("README Markdown copied", {
+              id: "share-toast",
+              description: "Paste it directly into your GitHub README.",
+            });
+          }
         } else {
           await navigator.clipboard.writeText(res.page_url);
           toast.success("Link copied", {

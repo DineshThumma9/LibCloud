@@ -1,3 +1,4 @@
+from app.config import settings
 import base64
 import uuid
 from typing import Optional
@@ -41,7 +42,17 @@ async def create_share_endpoint(
         share_id=share_id,
     )
 
-    base_url = str(request.base_url).rstrip("/")
+
+
+    forwarded_proto = request.headers.get("x-forwarded-proto","https")
+    forwarded_host= request.headers.get("x-forwarded-host")
+    if settings.app_public_url:
+      base_url = settings.app_public_url.rstrip("/")
+    elif forwarded_host:
+      base_url = f"{forwarded_proto}://{forwarded_host}".rstrip("/")
+    else:
+      base_url = str(request.base_url).rstrip("/")
+      
     page_url = f"{base_url}/s/{share_id}"
     svg_url = f"{base_url}/s/{share_id}/cloud.svg"
     png_url = f"{base_url}/s/{share_id}/cloud.png"

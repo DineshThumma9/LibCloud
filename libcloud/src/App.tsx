@@ -44,10 +44,13 @@ function App() {
   const renderedIcons = useMemo(() => {
     const icons = new Map<string, string>()
     for (const logo of visibleLogos) {
-      if (logo.icon) icons.set(logo.id, normalizeIcon(logo.icon) ?? logo.icon)
+      const preferred = preset.dark
+        ? (logo.icon_dark || logo.icon)
+        : (logo.icon_light || logo.icon)
+      if (preferred) icons.set(logo.id, normalizeIcon(preferred) ?? preferred)
     }
     return icons
-  }, [visibleLogos])
+  }, [visibleLogos, preset.dark])
 
   const [measuredLightIds, setMeasuredLightIds] = useState<Set<string>>(
     () => new Set()

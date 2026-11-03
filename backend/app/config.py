@@ -76,6 +76,7 @@ class Settings(BaseSettings):
     runs_dir: str = str(Path(__file__).resolve().parent.parent / "data" / "runs")
     ops_user: str = ""
     ops_password: str = ""
+    app_public_url:str = ""
 
     # Contact & upstream policy identity
     crates_contact_email: str = "dineshthumma15@gmail.com"

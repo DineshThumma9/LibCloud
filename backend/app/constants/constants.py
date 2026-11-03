@@ -90,6 +90,14 @@ NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
         
         
     ],
+    "go": [
+        (re.compile(r"^golang\.org/x/"), "Go"),
+        (re.compile(r"^google\.golang\.org/protobuf"), "Protocol Buffers"),
+        (re.compile(r"^google\.golang\.org/grpc"), "gRPC"),
+        (re.compile(r"^google\.golang\.org/genproto"), "Protocol Buffers"),
+        (re.compile(r"^github\.com/go-openapi/"), "OpenAPI"),
+        (re.compile(r"^modernc\.org/"), "ModernC"),
+    ],
 }
 
 

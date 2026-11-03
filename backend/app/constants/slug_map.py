@@ -13,6 +13,7 @@ SLUG_MAP = {
     "MySQL": "mysql",
     "H2 Database": "h2database",
     "OpenAPI / Swagger": "swagger",
+    "OpenAPI": "openapiinitiative",
     "JWT": "jsonwebtokens",
     "Jackson": "spring",
     "Gson": "google",
