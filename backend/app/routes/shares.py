@@ -44,14 +44,10 @@ async def create_share_endpoint(
 
 
 
-    forwarded_proto = request.headers.get("x-forwarded-proto","https")
-    forwarded_host= request.headers.get("x-forwarded-host")
     if settings.app_public_url:
-      base_url = settings.app_public_url.rstrip("/")
-    elif forwarded_host:
-      base_url = f"{forwarded_proto}://{forwarded_host}".rstrip("/")
+        base_url = settings.app_public_url.rstrip("/")
     else:
-      base_url = str(request.base_url).rstrip("/")
+        base_url = str(request.base_url).rstrip("/")
       
     page_url = f"{base_url}/s/{share_id}"
     svg_url = f"{base_url}/s/{share_id}/cloud.svg"
@@ -119,7 +115,7 @@ async def public_share_page(
     if not svg_data:
         raise HTTPException(status_code=404, detail="Share not found")
 
-    base_url = str(request.base_url).rstrip("/")
+    base_url = settings.app_public_url.rstrip("/") if settings.app_public_url else str(request.base_url).rstrip("/")
     og_url = f"{base_url}/s/{share_id}/cloud.png"
     svg_url = f"{base_url}/s/{share_id}/cloud.svg"
 

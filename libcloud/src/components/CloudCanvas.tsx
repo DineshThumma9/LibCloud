@@ -9,6 +9,7 @@ import {
   type SortId,
 } from "../lib/presets";
 import type { Logo } from "../schemas";
+import { useCloudStore } from "../state";
 import { getLogoRadius, useForceLayout, type SimNode } from "../useForceLayout";
 import { useLogoMotion } from "../useLogoMotion";
 import { CloudTooltip } from "./CloudTooltip";
@@ -230,6 +231,7 @@ export function CloudCanvas({
   graphRef,
 }: CloudCanvasProps) {
   const { width, height } = size;
+  const progress = useCloudStore((s) => s.progress);
   const tooltipRef = useRef<SVGGElement | null>(null);
   const tooltipRectRef = useRef<SVGRectElement | null>(null);
   const tooltipTextRef = useRef<SVGTextElement | null>(null);
@@ -357,7 +359,7 @@ export function CloudCanvas({
     <div className="relative flex w-full flex-grow items-center justify-center overflow-hidden h-[calc(100vh-130px)]">
       {logos.length === 0 ? (
         isLoading && statusText ? (
-          <StatusBadge text={statusText} variant="center" />
+          <StatusBadge text={statusText} variant="center" progress={progress} />
         ) : (
           <div className="flex select-none flex-col items-center gap-3 text-muted">
             <Cloud className="h-8 w-8 opacity-50" />
@@ -462,7 +464,7 @@ export function CloudCanvas({
             />
           </svg>
 
-          {isLoading && statusText && <StatusBadge text={statusText} />}
+          {isLoading && statusText && <StatusBadge text={statusText} progress={progress} />}
         </>
       )}
     </div>

@@ -1,13 +1,13 @@
-import { useCloudStore } from "../state";
+import type { ScanProgress } from "../state";
 
 type StatusBadgeProps = {
   text: string;
+  progress: ScanProgress;
   variant?: "center" | "floating";
 };
 
-export function StatusBadge({ text, variant = "floating" }: StatusBadgeProps) {
+export function StatusBadge({ text, progress, variant = "floating" }: StatusBadgeProps) {
   const center = variant === "center";
-  const progress = useCloudStore((s) => s.progress);
   const totalIcons = progress.totalIcons;
   const resolvedIcons = progress.resolvedIcons;
   const failedIcons = progress.failedIcons;

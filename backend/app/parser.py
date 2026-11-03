@@ -249,7 +249,7 @@ def _lookup_names(raw: str, lang: str) -> list[str]:
         if len(parts) >= 3 and "." in parts[0]:
             names = [parts[2], parts[1], "/".join(parts[:3]), name]
         elif len(parts) == 2 and "." in parts[0]:
-            names = [parts[1], "/".join(parts), name]
+            names = [parts[1], name]
         else:
             names = [parts[-1] if parts else name, name]
     elif lang == "actions":

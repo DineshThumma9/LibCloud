@@ -82,9 +82,7 @@ export function useShare({
 
         if (action === "readme") {
           await navigator.clipboard.writeText(res.markdown);
-          const isLocal =
-            res.svg_url?.includes("localhost") ||
-            res.svg_url?.startsWith("http://");
+          const isLocal = !res.svg_url?.startsWith("https://");
 
           if (isLocal) {
             toast.warning("README Markdown copied", {

@@ -96,18 +96,19 @@ export const useCloudStore = create<CloudState>((set, get) => ({
     } else if (eventType === "repo.scan.start") {
       nextProgress.phase = "scanning";
       if (data?.repo) nextProgress.currentRepo = data.repo;
-      if (data?.index) {
-        nextProgress.scannedRepos = Math.max(nextProgress.scannedRepos, Number(data.index) - 1);
-      }
       if (data?.total && Number(data.total) > nextProgress.totalRepos) {
         nextProgress.totalRepos = Number(data.total);
       }
     } else if (eventType === "repo.scan.done") {
-      nextProgress.phase = "scanning";
-      if (data?.index) {
-        nextProgress.scannedRepos = Math.max(nextProgress.scannedRepos, Number(data.index));
+      const next = nextProgress.scannedRepos + 1;
+      nextProgress.scannedRepos = nextProgress.totalRepos > 0
+        ? Math.min(nextProgress.totalRepos, next)
+        : next;
+      // Transition early if all repos are done; icon resolution may not have started yet
+      if (nextProgress.scannedRepos >= nextProgress.totalRepos && nextProgress.totalRepos > 0) {
+        nextProgress.phase = "resolving";
       } else {
-        nextProgress.scannedRepos += 1;
+        nextProgress.phase = "scanning";
       }
     } else if (eventType === "package.found" || eventType === "packages.found") {
       const pkgs = Array.isArray(data?.packages)
@@ -131,11 +132,8 @@ export const useCloudStore = create<CloudState>((set, get) => ({
           });
         }
       }
-    } else if (eventType === "icon.attempt" || eventType === "icons.attempted") {
-      if (nextProgress.phase !== "scanning") {
-        nextProgress.phase = "resolving";
-      }
     } else if (eventType === "icon.resolved") {
+      if (nextProgress.phase !== "complete") nextProgress.phase = "resolving";
       const slug = (data?.slug || data?.name || "").toLowerCase();
       if (slug) {
         const existing = nextLogos.get(slug);
@@ -165,6 +163,7 @@ export const useCloudStore = create<CloudState>((set, get) => ({
         }
       }
     } else if (eventType === "icon.failed") {
+      if (nextProgress.phase !== "complete") nextProgress.phase = "resolving";
       const slug = (data?.slug || data?.name || "").toLowerCase();
       if (slug) {
         const existing = nextLogos.get(slug);
@@ -187,16 +186,6 @@ export const useCloudStore = create<CloudState>((set, get) => ({
     nextProgress.totalIcons = nextLogos.size;
     nextProgress.resolvedIcons = resolvedCount;
     nextProgress.failedIcons = failedCount;
-
-    // Transition to resolving phase if repos are scanned but icons are still resolving
-    if (
-      nextProgress.phase === "scanning" &&
-      nextProgress.totalRepos > 0 &&
-      nextProgress.scannedRepos >= nextProgress.totalRepos &&
-      nextProgress.totalIcons > (resolvedCount + failedCount)
-    ) {
-      nextProgress.phase = "resolving";
-    }
 
     nextProgress.percent = calculateProgress(
       nextProgress.phase,

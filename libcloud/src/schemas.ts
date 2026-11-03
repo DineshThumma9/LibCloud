@@ -44,16 +44,6 @@ export const RepoScanDoneSchema = z.object({
 });
 export type RepoScanDone = z.infer<typeof RepoScanDoneSchema>;
 
-export const IconAttemptedSchema = z.object({
-  slug: z.string().default(""),
-  name: z.string().default(""),
-  strategy: z.string().default("strategy"),
-  candidate: z.string().default(""),
-  result: z.string().default(""),
-  reason: z.string().default(""),
-});
-export type IconAttempted = z.infer<typeof IconAttemptedSchema>;
-
 export const IconResolvedSchema = z.object({
   slug: z.string().default(""),
   name: z.string().default(""),
@@ -136,8 +126,6 @@ export const eventsLookUp: Record<string, z.ZodTypeAny> = {
   "repo.scan.done": RepoScanDoneSchema,
   "package.found": PackageFoundSchema,
   "packages.found": PackageFoundSchema,
-  "icon.attempt": IconAttemptedSchema,
-  "icons.attempted": IconAttemptedSchema,
   "icon.resolved": IconResolvedSchema,
   "icon.failed": IconFailedSchema,
   "progress": ProgressSchema,
@@ -170,8 +158,6 @@ export const eventMessages: Record<string, (d: any) => string> = {
     return `Found ${count} package(s) in ${d.repo}`;
   },
   'repo.scan.done': (d: RepoScanDone) => `Scanned ${d.repo} (${d.package_count} package${d.package_count === 1 ? '' : 's'}${d.cache_hit ? ', cached' : ''})`,
-  'icon.attempt': (d: IconAttempted) => `Looking up ${d.name || d.slug}...`,
-  'icons.attempted': (d: IconAttempted) => `Looking up ${d.name || d.slug}...`,
   'icon.resolved': (d: IconResolved) => `Resolved ${d.name || d.slug}`,
   'icon.failed': (d: IconFailed) => `No icon found for ${d.name || d.slug}`,
   'progress': (d: Progress) => `Progress [${d.phase}]: ${d.done}/${d.total}`,
