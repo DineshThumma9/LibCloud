@@ -2,17 +2,16 @@
 
 from __future__ import annotations
 
-import csv
 import hmac
-import io
 import re
-from typing import Any, Optional
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 from app.config import settings
 from app.deps import get_db
+from app.reporting.csv import render_detail_csv
 from app.storage import DepsDB
 from app.storage.runs import DETAIL_KINDS
 
@@ -63,14 +62,6 @@ router = APIRouter(dependencies=[Depends(require_ops_auth)])
 def _clean_username(username: Optional[str]) -> Optional[str]:
     value = (username or "").strip().lower()
     return value or None
-
-
-def _csv_safe(value: Any) -> str:
-    """Prevent spreadsheet formula injection from package names."""
-    text = "" if value is None else str(value)
-    if text.startswith(("=", "+", "-", "@", "\t", "\r")):
-        return "'" + text
-    return text
 
 
 @router.get("/api/ops/summary")
@@ -135,27 +126,15 @@ async def ops_run_csv(run_id: str, kind: str, db: DepsDB = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Run not found")
 
     details = await db.run_store.get_details(run_id)
-    rows = [
-        {"run_id": run_id, "username": run.get("username", ""), **row}
-        for row in details.get(detail_kind, [])
-    ]
-    fieldnames: list[str] = ["run_id", "username"]
-    for row in rows:
-        for key in row:
-            if key not in fieldnames:
-                fieldnames.append(key)
-
-    buffer = io.StringIO()
-    writer = csv.DictWriter(buffer, fieldnames=fieldnames, extrasaction="ignore")
-    writer.writeheader()
-    writer.writerows([
-        {key: _csv_safe(value) for key, value in row.items()}
-        for row in rows
-    ])
+    content = render_detail_csv(
+        details.get(detail_kind, []),
+        run_id,
+        run.get("username", ""),
+    )
 
     filename = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{run_id}-{detail_kind}") + ".csv"
     return Response(
-        content=buffer.getvalue(),
+        content=content,
         media_type="text/csv; charset=utf-8",
         headers={
             "Content-Disposition": f'attachment; filename="{filename}"',

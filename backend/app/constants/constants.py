@@ -4,7 +4,86 @@ from .noise import *
 
 
 
-_split_colon = lambda x: x.split(":")[-1]
+
+
+
+# Spring convention: family prefixes and role words carry no brand, so extract
+# the subject (data-redis -> Redis, session-data-redis -> Redis). Unknown
+# subjects are returned as-is and stay unnormalized instead of falling back to
+# the family.
+_SPRING_PREFIXES = (
+    "spring-boot-starter-",
+    "spring-cloud-starter-",
+    "spring-ai-starter-",
+    "spring-boot-",
+    "spring-cloud-",
+    "spring-ai-",
+    "spring-session-",
+    "starter-",
+)
+
+_SPRING_ROLE_TOKENS = frozenset({
+    "starter", "data", "session", "model", "models",
+    "reactive", "client", "server", "resource",
+    "web", "webflux", "webmvc", "validation", "actuator", "aop", "cache",
+    "batch", "quartz", "mail", "jdbc", "r2dbc", "rest",
+    "test", "devtools", "parent", "autoconfigure",
+    "stream", "bus", "discovery", "config", "circuitbreaker", "reactor",
+    "function", "task", "contract", "verifier",
+})
+
+_SPRING_SUBJECTS = {
+    "redis": "Redis",
+    "mongodb": "MongoDB",
+    "neo4j": "Neo4j",
+    "elasticsearch": "Elasticsearch",
+    "cassandra": "Apache Cassandra",
+    "couchbase": "Couchbase",
+    "solr": "Solr",
+    "jpa": "JPA / Hibernate",
+    "security": "Spring Security",
+    "oauth2": "OAuth2",
+    "amqp": "RabbitMQ",
+    "rabbit": "RabbitMQ",
+    "graphql": "GraphQL",
+    "kafka": "Apache Kafka",
+    "flyway": "Flyway",
+    "docker-compose": "Docker",
+    "openai": "OpenAI",
+    "anthropic": "Anthropic",
+    "gemini": "Gemini",
+    "google-genai": "Gemini",
+    "mistral": "Mistral",
+    "mistralai": "Mistral",
+    "ollama": "Ollama",
+    "huggingface": "Hugging Face",
+    "consul": "Consul",
+    "vault": "Vault",
+    "kubernetes": "Kubernetes",
+    "aws": "AWS SDK",
+}
+
+# Canonical names clean_pkg can produce; normalize_pkg trusts these directly.
+SPRING_SUBJECT_NAMES = frozenset(_SPRING_SUBJECTS.values())
+
+
+def _split_colon(x):
+    artifact = x.split(":")[-1].strip()
+
+    for prefix in _SPRING_PREFIXES:
+        if not artifact.startswith(prefix):
+            continue
+
+        remainder = artifact[len(prefix):]
+        if not remainder:
+            return artifact
+
+        tokens = [t for t in remainder.split("-") if t]
+        subject = "-".join(t for t in tokens if t not in _SPRING_ROLE_TOKENS)
+        return _SPRING_SUBJECTS.get(subject, subject or remainder)
+
+    return artifact
+
 _strip = lambda x: x.strip()
 
 

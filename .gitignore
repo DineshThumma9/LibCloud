@@ -34,3 +34,4 @@ backend/scripts/*
 backend/resolved/*
 backend/failed/*
 *.csv
+docs/

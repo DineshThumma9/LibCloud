@@ -275,7 +275,6 @@ class TestTechnologyNormalization:
             ("google.golang.org/protobuf/proto", "go.mod", "Protocol Buffers", "go"),
             ("google.golang.org/grpc", "go.mod", "gRPC", "go"),
             ("io.ktor:ktor-client", "build.gradle.kts", "Ktor", "kotlin"),
-            ("org.jetbrains.kotlinx:kotlinx-coroutines-test", "build.gradle.kts", "Kotlin", "kotlin"),
             ("org.junit.jupiter:junit-jupiter", "pom.xml", "JUnit", "java"),
             ("rails", "Gemfile", "Ruby on Rails", "ruby"),
             ("rspec", "Gemfile", "RSpec", "ruby"),
@@ -293,3 +292,129 @@ class TestTechnologyNormalization:
         assert _is_noise("yaml", "yaml.v3", "go") is True
         assert _is_noise("json", "json", "go") is True
         assert _is_noise("Serde", "serde", "rust") is False
+
+
+class TestSpringBootNormalization:
+    def test_spring_boot_subjects(self):
+        parser = DependencyParser()
+        cases = [
+            ("spring-boot-starter-data-redis", "pom.xml", "Redis", "java"),
+            ("org.springframework.boot:spring-boot-starter-data-redis", "pom.xml", "Redis", "java"),
+            ("spring-boot-starter-data-redis-reactive", "build.gradle.kts", "Redis", "kotlin"),
+            ("spring-boot-starter-data-mongodb", "pom.xml", "MongoDB", "java"),
+            ("spring-boot-starter-data-mongodb-reactive", "build.gradle.kts", "MongoDB", "kotlin"),
+            ("spring-boot-starter-data-neo4j", "pom.xml", "Neo4j", "java"),
+            ("spring-boot-starter-data-elasticsearch", "pom.xml", "Elasticsearch", "java"),
+            ("spring-boot-starter-data-cassandra", "pom.xml", "Apache Cassandra", "java"),
+            ("spring-boot-starter-data-couchbase", "pom.xml", "Couchbase", "java"),
+            ("spring-boot-starter-data-solr", "pom.xml", "Solr", "java"),
+            ("spring-boot-starter-data-jpa", "pom.xml", "JPA / Hibernate", "java"),
+            ("spring-boot-starter-data-jpa", "build.gradle.kts", "JPA / Hibernate", "kotlin"),
+            ("spring-boot-starter-session-data-redis", "pom.xml", "Redis", "java"),
+            ("spring-session-data-redis", "pom.xml", "Redis", "java"),
+            ("spring-session-data-mongodb", "pom.xml", "MongoDB", "java"),
+            ("spring-boot-starter-kafka", "pom.xml", "Apache Kafka", "java"),
+            ("spring-boot-starter-flyway", "pom.xml", "Flyway", "java"),
+            ("spring-boot-docker-compose", "pom.xml", "Docker", "java"),
+            ("spring-cloud-starter-stream-kafka", "pom.xml", "Apache Kafka", "java"),
+            ("spring-cloud-starter-stream-rabbit", "pom.xml", "RabbitMQ", "java"),
+            ("spring-cloud-starter-bus-amqp", "pom.xml", "RabbitMQ", "java"),
+            ("spring-cloud-starter-consul-discovery", "pom.xml", "Consul", "java"),
+            ("spring-cloud-starter-vault-config", "pom.xml", "Vault", "java"),
+            ("spring-cloud-starter-kubernetes-client", "pom.xml", "Kubernetes", "java"),
+            ("spring-ai-starter-model-openai", "pom.xml", "OpenAI", "java"),
+            ("spring-ai-openai", "pom.xml", "OpenAI", "java"),
+            ("spring-ai-starter-model-anthropic", "pom.xml", "Anthropic", "java"),
+            ("spring-boot-starter-security", "pom.xml", "Spring Security", "java"),
+            ("spring-boot-starter-oauth2-client", "pom.xml", "OAuth2", "java"),
+            ("spring-boot-starter-oauth2-resource-server", "pom.xml", "OAuth2", "java"),
+            ("spring-boot-starter-amqp", "pom.xml", "RabbitMQ", "java"),
+            ("spring-boot-starter-graphql", "pom.xml", "GraphQL", "java"),
+        ]
+
+        for raw, fname, expected_norm, expected_lang in cases:
+            norm, lang = parser.normalize_pkg(raw, fname)
+            assert norm == expected_norm, f"Expected {raw} -> {expected_norm}, got {norm}"
+            assert lang == expected_lang
+
+    def test_unknown_spring_subject_does_not_fall_back(self):
+        parser = DependencyParser()
+        cases = [
+            ("spring-boot-starter-data-unknown", "unknown"),
+            ("spring-boot-starter-web", "web"),
+            ("spring-boot-starter-websocket", "websocket"),
+            ("spring-boot-starter", "starter"),
+            ("spring-cloud-starter-gateway-server-webflux", "gateway"),
+            ("spring-cloud-starter-circuitbreaker-reactor-resilience4j", "resilience4j"),
+        ]
+
+        for raw, expected_clean in cases:
+            norm, lang = parser.normalize_pkg(raw, "pom.xml")
+            assert norm == expected_clean
+            assert norm != "Spring Boot"
+            assert lang == "java"
+
+        cleaned = {row["cleaned_name"] for row in parser.unnormalized_rows()}
+        assert cleaned == {expected for _, expected in cases}
+
+    def test_java_test_artifacts_are_filtered(self):
+        parser = DependencyParser()
+        cases = [
+            "org.springframework.boot:spring-boot-starter-test",
+            "org.springframework.boot:spring-boot-starter-webmvc-test",
+            "org.springframework.boot:spring-boot-starter-kafka-test",
+            "org.springframework.kafka:spring-kafka-test",
+            "org.jetbrains.kotlinx:kotlinx-coroutines-test",
+        ]
+
+        for raw in cases:
+            norm, lang = parser.normalize_pkg(
+                raw, "build.gradle.kts" if raw.endswith("coroutines-test") else "pom.xml"
+            )
+            assert norm is None and lang is None
+
+        reasons = {row["raw_name"]: row["reason"] for row in parser.can_records}
+        assert reasons[cases[0]] == "noise_blocklist"
+        assert reasons[cases[1]] == "test_suffix"
+        assert reasons[cases[2]] == "test_suffix"
+        assert reasons[cases[3]] == "test_suffix"
+        assert reasons[cases[4]] == "test_suffix"
+
+    def test_java_noise_matches_full_maven_coordinates(self):
+        parser = DependencyParser()
+        for raw in (
+            "org.springframework.boot:spring-boot-devtools",
+            "org.springframework.security:spring-security-test",
+        ):
+            norm, lang = parser.normalize_pkg(raw, "pom.xml")
+            assert norm is None and lang is None
+
+    def test_non_spring_package_is_not_subject_extracted(self):
+        parser = DependencyParser()
+        norm, lang = parser.normalize_pkg("com.example:data-redis", "pom.xml")
+        assert norm == "data-redis"
+        assert lang == "java"
+
+    def test_non_boot_spring_packages_unchanged(self):
+        parser = DependencyParser()
+        cases = [
+            ("spring-kafka", "Apache Kafka"),
+            ("spring-security-oauth2-jose", "OAuth2"),
+            ("spring-cloud-starter-gateway", "Spring Boot"),
+        ]
+
+        for raw, expected in cases:
+            norm, lang = parser.normalize_pkg(raw, "pom.xml")
+            assert norm == expected
+            assert lang == "java"
+
+    def test_spring_boot_noise_unchanged(self):
+        parser = DependencyParser()
+        for raw in (
+            "spring-boot-starter-test",
+            "spring-boot-devtools",
+            "org.springframework.boot:spring-boot-starter-test",
+            "org.springframework.boot:spring-boot-devtools",
+        ):
+            norm, lang = parser.normalize_pkg(raw, "pom.xml")
+            assert norm is None and lang is None

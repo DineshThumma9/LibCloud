@@ -4,9 +4,11 @@ import time
 from datetime import datetime, timezone
 from typing import Optional
 
+from app.config import settings
 from app.constants import SLUG_MAP
 from app.deps import get_db
 from app.jobs import JobManager
+from app.reporting.persist import persist_run_reports
 from app.reporting.runs import RunContext
 from app.services.icons import ImageResolver
 from app.services.scanning import GraphGithubAPI
@@ -122,6 +124,19 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
             await db.run_store.finish_run(run, summary, **details)
         except Exception:
             log.exception("Failed to persist run %s", run.run_id)
+
+        if settings.persist_run_reports:
+            try:
+                report_dir = await asyncio.to_thread(
+                    persist_run_reports,
+                    run,
+                    summary,
+                    details,
+                    root=settings.runs_dir,
+                )
+                log.info("Run %s reports written to %s", run.run_id, report_dir)
+            except Exception:
+                log.exception("Failed to persist local reports for run %s", run.run_id)
 
     if status == "failed":
         await job_manager.emit("error", {

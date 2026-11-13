@@ -12,6 +12,20 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  
+  frontend:
+    build: ./libcloud
+    container_name: libcloud-frontend
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:8000
+    volumes:
+      - ./libcloud:/app
+      - /app/node_modules
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - backend
 
   db:
     image: mongo:latest

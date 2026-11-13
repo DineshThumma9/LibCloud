@@ -74,6 +74,7 @@ class Settings(BaseSettings):
     max_concurrent_icon_resolves: int = 10
     request_timeout_seconds: float = 10.0
     runs_dir: str = str(Path(__file__).resolve().parent.parent / "data" / "runs")
+    persist_run_reports: bool = True
     ops_user: str = ""
     ops_password: str = ""
     app_public_url:str = ""

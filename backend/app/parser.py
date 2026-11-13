@@ -11,6 +11,7 @@ from app.constants import (
     NOISE,
     NORM,
     NORM_PATTERNS,
+    SPRING_SUBJECT_NAMES,
     clean_pkg,
     pkg_to_lang,
 )
@@ -315,13 +316,21 @@ class DependencyParser:
             return None, None
 
         clean_fn = clean_pkg.get(lang)
+        artifact = dep_name.split(":")[-1].strip()
         cln_pkg = clean_fn(dep_name) if clean_fn else dep_name
         candidates = _lookup_names(dep_name, lang)
 
         noise = NOISE.get(lang, set())
         # Scoped npm noise lives on the scope (@types/*, @babel/*); Go owners are
         # not package identity, so only the full name/clean name count there.
-        noise_names = candidates if lang == "ts" else [dep_name, cln_pkg]
+        # Java/Kotlin need the bare artifact too: Maven coordinates arrive as
+        # `group:artifact`, so `spring-boot-devtools` is only in candidates.
+        if lang == "ts":
+            noise_names = candidates
+        elif lang in ("java", "kotlin"):
+            noise_names = [dep_name, cln_pkg, *candidates]
+        else:
+            noise_names = [dep_name, cln_pkg]
         if any(name in noise for name in noise_names):
             record_key = (dep_name, cln_pkg, dep_origin)
             if record_key not in self._seen_filtered:
@@ -337,10 +346,33 @@ class DependencyParser:
                 })
             return None, None
 
+        # Maven test artifacts only exercise another dependency; they should not
+        # get their own tile. Check the raw artifact before subject extraction so
+        # `spring-boot-starter-kafka-test` is not reduced to Kafka first.
+        if lang in ("java", "kotlin") and re.search(r"(^|[-_.])tests?$", artifact):
+            record_key = (dep_name, artifact, dep_origin)
+            if record_key not in self._seen_filtered:
+                self._seen_filtered.add(record_key)
+                self.can_records.append({
+                    "raw_name": dep_name,
+                    "cleaned_name": artifact,
+                    "norm_name": "",
+                    "dep_origin": fname,
+                    "origin_path": dep_origin,
+                    "language": lang,
+                    "reason": "test_suffix",
+                })
+            return None, None
+
         if lang == "actions":
             for prefix, canonical in ACTION_PREFIX_NORM.items():
                 if cln_pkg.startswith(prefix):
                     return canonical, lang
+
+        # clean_pkg extracts the Spring subject (data-redis -> Redis).
+        # Subjects without a known brand stay unnormalized on purpose.
+        if lang in ("java", "kotlin") and cln_pkg in SPRING_SUBJECT_NAMES:
+            return cln_pkg, lang
 
         norm_name = None
         for candidate in candidates:

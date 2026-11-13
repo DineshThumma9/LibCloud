@@ -88,6 +88,7 @@ Copy `backend/.env.example` to `backend/.env`. Only `backend/.env` is loaded by 
 | `MAX_CONCURRENT_ICON_RESOLVES` | `10` | Parallel icon lookups. |
 | `REQUEST_TIMEOUT_SECONDS` | `10.0` | HTTP timeout for icon/registry requests. |
 | `RUNS_DIR` | `backend/data/runs` | CLI artifact directory. |
+| `PERSIST_RUN_REPORTS` | `false` | When true, web runs also write the `/ops` detail CSVs plus `summary.json` under `RUNS_DIR/<username>/<run_id>/`. |
 
 The frontend uses relative paths, so the simplest production setup serves it from the same origin as the API. `FRONTEND_URL` only opens CORS; it does not rewrite API requests.
 
@@ -131,7 +132,7 @@ Artifacts are written to `backend/data/runs/<username>/<run_id>/`:
 | `filtered.csv` | Noise/unsupported manifest records |
 | `unnormalized.csv` | Packages that could not be normalized |
 
-Web runs do not write files. Their summaries and detail rows are stored in MongoDB (`runs`, `run_resolved`, `run_failures`, `run_unnormalized`, `run_filtered`, `run_validation`).
+Web runs do not write files by default. Their summaries and detail rows are stored in MongoDB (`runs`, `run_resolved`, `run_failures`, `run_unnormalized`, `run_filtered`, `run_validation`). Set `PERSIST_RUN_REPORTS=true` to also write the same rows as CSVs plus `summary.json` under `RUNS_DIR/<username>/<run_id>/`.
 
 ## API
 

@@ -132,7 +132,6 @@ NORM_KOTLIN = {
 
 
     "kotlinx-coroutines-reactor": "Kotlin",
-    "kotlinx-coroutines-test": "Kotlin",
     "kotlinx-serialization-json": "Kotlin",
     "firebase-auth-ktx": "Firebase",
     "firebase-messaging-ktx": "Firebase",
@@ -142,8 +141,6 @@ NORM_KOTLIN = {
     "exposed-core": "Exposed",
     "exposed-dao": "Exposed",
     "exposed-jdbc": "Exposed",
-    "spring-boot-starter-web": "Spring Boot",
-    "spring-boot-starter-data-jpa": "JPA / Hibernate",
     "retrofit": "Retrofit",
     "okhttp": "OkHttp",
     "moshi": "Moshi",
@@ -193,31 +190,10 @@ NORM_ACTIONS = {
 
 
 NORM_JAVA = {
-    # Spring Boot Starters — web / validation / ops
-    "spring-boot-starter-web": "Spring Boot",
-    "spring-boot-starter-webflux": "Spring Boot",
-    "spring-boot-starter-validation": "Spring Boot",
-    "spring-boot-starter-actuator": "Spring Boot",
-    "spring-boot-starter-aop": "Spring Boot",
-    "spring-boot-starter-cache": "Spring Boot",
-    "spring-boot-starter-batch": "Spring Boot",
-    "spring-boot-starter-quartz": "Spring Boot",
-    # Spring Boot Starters — data
-    "spring-boot-starter-data-jpa": "JPA / Hibernate",
-    "spring-boot-starter-data-mongodb": "MongoDB",
-    "spring-boot-starter-data-neo4j": "Neo4j",
-    "spring-boot-starter-data-redis": "Redis",
-    "spring-boot-starter-data-elasticsearch": "Elasticsearch",
-    "spring-boot-starter-data-cassandra": "Apache Cassandra",
-    # Spring Boot Starters — messaging
-    "spring-boot-starter-websocket": "WebSockets",
-    "spring-boot-starter-amqp": "RabbitMQ",
+    # Spring Boot subjects are extracted by clean_pkg before this lookup.
     "spring-kafka": "Apache Kafka",
     "kafka-clients": "Apache Kafka",
-    # Spring Boot Starters — security / auth
-    "spring-boot-starter-security": "Spring Security",
-    "spring-boot-starter-oauth2-client": "OAuth2",
-    "spring-boot-starter-oauth2-resource-server": "OAuth2",
+    # Spring (non-Boot) security / auth
     "spring-security-oauth2-jose": "OAuth2",
     # Databases & Drivers
     "postgresql": "PostgreSQL",
@@ -249,12 +225,8 @@ NORM_JAVA = {
     "protobuf-maven-plugin": "Google",
     "firebase-admin": "Google",
     # Spring extras
-    "spring-boot-starter": "Spring Boot",
-    "spring-boot-starter-graphql": "Spring Boot",
-    "spring-graphql-test": "Spring Boot",
     "spring-cloud-starter-gateway": "Spring Boot",
     "spring-cloud-dependencies": "Spring Boot",
-    "spring-kafka-test": "Apache Kafka",
     "aws-cdk-lib": "AWS SDK",
     "aws-java-sdk": "AWS SDK",
     "ojdbc11": "Oracle",

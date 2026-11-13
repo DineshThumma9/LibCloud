@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 from app.config import settings
 from app.deps import get_db
 from app.main import create_app
+from app.reporting.csv import csv_safe
 from app.reporting.runs import RunContext
-from app.routes.ops import _csv_safe
 from app.storage.runs import RunStore
 
 
@@ -349,10 +349,10 @@ class TestOpsCollections:
         assert response.json()["count"] == 0
 
     def test_csv_values_are_formula_safe(self):
-        assert _csv_safe("=HYPERLINK()") == "'=HYPERLINK()"
-        assert _csv_safe("+cmd") == "'+cmd"
-        assert _csv_safe("react") == "react"
-        assert _csv_safe(None) == ""
+        assert csv_safe("=HYPERLINK()") == "'=HYPERLINK()"
+        assert csv_safe("+cmd") == "'+cmd"
+        assert csv_safe("react") == "react"
+        assert csv_safe(None) == ""
 
     def test_run_csv_export(self, client):
         response = client.get(
