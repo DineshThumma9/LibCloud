@@ -8,8 +8,9 @@ from pydantic_settings import BaseSettings
 from dotenv import load_dotenv
 
 
-env_path = ".env" if os.getenv("ENV") == "prod" else ".env.dev"
-load_dotenv(Path(__file__).resolve().parent.parent / env_path)
+backend_root = Path(__file__).resolve().parent.parent
+env_file = backend_root / ".env" if (backend_root / ".env").exists() else backend_root / ".env.dev"
+load_dotenv(env_file)
 
 
 # Default per-host limits: host -> (requests per second, burst capacity).
