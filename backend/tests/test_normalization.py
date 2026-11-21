@@ -134,8 +134,8 @@ class TestTechnologyNormalization:
             ("fs", "package.json", "Node.js", "ts"),
             ("expo-constants", "package.json", "Expo", "ts"),
             ("@nextui-org/react", "package.json", "HeroUI", "ts"),
-            ("@nomiclabs/hardhat-ethers", "package.json", "hardhat-ethers", "ts"),
-            ("@nomicfoundation/hardhat-ethers", "package.json", "nomiclabs", "ts"),
+            ("@nomiclabs/hardhat-ethers", "package.json", "Hardhat", "ts"),
+            ("@nomicfoundation/hardhat-ethers", "package.json", "Hardhat", "ts"),
             ("@tabler/icons-react", "package.json", "Tabler Icons", "ts"),
             ("appleboy/ssh-action@v1.0.3", ".github/workflows/ci.yml", "GitHub Actions", "actions"),
             ("pygithub", "requirements.txt", "GitHub", "py"),
@@ -147,8 +147,8 @@ class TestTechnologyNormalization:
             ("io.ktor:ktor-client", "build.gradle.kts", "Ktor", "kotlin"),
             ("@resvg/resvg-js", "package.json", "Resvg", "ts"),
             ("@heroicons/react", "package.json", "Heroicons", "ts"),
-            ("@alloc/quick-lru", "package.json", "quick-lru", "ts"),
-            ("@jridgewell/resolve-uri", "package.json", "resolve-uri", "ts"),
+            ("@alloc/quick-lru", "package.json", "@alloc/quick-lru", "ts"),
+            ("@jridgewell/resolve-uri", "package.json", "@jridgewell/resolve-uri", "ts"),
             ("tauri-plugin-sql", "Cargo.toml", "Tauri", "rust"),
         ]
 
@@ -344,8 +344,10 @@ class TestSpringBootNormalization:
             ("spring-boot-starter-web", "web"),
             ("spring-boot-starter-websocket", "websocket"),
             ("spring-boot-starter", "starter"),
+            ("spring-cloud-starter-gateway", "gateway"),
             ("spring-cloud-starter-gateway-server-webflux", "gateway"),
             ("spring-cloud-starter-circuitbreaker-reactor-resilience4j", "resilience4j"),
+            ("spring-cloud-dependencies", "dependencies"),
         ]
 
         for raw, expected_clean in cases:
@@ -400,7 +402,6 @@ class TestSpringBootNormalization:
         cases = [
             ("spring-kafka", "Apache Kafka"),
             ("spring-security-oauth2-jose", "OAuth2"),
-            ("spring-cloud-starter-gateway", "Spring Boot"),
         ]
 
         for raw, expected in cases:
@@ -417,4 +418,260 @@ class TestSpringBootNormalization:
             "org.springframework.boot:spring-boot-devtools",
         ):
             norm, lang = parser.normalize_pkg(raw, "pom.xml")
+            assert norm is None and lang is None
+
+
+class TestLanguagePacks:
+    def test_packs_cover_all_languages(self):
+        from app.constants import NORM, clean_pkg
+        from app.normalization import LANG_PACKS
+
+        assert set(LANG_PACKS) == set(NORM) == set(clean_pkg)
+
+    def test_java_and_kotlin_share_one_pack(self):
+        from app.normalization import LANG_PACKS
+
+        assert LANG_PACKS["java"] is LANG_PACKS["kotlin"]
+
+    def test_java_subject_is_a_normal_candidate(self):
+        from app.constants import NORM
+        from app.normalization import LANG_PACKS
+
+        pack = LANG_PACKS["java"]
+        raw = "spring-boot-starter-data-redis"
+
+        assert "Redis" in pack.match_names(raw, pack.clean(raw))
+        assert NORM["java"]["Redis"] == "Redis"
+        assert NORM["kotlin"]["Redis"] == "Redis"
+
+
+class TestActionPrefixes:
+    def test_prefixes_resolve_through_norm_patterns(self):
+        parser = DependencyParser()
+        cases = [
+            ("actions/create-release@v1", "GitHub Actions"),
+            ("aws-actions/configure-aws-credentials@v4", "AWS SDK"),
+            ("google-github-actions/auth@v2", "Google Cloud"),
+            ("azure/static-web-apps-deploy@v1", "Azure"),
+            ("docker/build-push-action@v5", "Docker"),
+        ]
+
+        for raw, expected in cases:
+            norm, lang = parser.normalize_pkg(raw, ".github/workflows/release.yml")
+            assert norm == expected, f"Expected {raw} -> {expected}, got {norm}"
+            assert lang == "actions"
+
+
+class TestFamilyPatterns:
+    def test_ts_family_patterns(self):
+        parser = DependencyParser()
+        cases = [
+            ("gulp-concat", "Gulp"),
+            ("grunt-contrib-clean", "Grunt"),
+            ("karma-jasmine", "Karma"),
+            ("rollup-plugin-terser", "Rollup"),
+            ("passport-jwt", "Passport"),
+            ("passport", "Passport"),
+            ("vite-tsconfig-paths", "Vite"),
+            ("eslint-loader", "ESLint"),
+            ("css-loader", "CSS"),
+            ("postcss-loader", "PostCSS"),
+            ("webpack-merge", "Webpack"),
+            ("babel-loader", "Babel"),
+            ("babel-preset-env", "Babel"),
+            ("hardhat", "Hardhat"),
+            ("hardhat-ethers", "Hardhat"),
+            ("hardhat-waffle", "Hardhat"),
+            ("hardhat-contract-sizer", "Hardhat"),
+            ("apollo-server-micro", "Apollo GraphQL"),
+        ]
+
+        for raw, expected in cases:
+            norm, lang = parser.normalize_pkg(raw, "package.json")
+            assert norm == expected, f"Expected {raw} -> {expected}, got {norm}"
+            assert lang == "ts"
+
+    def test_scoped_family_patterns(self):
+        parser = DependencyParser()
+        cases = [
+            ("@testing-library/dom", "Testing Library"),
+            ("@testing-library/react", "Testing Library"),
+            ("@testing-library/jest-dom", "Testing Library"),
+            ("@modelcontextprotocol/sdk", "MCP"),
+            ("@apollo/client", "Apollo GraphQL"),
+            ("@apollographql/apollo-tools", "Apollo GraphQL"),
+            ("@babel/core", "Babel"),
+            ("@babel/preset-env", "Babel"),
+            ("@csstools/css-tokenizer", "CSS"),
+            ("@openzeppelin/contracts", "OpenZeppelin"),
+            ("@rolldown/plugin-babel", "Rolldown"),
+            ("@supabase/supabase-js", "Supabase"),
+            ("@remix-run/router", "Remix"),
+            ("@azure/msal-react", "Azure"),
+            ("@tauri-apps/api", "Tauri"),
+            ("@shopify/polaris", "Shopify"),
+            ("@ai-sdk/openai", "Vercel AI SDK"),
+            ("@cloudflare/workers-types", "Cloudflare"),
+            ("@tiptap/core", "Tiptap"),
+            ("@protobufjs/base64", "Protocol Buffers"),
+            ("@mantine/core", "Mantine"),
+            ("@tensorflow/tfjs-node", "TensorFlow"),
+            ("@google/genai", "Google Gemini"),
+        ]
+
+        for raw, expected in cases:
+            norm, lang = parser.normalize_pkg(raw, "package.json")
+            assert norm == expected, f"Expected {raw} -> {expected}, got {norm}"
+            assert lang == "ts"
+
+    def test_py_and_ruby_family_patterns(self):
+        parser = DependencyParser()
+        cases = [
+            ("django-redis", "requirements.txt", "Django", "py"),
+            ("cocoapods-core", "Gemfile", "CocoaPods", "ruby"),
+        ]
+
+        for raw, fname, expected, expected_lang in cases:
+            norm, lang = parser.normalize_pkg(raw, fname)
+            assert norm == expected, f"Expected {raw} -> {expected}, got {norm}"
+            assert lang == expected_lang
+
+    def test_action_family_patterns(self):
+        parser = DependencyParser()
+        cases = [
+            ("pnpm/action-setup@v4", "pnpm"),
+            ("oven-sh/setup-bun@v2", "Bun"),
+            ("github/codeql-action/init@v3", "CodeQL"),
+            ("dtolnay/rust-toolchain@stable", "Rust"),
+            ("Swatinem/rust-cache@v2", "Rust"),
+            ("codecov/codecov-action@v3", "Codecov"),
+            ("gradle/actions@v4", "Gradle"),
+        ]
+
+        for raw, expected in cases:
+            norm, lang = parser.normalize_pkg(raw, ".github/workflows/ci.yml")
+            assert norm == expected, f"Expected {raw} -> {expected}, got {norm}"
+            assert lang == "actions"
+
+    def test_java_family_patterns(self):
+        parser = DependencyParser()
+        cases = [
+            ("org.flywaydb:flyway-core", "Flyway"),
+            ("flyway-database-postgresql", "Flyway"),
+            ("org.apache.pdfbox:pdfbox", "Apache PDFBox"),
+            ("pdfbox-tools", "Apache PDFBox"),
+            ("org.apache.tika:tika-core", "Apache Tika"),
+            ("io.micrometer:micrometer-registry-prometheus", "Micrometer"),
+            ("io.zipkin.reporter2:zipkin-reporter-brave", "Zipkin"),
+            ("net.logstash.logback:logstash-logback-encoder", "Logstash"),
+            ("org.junit:junit-bom", "JUnit"),
+            ("io.opentelemetry:opentelemetry-exporter-otlp", "OpenTelemetry"),
+            ("software.amazon.awssdk:s3", "AWS SDK"),
+        ]
+
+        for raw, expected in cases:
+            norm, lang = parser.normalize_pkg(raw, "pom.xml")
+            assert norm == expected, f"Expected {raw} -> {expected}, got {norm}"
+            assert lang == "java"
+
+    def test_go_family_patterns(self):
+        parser = DependencyParser()
+        cases = [
+            ("go.opentelemetry.io/otel/trace", "OpenTelemetry"),
+            ("github.com/prometheus/client_golang/prometheus", "Prometheus"),
+            ("github.com/docker/go-connections", "Docker"),
+            ("k8s.io/apimachinery/pkg/apis", "Kubernetes"),
+            ("sigs.k8s.io/controller-runtime", "Kubernetes"),
+            ("github.com/aws/aws-sdk-go-v2/config", "AWS SDK"),
+            ("go.mongodb.org/mongo-driver/bson", "MongoDB"),
+        ]
+
+        for raw, expected in cases:
+            norm, lang = parser.normalize_pkg(raw, "go.mod")
+            assert norm == expected, f"Expected {raw} -> {expected}, got {norm}"
+            assert lang == "go"
+
+    def test_exact_full_name_beats_broader_pattern(self):
+        parser = DependencyParser()
+        norm, lang = parser.normalize_pkg("vite-plugin-eslint", "package.json")
+        assert norm == "ESLint"
+        assert lang == "ts"
+
+
+class TestScopedNoise:
+    def test_scoped_noise_checks_scope_not_package_segment(self):
+        parser = DependencyParser()
+        cases = [
+            ("@jest/globals", "Jest"),
+            ("@fastify/cors", "Fastify"),
+        ]
+
+        for raw, expected in cases:
+            norm, lang = parser.normalize_pkg(raw, "package.json")
+            assert norm == expected, f"Expected {raw} -> {expected}, got {norm}"
+            assert lang == "ts"
+
+    def test_types_scope_stays_noise(self):
+        parser = DependencyParser()
+        for raw in ("@types/react", "@types/node", "@typescript/typescript6"):
+            norm, lang = parser.normalize_pkg(raw, "package.json")
+            assert norm is None and lang is None
+
+
+class TestScopedIdentity:
+    def test_unknown_scopes_do_not_collapse_on_generic_leaves(self):
+        parser = DependencyParser()
+        for raw in ("@rakazo/core", "@uusjs/core", "@oxog/core"):
+            norm, lang = parser.normalize_pkg(raw, "package.json")
+            assert norm == raw, f"Expected {raw} to keep its scope, got {norm}"
+            assert lang == "ts"
+
+    def test_unnormalized_rows_preserve_scope(self):
+        parser = DependencyParser()
+        parser.normalize_pkg("@rakazo/core", "package.json")
+        parser.normalize_pkg("@uusjs/core", "package.json")
+
+        cleaned = {row["cleaned_name"] for row in parser.unnormalized_rows()}
+        assert cleaned == {"@rakazo/core", "@uusjs/core"}
+
+    def test_known_scopes_still_normalize(self):
+        parser = DependencyParser()
+        cases = [
+            ("@testing-library/react", "Testing Library"),
+            ("@neondatabase/serverless", "PostgreSQL"),
+            ("@nestjs/common", "NestJS"),
+            ("@tanstack/react-query", "React Query"),
+            ("@types/react", None),
+            ("@storybook/react", None),
+        ]
+
+        for raw, expected in cases:
+            norm, lang = parser.normalize_pkg(raw, "package.json")
+            if expected is None:
+                assert norm is None and lang is None, f"{raw} should stay filtered"
+            else:
+                assert norm == expected, f"Expected {raw} -> {expected}, got {norm}"
+                assert lang == "ts"
+
+
+class TestCaseInsensitiveLookup:
+    def test_case_variants_resolve(self):
+        parser = DependencyParser()
+        cases = [
+            ("PostgreSQL", "pom.xml", "PostgreSQL", "java"),
+            ("Lombok", "pom.xml", "Lombok", "java"),
+            ("React", "package.json", "React", "ts"),
+            ("FastAPI", "requirements.txt", "FastAPI", "py"),
+            ("PYGITHUB", "requirements.txt", "GitHub", "py"),
+        ]
+
+        for raw, fname, expected, expected_lang in cases:
+            norm, lang = parser.normalize_pkg(raw, fname)
+            assert norm == expected, f"Expected {raw} -> {expected}, got {norm}"
+            assert lang == expected_lang
+
+    def test_case_variants_filter_as_noise(self):
+        parser = DependencyParser()
+        for raw in ("PyNaCl", "PySocks"):
+            norm, lang = parser.normalize_pkg(raw, "requirements.txt")
             assert norm is None and lang is None

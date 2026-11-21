@@ -1,6 +1,3 @@
-
-
-
 NOISE_RUBY = {
     "bundler", "rake", "bootsnap", "zeitwerk",
     # Stdlib gems that are frequently listed explicitly
@@ -451,10 +448,8 @@ NOISE_TS = {
     # Compilers & type checkers
     "typescript", "ts-node", "tsx", "tsc-alias",
     # Build tools & bundlers
-    "esbuild", "rollup", "webpack", "webpack-cli", "webpack-dev-server",
+    "esbuild",
     "swc",                      # @swc/* → "swc" after clean
-    "babel",                    # @babel/* → "babel" after clean
-    "@babel/core", "@babel/preset-env", "@babel/preset-react", "@babel/preset-typescript",
     # CSS tooling & micro-utilities
     "autoprefixer",
     "clsx", "class-variance-authority", "tailwind-merge", "globals",

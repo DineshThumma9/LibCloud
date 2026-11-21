@@ -1,3 +1,6 @@
+import pytest
+
+from app.normalization import LANG_PACKS
 from app.parser import DependencyParser, parse_pipfile, parse_workflow
 
 
@@ -51,9 +54,29 @@ jobs:
         assert "Docker" in pkg_dic
         assert pkg_dic["Docker"].count == 1
 
+    def test_parse_workflow_skips_local_actions(self):
+        content = """
+steps:
+  - uses: ./.github/workflows/reusable.yml
+  - uses: ./.github/actions/setup
+  - uses: actions/checkout@v4
+"""
+        raws = parse_workflow(content)
+        assert raws == ["actions/checkout@v4"]
 
-import pytest
-from app.parser import _lookup_names
+
+class TestRequirementsParsing:
+    @pytest.mark.parametrize(
+        "fname",
+        ["requirements.txt", "requirements-dev.txt", "requirements-tco.txt"],
+    )
+    def test_requirements_variants_use_python_parser(self, fname):
+        parser = DependencyParser()
+        pkg_dic = parser.parser("requests==2.32.3\nfastapi>=0.100.0\n", fname)
+
+        assert pkg_dic["Requests"].count == 1
+        assert pkg_dic["FastAPI"].count == 1
+        assert pkg_dic["Requests"].dep_origin == "py"
 
 
 @pytest.mark.parametrize("raw,expected_subset", [
@@ -64,8 +87,9 @@ from app.parser import _lookup_names
     # version suffix stripped
     ("github.com/gin-gonic/gin/v2", ["gin", "gin-gonic", "github.com/gin-gonic/gin"]),
 ])
-def test_lookup_names_go(raw, expected_subset):
-    names = _lookup_names(raw, "go")
+def test_match_names_go(raw, expected_subset):
+    pack = LANG_PACKS["go"]
+    names = pack.match_names(raw, pack.clean(raw))
     for expected in expected_subset:
         assert expected in names, f"{expected!r} not in {names} for {raw!r}"
     # no duplicates

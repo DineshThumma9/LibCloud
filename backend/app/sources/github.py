@@ -1,5 +1,6 @@
 import base64
 import logging
+import re
 from typing import Optional
 from urllib.parse import quote_plus, urlparse
 import httpx
@@ -20,6 +21,21 @@ def _data_uri_bytes(uri: str) -> bytes:
         return base64.b64decode(uri.split(",", 1)[1])
     except Exception:
         return b""
+
+
+def _topic_name(pkg_name: str, repo: str) -> str:
+    """Return a bare GitHub Explore topic token.
+
+    Go module paths and action coordinates contain slashes, which cannot be
+    used as a single topic path segment. In those cases the repository name is
+    the topic token.
+    """
+    name = (pkg_name or "").strip()
+    if not name or "/" in name or ":" in name or name.startswith("@"):
+        name = (repo or "").strip()
+    name = name.split("@", 1)[0].strip()
+    name = re.sub(r"/v[0-9]+$", "", name)
+    return name.rsplit("/", 1)[-1].strip().lower()
 
 
 class HeuristicStrategy(BaseStrategy):
@@ -239,8 +255,9 @@ class HeuristicStrategy(BaseStrategy):
     async def resolve(self, owner: str, repo: str, pkg_name: str = "") -> Optional[tuple[str, str, str]]:
         """Resolves package to icon via GitHub explore topics, GraphQL probes, OpenGraph, or tree assets."""
         # 1. Topics
-        if pkg_name:
-            res_topic = await self.resolve_topics(pkg_name)
+        topic_name = _topic_name(pkg_name, repo)
+        if topic_name:
+            res_topic = await self.resolve_topics(topic_name)
             if res_topic:
                 return res_topic
 

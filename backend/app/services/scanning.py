@@ -161,6 +161,31 @@ class GraphGithubAPI:
 
 
 
+    def _normalize_cached(
+        self, norm_key: str, dep_origin: str, raw_names: set[str]
+    ) -> tuple[Optional[str], Optional[str]]:
+        """Re-apply current rules to a cached package group.
+
+        A cached key may be stale or may have been cleaned with the old rules,
+        which stripped npm scopes. When the key no longer maps as-is, a single
+        raw name is enough to recover the current identity.
+        """
+        norm, lang = self.parser.normalize_pkg(norm_key, dep_origin)
+        if norm and norm != norm_key:
+            return norm, lang
+        if not raw_names:
+            return norm, lang
+
+        resolved: dict[str, Optional[str]] = {}
+        for raw in sorted(raw_names):
+            candidate, candidate_lang = self.parser.normalize_pkg(raw, dep_origin)
+            if candidate and candidate != norm_key:
+                resolved[candidate] = candidate_lang
+        if len(resolved) == 1:
+            candidate, candidate_lang = next(iter(resolved.items()))
+            return candidate, candidate_lang
+        return norm, lang
+
     async def fetch_repo_deps(self, repo: str, repo_sha: str = "", index: int = 0, total: int = 0):
         
         start = time.time() 
@@ -181,7 +206,7 @@ class GraphGithubAPI:
                     count = data.get("count", 0)
                     raw_names = set(data.get("raw_names", []))
                     # Re-normalize using current rules so normalization/noise updates take effect even on cache hits
-                    norm, lang = self.parser.normalize_pkg(norm_key, dep_origin)
+                    norm, lang = self._normalize_cached(norm_key, dep_origin, raw_names)
                     if norm:
                         pkg = pkg_dic[norm]
                         pkg.count += count

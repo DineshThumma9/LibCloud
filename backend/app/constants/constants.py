@@ -63,7 +63,7 @@ _SPRING_SUBJECTS = {
     "aws": "AWS SDK",
 }
 
-# Canonical names clean_pkg can produce; normalize_pkg trusts these directly.
+# Canonical names clean_pkg can produce; registered as Java/Kotlin NORM entries.
 SPRING_SUBJECT_NAMES = frozenset(_SPRING_SUBJECTS.values())
 
 
@@ -88,8 +88,9 @@ _strip = lambda x: x.strip()
 
 
 def _ts_pkg(x: str) -> str:
-    name = x.strip()
-    return name.split("/", 1)[1] if name.startswith("@") and "/" in name else name
+    # Keep the scope in the cleaned/grouping key. Unknown scopes must not
+    # collapse onto generic leaves such as `core`, `cli`, or `sdk`.
+    return x.strip()
 
 
 def _go_pkg(x: str) -> str:
@@ -111,14 +112,76 @@ clean_pkg = {
     "ruby": _strip,
 }
 
-# Family rules for plural package names, checked after exact NORM lookups.
+# Family rules for plural package names. Patterns are tested per candidate,
+# after an exact match for that same candidate, so a fully qualified scope or
+# module path wins over a generic leaf.
+_JAVA_PATTERNS: list[tuple[re.Pattern, str]] = [
+    (re.compile(r"^firebase-"), "Firebase"),
+    (re.compile(r"^androidx\.compose\.material3"), "Material Design"),
+    (re.compile(r"^androidx\."), "Android"),
+    (re.compile(r"^com\.google\.android\.material"), "Material Design"),
+    (re.compile(r"^io\.ktor"), "Ktor"),
+    (re.compile(r"^com\.squareup"), "Square"),
+    (re.compile(r"^org\.jetbrains\.kotlinx:kotlinx-coroutines"), "Kotlin"),
+    (re.compile(r"^org\.jetbrains\.kotlinx:kotlinx-serialization"), "Kotlin"),
+    (re.compile(r"^org\.apache\.spark"), "Apache Spark"),
+    (re.compile(r"^com\.mapbox"), "Mapbox"),
+    (re.compile(r"^org\.flywaydb($|[:.])"), "Flyway"),
+    (re.compile(r"^flyway($|-)"), "Flyway"),
+    (re.compile(r"^org\.apache\.pdfbox($|[:.])"), "Apache PDFBox"),
+    (re.compile(r"^pdfbox($|-)"), "Apache PDFBox"),
+    (re.compile(r"^org\.apache\.tika($|[:.])"), "Apache Tika"),
+    (re.compile(r"^tika($|-)"), "Apache Tika"),
+    (re.compile(r"^io\.micrometer($|[:.])"), "Micrometer"),
+    (re.compile(r"^micrometer($|-)"), "Micrometer"),
+    (re.compile(r"^io\.zipkin($|[:.])"), "Zipkin"),
+    (re.compile(r"^zipkin($|-)"), "Zipkin"),
+    (re.compile(r"^net\.logstash($|[:.])"), "Logstash"),
+    (re.compile(r"^logstash($|-)"), "Logstash"),
+    (re.compile(r"^org\.junit($|[:.])"), "JUnit"),
+    (re.compile(r"^junit($|-)"), "JUnit"),
+    (re.compile(r"^io\.opentelemetry($|[:.])"), "OpenTelemetry"),
+    (re.compile(r"^opentelemetry($|-)"), "OpenTelemetry"),
+    (re.compile(r"^software\.amazon\.awssdk($|[:.])"), "AWS SDK"),
+]
+
 NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
+    "actions": [
+        (re.compile(r"^actions/"), "GitHub Actions"),
+        (re.compile(r"^docker/"), "Docker"),
+        (re.compile(r"^azure/"), "Azure"),
+        (re.compile(r"^aws-actions/"), "AWS SDK"),
+        (re.compile(r"^google-github-actions/"), "Google Cloud"),
+        (re.compile(r"^pnpm/"), "pnpm"),
+        (re.compile(r"^oven-sh/"), "Bun"),
+        (re.compile(r"^github/codeql-action($|/)"), "CodeQL"),
+        (re.compile(r"^dtolnay/"), "Rust"),
+        (re.compile(r"^swatinem/"), "Rust"),
+        (re.compile(r"^codecov/"), "Codecov"),
+        (re.compile(r"^gradle/"), "Gradle"),
+    ],
     "ts": [
         (re.compile(r"^eslint-plugin-"), "ESLint"),
         (re.compile(r"^eslint-config-"), "ESLint"),
         (re.compile(r"^prettier-plugin-"), "ESLint"),
         (re.compile(r"^react-native($|-)"), "React Native"),
         (re.compile(r"^react-"), "React"),
+        (re.compile(r"^babel($|-)"), "Babel"),
+        (re.compile(r"^@babel/"), "Babel"),
+        (re.compile(r"^webpack($|-)"), "Webpack"),
+        (re.compile(r"^css($|-)"), "CSS"),
+        (re.compile(r"^@csstools/"), "CSS"),
+        (re.compile(r"^postcss($|-)"), "PostCSS"),
+        (re.compile(r"^@apollo/"), "Apollo GraphQL"),
+        (re.compile(r"^apollo($|-)"), "Apollo GraphQL"),
+        (re.compile(r"^@apollographql/"), "Apollo GraphQL"),
+        (re.compile(r"^hardhat($|-)"), "Hardhat"),
+        (re.compile(r"^@nomiclabs/"), "Hardhat"),
+        (re.compile(r"^@nomicfoundation/"), "Hardhat"),
+        (re.compile(r"^@openzeppelin/"), "OpenZeppelin"),
+        (re.compile(r"^@rolldown/"), "Rolldown"),
+        (re.compile(r"^@supabase/"), "Supabase"),
+        (re.compile(r"^@remix-run/"), "Remix"),
         (re.compile(r"^solana($|-)"), "Solana"),
         (re.compile(r"^vite-plugin-"), "Vite"),
         (re.compile(r"^@vitejs/plugin-"), "Vite"),
@@ -127,48 +190,46 @@ NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
         (re.compile(r"^jest($|-)"), "Jest"),
         (re.compile(r"^solidity($|[-_])"), "Solidity"),
         (re.compile(r"^ethereumjs($|-)"), "Ethereum"),
+        (re.compile(r"^gulp($|-)"), "Gulp"),
+        (re.compile(r"^grunt($|-)"), "Grunt"),
+        (re.compile(r"^karma($|-)"), "Karma"),
+        (re.compile(r"^rollup($|-)"), "Rollup"),
+        (re.compile(r"^passport($|-)"), "Passport"),
+        (re.compile(r"^vite($|-)"), "Vite"),
+        (re.compile(r"^eslint($|-)"), "ESLint"),
+        (re.compile(r"^@testing-library/"), "Testing Library"),
+        (re.compile(r"^@modelcontextprotocol/"), "MCP"),
+        (re.compile(r"^@azure/"), "Azure"),
+        (re.compile(r"^@tauri-apps/"), "Tauri"),
+        (re.compile(r"^@shopify/"), "Shopify"),
+        (re.compile(r"^@ai-sdk/"), "Vercel AI SDK"),
+        (re.compile(r"^@cloudflare/"), "Cloudflare"),
+        (re.compile(r"^@tiptap/"), "Tiptap"),
+        (re.compile(r"^@protobufjs/"), "Protocol Buffers"),
+        (re.compile(r"^@mantine/"), "Mantine"),
+        (re.compile(r"^@tensorflow/"), "TensorFlow"),
+        (re.compile(r"^@google/(genai|generative-ai)$"), "Google Gemini"),
     ],
     "rust": [
         (re.compile(r"^solana($|[-_])"), "Solana"),
         (re.compile(r"^spl[-_]"), "Solana"),
-(re.compile(r"^solana[-_]"), "Solana"),
-(re.compile(r"^anchor[-_]"), "Anchor"),
-(re.compile(r"^tokio[-_]"), "Tokio"),
-(re.compile(r"^actix[-_]"), "Actix"),
-(re.compile(r"^tauri[-_]"), "Tauri"), 
-(re.compile(r"^serde[-_]?"), "Serde"),
-
+        (re.compile(r"^solana[-_]"), "Solana"),
+        (re.compile(r"^anchor[-_]"), "Anchor"),
+        (re.compile(r"^tokio[-_]"), "Tokio"),
+        (re.compile(r"^actix[-_]"), "Actix"),
+        (re.compile(r"^tauri[-_]"), "Tauri"),
+        (re.compile(r"^serde[-_]?"), "Serde"),
     ],
     "py": [
         (re.compile(r"^requests-"), "requests"),
         (re.compile(r"^firebase($|-)"), "Firebase"),
+        (re.compile(r"^django($|-)"), "Django"),
     ],
-    "java": [
-        (re.compile(r"^firebase-"), "Firebase"),
-        (re.compile(r"^androidx\.compose\.material3"), "Material Design"),
-(re.compile(r"^androidx\."), "Android"),
-(re.compile(r"^com\.google\.android\.material"), "Material Design"),
-(re.compile(r"^io\.ktor"), "Ktor"),
-(re.compile(r"^com\.squareup"), "Square"),
-(re.compile(r"^org\.jetbrains\.kotlinx:kotlinx-coroutines"), "Kotlin"),
-(re.compile(r"^org\.jetbrains\.kotlinx:kotlinx-serialization"), "Kotlin"),
-(re.compile(r"^org\.apache\.spark"), "Apache Spark"),
-(re.compile(r"^com\.mapbox"), "Mapbox"),
+    "ruby": [
+        (re.compile(r"^cocoapods($|-)"), "CocoaPods"),
     ],
-    "kotlin": [
-        (re.compile(r"^firebase-"), "Firebase"),
-        (re.compile(r"^androidx\.compose\.material3"), "Material Design"),
-(re.compile(r"^androidx\."), "Android"),
-(re.compile(r"^com\.google\.android\.material"), "Material Design"),
-(re.compile(r"^io\.ktor"), "Ktor"),
-(re.compile(r"^com\.squareup"), "Square"),
-(re.compile(r"^org\.jetbrains\.kotlinx:kotlinx-coroutines"), "Kotlin"),
-(re.compile(r"^org\.jetbrains\.kotlinx:kotlinx-serialization"), "Kotlin"),
-(re.compile(r"^org\.apache\.spark"), "Apache Spark"),
-(re.compile(r"^com\.mapbox"), "Mapbox"),
-        
-        
-    ],
+    "java": _JAVA_PATTERNS,
+    "kotlin": _JAVA_PATTERNS,
     "go": [
         (re.compile(r"^golang\.org/x/"), "Go"),
         (re.compile(r"^google\.golang\.org/protobuf"), "Protocol Buffers"),
@@ -176,6 +237,13 @@ NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
         (re.compile(r"^google\.golang\.org/genproto"), "Protocol Buffers"),
         (re.compile(r"^github\.com/go-openapi/"), "OpenAPI"),
         (re.compile(r"^modernc\.org/"), "ModernC"),
+        (re.compile(r"^go\.opentelemetry\.io/"), "OpenTelemetry"),
+        (re.compile(r"^github\.com/prometheus/"), "Prometheus"),
+        (re.compile(r"^github\.com/(docker|moby)/"), "Docker"),
+        (re.compile(r"^k8s\.io/"), "Kubernetes"),
+        (re.compile(r"^sigs\.k8s\.io/"), "Kubernetes"),
+        (re.compile(r"^github\.com/aws/aws-sdk-go"), "AWS SDK"),
+        (re.compile(r"^go\.mongodb\.org/"), "MongoDB"),
     ],
 }
 
@@ -229,12 +297,16 @@ NOISE = {
 
 ALL_NOISE: set[str] = {pkg.lower() for s in NOISE.values() for pkg in s}
 
+# clean_pkg can emit canonical Java subjects (Redis, Kafka, ...). They are
+# ordinary NORM entries, so lookup needs no Spring-specific branch.
+_JAVA_SUBJECT_NORM = {name: name for name in sorted(SPRING_SUBJECT_NAMES)}
+
 NORM = {
-    "java": NORM_JAVA,
+    "java": {**_JAVA_SUBJECT_NORM, **NORM_JAVA},
     "py": NORM_PY,
     "ts": NORM_TS,
     "actions": NORM_ACTIONS,
-    "kotlin": NORM_KOTLIN,
+    "kotlin": {**_JAVA_SUBJECT_NORM, **NORM_KOTLIN},
     "go": NORM_GO,
     "rust": NORM_RUST,
     "ruby": NORM_RUBY,

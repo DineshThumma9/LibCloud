@@ -7,15 +7,14 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Callable, Optional, Union
 
-from app.constants import (
-    NOISE,
-    NORM,
-    NORM_PATTERNS,
-    SPRING_SUBJECT_NAMES,
-    clean_pkg,
-    pkg_to_lang,
-)
 from app.models import PKGInfo
+from app.normalization import (
+    LANG_PACKS,
+    detect_lang,
+    filter_reason,
+    is_requirements_file,
+    lookup_norm,
+)
 from app.reporting.csv import write_csv_rows
 
 log = logging.getLogger(__name__)
@@ -147,6 +146,7 @@ def parse_workflow(content: str) -> list[str]:
     return [
         m.group(1)
         for m in re.finditer(r'uses:\s*["\']?([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:@[^\s"\']+)?)', content)
+        if not m.group(1).startswith(".")
     ]
 
 
@@ -229,42 +229,6 @@ FILE_PARSERS: dict[str, Callable[[str], list[str]]] = {
     "workflow": parse_workflow,
 }
 
-ACTION_PREFIX_NORM: dict[str, str] = {
-    "actions/": "GitHub Actions",
-    "docker/": "Docker",
-    "azure/": "Azure",
-    "aws-actions/": "AWS SDK",
-    "google-github-actions/": "Google Cloud",
-}
-
-
-def _lookup_names(raw: str, lang: str) -> list[str]:
-    """Names to test against NORM/NOISE, most specific first.
-
-    The cleaner drops the owner/group/scope; normalization still needs it.
-    """
-    name = raw.strip()
-    if lang == "go":
-        name = re.sub(r"/v[0-9]+$", "", name)
-        parts = [p for p in name.split("/") if p]
-        if len(parts) >= 3 and "." in parts[0]:
-            names = [parts[2], parts[1], "/".join(parts[:3]), name]
-        elif len(parts) == 2 and "." in parts[0]:
-            names = [parts[1], name]
-        else:
-            names = [parts[-1] if parts else name, name]
-    elif lang == "actions":
-        names = [name.split("@")[0].strip()]
-    elif lang == "ts" and name.startswith("@") and "/" in name:
-        scope, pkg = name[1:].split("/", 1)
-        names = [name, scope.strip(), pkg.strip()]
-    elif lang in ("java", "kotlin") and ":" in name:
-        names = [name, name.split(":")[-1]]
-    else:
-        names = [name]
-    return list(dict.fromkeys(n for n in names if n))
-
-
 class DependencyParser:
 
     def __init__(self):
@@ -279,6 +243,8 @@ class DependencyParser:
         fname = Path(pkg_origin).name
 
         parse_fn = FILE_PARSERS.get(fname)
+        if not parse_fn and is_requirements_file(fname):
+            parse_fn = parse_requirements
         if not parse_fn and ("workflow" in fname.lower() or fname.endswith((".yml", ".yaml"))):
             parse_fn = FILE_PARSERS.get("workflow")
 
@@ -296,113 +262,76 @@ class DependencyParser:
 
     def normalize_pkg(self, dep_name: str, dep_origin: str) -> tuple[Optional[str], Optional[str]]:
         fname = Path(dep_origin).name
-        lang = dep_origin if dep_origin in NORM else pkg_to_lang.get(fname)
-        if not lang and ("workflow" in str(dep_origin).lower() or fname.endswith((".yml", ".yaml"))):
-            lang = "actions"
+        lang = detect_lang(dep_origin)
 
         if not lang:
-            record_key = (dep_name, dep_name, dep_origin)
-            if record_key not in self._seen_filtered:
-                self._seen_filtered.add(record_key)
-                self.can_records.append({
-                    "raw_name": dep_name,
-                    "cleaned_name": dep_name,
-                    "norm_name": "",
-                    "dep_origin": fname,
-                    "origin_path": dep_origin,
-                    "language": "unknown",
-                    "reason": "unsupported_manifest",
-                })
+            self._record_filtered(
+                dep_name, dep_name, dep_origin, fname, "unknown", "unsupported_manifest"
+            )
             return None, None
 
-        clean_fn = clean_pkg.get(lang)
-        artifact = dep_name.split(":")[-1].strip()
-        cln_pkg = clean_fn(dep_name) if clean_fn else dep_name
-        candidates = _lookup_names(dep_name, lang)
+        pack = LANG_PACKS[lang]
+        cleaned = pack.clean(dep_name)
+        names = pack.match_names(dep_name, cleaned)
 
-        noise = NOISE.get(lang, set())
-        # Scoped npm noise lives on the scope (@types/*, @babel/*); Go owners are
-        # not package identity, so only the full name/clean name count there.
-        # Java/Kotlin need the bare artifact too: Maven coordinates arrive as
-        # `group:artifact`, so `spring-boot-devtools` is only in candidates.
-        if lang == "ts":
-            noise_names = candidates
-        elif lang in ("java", "kotlin"):
-            noise_names = [dep_name, cln_pkg, *candidates]
-        else:
-            noise_names = [dep_name, cln_pkg]
-        if any(name in noise for name in noise_names):
-            record_key = (dep_name, cln_pkg, dep_origin)
-            if record_key not in self._seen_filtered:
-                self._seen_filtered.add(record_key)
-                self.can_records.append({
-                    "raw_name": dep_name,
-                    "cleaned_name": cln_pkg,
-                    "norm_name": "",
-                    "dep_origin": fname,
-                    "origin_path": dep_origin,
-                    "language": lang,
-                    "reason": "noise_blocklist",
-                })
+        rejection = filter_reason(lang, dep_name, cleaned, names)
+        if rejection:
+            self._record_filtered(
+                dep_name, rejection.name, dep_origin, fname, lang, rejection.reason
+            )
             return None, None
 
-        # Maven test artifacts only exercise another dependency; they should not
-        # get their own tile. Check the raw artifact before subject extraction so
-        # `spring-boot-starter-kafka-test` is not reduced to Kafka first.
-        if lang in ("java", "kotlin") and re.search(r"(^|[-_.])tests?$", artifact):
-            record_key = (dep_name, artifact, dep_origin)
-            if record_key not in self._seen_filtered:
-                self._seen_filtered.add(record_key)
-                self.can_records.append({
-                    "raw_name": dep_name,
-                    "cleaned_name": artifact,
-                    "norm_name": "",
-                    "dep_origin": fname,
-                    "origin_path": dep_origin,
-                    "language": lang,
-                    "reason": "test_suffix",
-                })
-            return None, None
-
-        if lang == "actions":
-            for prefix, canonical in ACTION_PREFIX_NORM.items():
-                if cln_pkg.startswith(prefix):
-                    return canonical, lang
-
-        # clean_pkg extracts the Spring subject (data-redis -> Redis).
-        # Subjects without a known brand stay unnormalized on purpose.
-        if lang in ("java", "kotlin") and cln_pkg in SPRING_SUBJECT_NAMES:
-            return cln_pkg, lang
-
-        norm_name = None
-        for candidate in candidates:
-            norm_name = NORM.get(lang, {}).get(candidate)
-            if norm_name:
-                break
+        norm_name = lookup_norm(lang, names)
         if not norm_name:
-            for candidate in candidates:
-                for pattern, canonical in NORM_PATTERNS.get(lang, ()):
-                    if pattern.match(candidate):
-                        norm_name = canonical
-                        break
-                if norm_name:
-                    break
-        if not norm_name:
-            record_key = (dep_name, cln_pkg, dep_origin)
-            self._unnorm_counts[(dep_name, cln_pkg, lang, fname, dep_origin)] += 1
-            if record_key not in self._seen_unnormalized:
-                self._seen_unnormalized.add(record_key)
-                self.unnormalized_records.append({
-                    "raw_name": dep_name,
-                    "cleaned_name": cln_pkg,
-                    "dep_origin": fname,
-                    "origin_path": dep_origin,
-                    "language": lang,
-                    "reason": "missing_normalization",
-                })
-            return cln_pkg, lang
+            self._record_unnormalized(dep_name, cleaned, dep_origin, fname, lang)
+            return cleaned, lang
 
         return norm_name, lang
+
+    def _record_filtered(
+        self,
+        raw_name: str,
+        cleaned_name: str,
+        dep_origin: str,
+        fname: str,
+        language: str,
+        reason: str,
+    ) -> None:
+        record_key = (raw_name, cleaned_name, dep_origin)
+        if record_key in self._seen_filtered:
+            return
+        self._seen_filtered.add(record_key)
+        self.can_records.append({
+            "raw_name": raw_name,
+            "cleaned_name": cleaned_name,
+            "norm_name": "",
+            "dep_origin": fname,
+            "origin_path": dep_origin,
+            "language": language,
+            "reason": reason,
+        })
+
+    def _record_unnormalized(
+        self,
+        raw_name: str,
+        cleaned_name: str,
+        dep_origin: str,
+        fname: str,
+        language: str,
+    ) -> None:
+        self._unnorm_counts[(raw_name, cleaned_name, language, fname, dep_origin)] += 1
+        record_key = (raw_name, cleaned_name, dep_origin)
+        if record_key in self._seen_unnormalized:
+            return
+        self._seen_unnormalized.add(record_key)
+        self.unnormalized_records.append({
+            "raw_name": raw_name,
+            "cleaned_name": cleaned_name,
+            "dep_origin": fname,
+            "origin_path": dep_origin,
+            "language": language,
+            "reason": "missing_normalization",
+        })
 
     def export_filtered_csv(self, filepath: Union[str, Path] = "filtered_packages.csv") -> Path:
         out_path = write_csv_rows(

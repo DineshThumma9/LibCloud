@@ -147,6 +147,23 @@ class TestCachedRepoPackageEvents:
         assert "expo-asset" not in pkg_dic
         assert "watchdog" not in pkg_dic
 
+    @pytest.mark.anyio
+    async def test_cache_hit_recovers_scoped_identity_from_raw_names(self):
+        cached = {
+            "core": {"count": 3, "dep_origin": "ts", "raw_names": ["@rakazo/core"]},
+            "sdk": {"count": 2, "dep_origin": "ts", "raw_names": ["@modelcontextprotocol/sdk"]},
+        }
+        api, _ = make_api(cached=cached)
+        try:
+            pkg_dic = await api.fetch_repo_deps("test-repo")
+        finally:
+            await api.aclose()
+
+        assert pkg_dic["@rakazo/core"].count == 3
+        assert pkg_dic["MCP"].count == 2
+        assert "core" not in pkg_dic
+        assert "sdk" not in pkg_dic
+
 
 class TestCloneFallbackPackageEvents:
     @pytest.mark.anyio

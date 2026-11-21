@@ -171,6 +171,9 @@ SLUG_MAP = {
     "Azure": "azure",
     # Java Testing & Dev
     "JUnit": "junit5",
+    "Apache PDFBox": "apachepdfbox",
+    "Apache Tika": "apachetika",
+    "Flyway": "flyway",
     "REST-Assured": "rest-assured",
     "Lombok": "lombok",
     # Search & LLMs
@@ -183,6 +186,7 @@ SLUG_MAP = {
     "Jest": "jest",
     "Vitest": "vitest",
     "Cypress": "cypress",
+    "Testing Library": "testinglibrary",
     # Linters & Formatters
     "Ruff": "ruff",
     "ESLint": "eslint",

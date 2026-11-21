@@ -225,8 +225,6 @@ NORM_JAVA = {
     "protobuf-maven-plugin": "Google",
     "firebase-admin": "Google",
     # Spring extras
-    "spring-cloud-starter-gateway": "Spring Boot",
-    "spring-cloud-dependencies": "Spring Boot",
     "aws-cdk-lib": "AWS SDK",
     "aws-java-sdk": "AWS SDK",
     "ojdbc11": "Oracle",
@@ -637,7 +635,7 @@ NORM_TS = {
     "jose": "JWT",
     "bcrypt": "Bcrypt",
     "bcryptjs": "Bcrypt",
-    "passport": "Express",      # middleware, signals Express usage
+    "passport": "Passport",     # auth middleware is its own brand
     # --- Utils ---
     "zod": "Zod",
     "yup": "Yup",
@@ -735,7 +733,6 @@ NORM_TS = {
     "firebase": "Firebase",
     "expo-constants": "Expo",
     "nextui-org": "HeroUI",
-    "nomicfoundation": "nomiclabs",
     "tabler": "Tabler Icons",
     "resvg": "Resvg",
     "heroicons": "Heroicons",

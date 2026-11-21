@@ -1,4 +1,4 @@
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
@@ -6,6 +6,7 @@ import pytest
 from app.client import GraphGithubClient
 from app.services.icons import ImageResolver
 from app.services.ratelimit import RateLimitedClient
+from app.sources.github import _topic_name
 
 
 def make_client(handler):
@@ -59,6 +60,37 @@ class TestGraphGithubClientAuth:
 
         assert response.status_code == 200
         assert calls == ["/rate_limit"]
+
+
+class TestTopicName:
+    def test_go_module_uses_repository_name(self):
+        assert _topic_name("github.com/gorilla/csrf", "csrf") == "csrf"
+        assert _topic_name("github.com/aws/aws-sdk-go-v2/config", "aws-sdk-go-v2") == "aws-sdk-go-v2"
+
+    def test_version_suffix_is_stripped(self):
+        assert _topic_name("github.com/example/repo/v2", "repo") == "repo"
+        assert _topic_name("", "repo/v3") == "repo"
+
+    def test_actions_and_scopes_use_bare_name(self):
+        assert _topic_name("actions/checkout@v4", "checkout") == "checkout"
+        assert _topic_name("@testing-library/react", "react-testing-library") == "react-testing-library"
+
+    def test_bare_package_stays_a_topic(self):
+        assert _topic_name("react-dom", "react") == "react-dom"
+
+    @pytest.mark.anyio
+    async def test_resolve_topics_gets_bare_go_name(self):
+        resolver = ImageResolver(github_token=None)
+        resolver.github.resolve_topics = AsyncMock(return_value=("icon", "github_topic", "url"))
+        try:
+            result = await resolver.github.resolve(
+                "gorilla", "csrf", "github.com/gorilla/csrf"
+            )
+        finally:
+            await resolver.aclose()
+
+        assert result == ("icon", "github_topic", "url")
+        resolver.github.resolve_topics.assert_awaited_once_with("csrf")
 
 
 class TestImageResolverGithubSharing:
