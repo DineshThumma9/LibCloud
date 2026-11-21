@@ -85,3 +85,10 @@ class TestRegistryHeaders:
         finally:
             await resolver.aclose()
 
+
+
+def test_icon_resolve_semaphore_is_shared():
+    from app.services.icons import get_icon_resolve_semaphore
+    sem1 = get_icon_resolve_semaphore()
+    sem2 = get_icon_resolve_semaphore()
+    assert sem1 is sem2

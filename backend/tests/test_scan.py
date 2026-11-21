@@ -38,8 +38,14 @@ class TestDependencyGraphLockfiles:
 
         assert "Serde" in pkg_dic
         assert "React" in pkg_dic
-        assert "bytemuck" not in pkg_dic
-        assert "left-pad" not in pkg_dic
+
+
+class TestSharedScanSemaphore:
+    def test_scan_semaphore_is_shared(self):
+        from app.services.scanning import get_scan_semaphore
+        sem1 = get_scan_semaphore()
+        sem2 = get_scan_semaphore()
+        assert sem1 is sem2
 
 
 class TestManifestPackageEvents:

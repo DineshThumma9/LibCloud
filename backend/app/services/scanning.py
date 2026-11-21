@@ -19,6 +19,15 @@ import httpx
 
 log = logging.getLogger(__name__)
 
+_SCAN_SEMAPHORE: Optional[asyncio.Semaphore] = None
+
+
+def get_scan_semaphore() -> asyncio.Semaphore:
+    global _SCAN_SEMAPHORE
+    if _SCAN_SEMAPHORE is None:
+        _SCAN_SEMAPHORE = asyncio.Semaphore(settings.max_concurrent_repo_scans)
+    return _SCAN_SEMAPHORE
+
 
 def _read_file_text(path: Path) -> str:
     try:
@@ -393,7 +402,7 @@ class GraphGithubAPI:
 
         # Complete counter of Lib used in All Repo 
         pkg_dics = defaultdict(PKGInfo)
-        semp = asyncio.Semaphore(settings.max_concurrent_repo_scans)
+        semp = get_scan_semaphore()
 
         async def task(i: int, repo: dict):
             async with semp:

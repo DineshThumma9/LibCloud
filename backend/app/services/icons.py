@@ -24,6 +24,15 @@ from app.sources import (
 
 log = logging.getLogger(__name__)
 
+_ICON_RESOLVE_SEMAPHORE: Optional[asyncio.Semaphore] = None
+
+
+def get_icon_resolve_semaphore() -> asyncio.Semaphore:
+    global _ICON_RESOLVE_SEMAPHORE
+    if _ICON_RESOLVE_SEMAPHORE is None:
+        _ICON_RESOLVE_SEMAPHORE = asyncio.Semaphore(settings.max_concurrent_icon_resolves)
+    return _ICON_RESOLVE_SEMAPHORE
+
 # Flatten normalized package maps for quick canonical lookup
 all_norm: dict[str, str] = {}
 for lang_map in NORM.values():
@@ -252,7 +261,7 @@ class ImageResolver:
                 }
 
         total = len(grouped)
-        semp = asyncio.Semaphore(settings.max_concurrent_icon_resolves)
+        semp = get_icon_resolve_semaphore()
 
         async def task(i: int, key: str, entry: dict):
             async with semp:
