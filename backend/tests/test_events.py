@@ -24,3 +24,49 @@ async def test_stream_events_reads_from_event_bus():
 
     with pytest.raises(asyncio.CancelledError):
         await job_task
+
+
+@pytest.mark.anyio
+async def test_no_duplicate_sse_events_for_resolved_package():
+    from unittest.mock import AsyncMock
+    from app.models import PKGInfo
+    from app.services.icons import ImageResolver
+    from tests.helpers import RecordingJobManager
+
+    job_mgr = RecordingJobManager()
+    resolver = ImageResolver(github_token=None, job_manager=job_mgr)
+    resolver.db_cache.resolve = AsyncMock(return_value=None)
+    resolver.iconlib.resolve = AsyncMock(return_value=None)
+    resolver.registry.get_links = AsyncMock(return_value=None)
+    resolver.github.search_repo = AsyncMock(return_value=("owner", "repo", None))
+    resolver.github.resolve = AsyncMock(return_value=("data:image/svg+xml;base64,AAA", "github", "https://github.com/owner/repo"))
+
+    packages = {"pytest": PKGInfo(count=1, dep_origin="py", raw_names={"pytest"})}
+    await resolver.resolve(packages, export_csv=False)
+
+    event_names = [e[0] for e in job_mgr.events]
+    assert event_names.count("icon.resolved") == 1
+    assert event_names.count("icon.failed") == 0
+
+
+@pytest.mark.anyio
+async def test_no_duplicate_sse_events_for_failed_package():
+    from unittest.mock import AsyncMock
+    from app.models import PKGInfo
+    from app.services.icons import ImageResolver
+    from tests.helpers import RecordingJobManager
+
+    job_mgr = RecordingJobManager()
+    resolver = ImageResolver(github_token=None, job_manager=job_mgr)
+    resolver.db_cache.resolve = AsyncMock(return_value=None)
+    resolver.iconlib.resolve = AsyncMock(return_value=None)
+    resolver.registry.get_links = AsyncMock(return_value=None)
+    resolver.github.search_repo = AsyncMock(return_value=None)
+
+    packages = {"pytest": PKGInfo(count=1, dep_origin="py", raw_names={"pytest"})}
+    await resolver.resolve(packages, export_csv=False)
+
+    event_names = [e[0] for e in job_mgr.events]
+    assert event_names.count("icon.resolved") == 0
+    assert event_names.count("icon.failed") == 1
+

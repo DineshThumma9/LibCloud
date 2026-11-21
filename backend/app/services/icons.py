@@ -128,7 +128,7 @@ class ImageResolver:
         slug = SLUG_MAP.get(norm_name, norm_name).lower()
         cached = await self.db_cache.resolve(slug)
         if cached:
-            return await self._emit_resolved(slug, norm_name, cached, strategy="cached")
+            return cached
 
         # Direct GitHub Actions repository probe
         if dep_origin == "actions":
@@ -138,11 +138,11 @@ class ImageResolver:
                 repo = parts[1].split("@")[0]
                 res_h = await self.github.resolve(owner, repo, pkg_name)
                 if res_h:
-                    return await self._emit_resolved(slug, norm_name, res_h, strategy="github")
+                    return res_h
                 
                 avatar = await self.github.resolve_avatar(owner, pkg_name)
                 if avatar:
-                    return await self._emit_resolved(slug, norm_name, avatar, strategy="github_avatar")
+                    return avatar
             return None
 
         # Direct Go module repository probe
@@ -153,12 +153,12 @@ class ImageResolver:
                     owner, repo = parts[1], parts[2]
                     res_h = await self.github.resolve(owner, repo, pkg_name)
                     if res_h:
-                        return await self._emit_resolved(slug, norm_name, res_h, strategy="github")
+                        return res_h
 
                     # Fall back to GitHub organization avatar
                     avatar = await self.github.resolve_avatar(owner, pkg_name)
                     if avatar:
-                        return await self._emit_resolved(slug, norm_name, avatar, strategy="github_avatar")
+                        return avatar
                 return None
             elif "/" in pkg_name:
                 parts = [p for p in pkg_name.split("/") if p]
@@ -166,7 +166,7 @@ class ImageResolver:
                 if not is_generic_host(domain):
                     res_fav = await self.favicon.resolve_domain(domain, pkg_name)
                     if res_fav:
-                        return await self._emit_resolved(slug, norm_name, res_fav, strategy="favicon")
+                        return res_fav
                 return None
 
         # Registry lookup (PyPI, npm, Maven, Cargo, RubyGems)
@@ -189,26 +189,24 @@ class ImageResolver:
             if links.github_owner and links.github_repo:
                 res_h = await self.github.resolve(links.github_owner, links.github_repo, pkg_name)
                 if res_h:
-                    return await self._emit_resolved(slug, norm_name, res_h, strategy="github")
+                    return res_h
 
             # 2. Custom domain favicon fallback
             if links.custom_domain:
                 res_fav = await self.favicon.resolve_domain(links.custom_domain, pkg_name)
                 if res_fav:
-                    return await self._emit_resolved(slug, norm_name, res_fav, strategy="favicon")
+                    return res_fav
 
             # 3. GitHub organization avatar
             if links.github_owner:
                 res_av = await self.github.resolve_avatar(links.github_owner, pkg_name)
                 if res_av:
-                    return await self._emit_resolved(slug, norm_name, res_av, strategy="github_avatar")
+                    return res_av
 
         except Exception as e:
-            await self._emit_failed(slug, norm_name, str(e))
             log.debug("Failed resolving icon links for %r: %s", pkg_name, e)
 
         log.warning("✗ Missing icon for %r — no icon found across all sources", pkg_name)
-        await self._emit_failed(slug, norm_name, "no icon found across all sources")
         return None
 
     async def resolve(
