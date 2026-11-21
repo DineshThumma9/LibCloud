@@ -60,7 +60,35 @@ class TestCatalogStoreIconLibIntegration:
             assert requested_urls[0] == "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg"
 
     @pytest.mark.anyio
-    async def test_unknown_slug_makes_zero_network_calls(self, monkeypatch):
+    async def test_unseeded_catalog_falls_through_to_cdn_candidates(self, monkeypatch):
+        mock_catalog = MagicMock(spec=CatalogStore)
+        mock_catalog.find_by_alias = AsyncMock(return_value=None)
+
+        requested_urls = []
+
+        async def mock_get(client, url, *args, **kwargs):
+            url_str = str(url)
+            requested_urls.append(url_str)
+            if "simpleicons.org/redis" in url_str:
+                return MockResponse(content=SVG_SAMPLE, status_code=200, url=url_str)
+            return MockResponse(status_code=404)
+
+        async with httpx.AsyncClient() as client:
+            monkeypatch.setattr(client, "get", lambda *a, **kw: mock_get(client, *a, **kw))
+            proc = ImageProcessor()
+            iconlib = IconLib(client, proc, catalog_store=mock_catalog)
+
+            res = await iconlib.resolve("redis")
+            assert res is not None
+            icon_uri, method, source_url = res
+            assert method == "cdn_catalog"
+            assert "redis" in source_url
+            mock_catalog.find_by_alias.assert_awaited_once_with("redis")
+            assert len(requested_urls) > 0
+
+
+    @pytest.mark.anyio
+    async def test_unknown_slug_falls_through_to_candidates_and_returns_none_if_unfound(self, monkeypatch):
         mock_catalog = MagicMock(spec=CatalogStore)
         mock_catalog.find_by_alias = AsyncMock(return_value=None)
 
@@ -78,8 +106,8 @@ class TestCatalogStoreIconLibIntegration:
             res = await iconlib.resolve("nonexistent-package-xyz")
             assert res is None
             mock_catalog.find_by_alias.assert_awaited_once_with("nonexistent-package-xyz")
-            # CRITICAL: 0 network calls! No jsDelivr 403, no Iconify 429!
-            assert len(requested_urls) == 0
+            # Probes candidate URLs on catalog miss
+            assert len(requested_urls) > 0
 
     @pytest.mark.anyio
     async def test_theme_variant_priority(self, monkeypatch):
@@ -143,7 +171,7 @@ class TestCatalogStoreIconLibIntegration:
 
 class TestImageResolverCatalogWiring:
     @pytest.mark.anyio
-    async def test_resolver_wires_catalog_store_and_avoids_403(self, monkeypatch):
+    async def test_resolver_wires_catalog_store_and_falls_through_on_miss(self, monkeypatch):
         mock_catalog = MagicMock(spec=CatalogStore)
         mock_catalog.find_by_alias = AsyncMock(side_effect=lambda alias: {
             "_id": alias,
@@ -186,7 +214,7 @@ class TestImageResolverCatalogWiring:
             assert "Docker" in resolved_names or "docker" in resolved_names
             # docker made 1 verified CDN request
             assert len([u for u in cdn_requests if "docker" in u]) == 1
-            # msgp and zssz were not in catalog, so 0 CDN requests were made for them!
-            assert len([u for u in cdn_requests if "msgp" in u or "zssz" in u]) == 0
+            # msgp and zssz were not in catalog, so they fall through to CDN candidates
+            assert len([u for u in cdn_requests if "msgp" in u or "zssz" in u]) > 0
         finally:
             await resolver.aclose()

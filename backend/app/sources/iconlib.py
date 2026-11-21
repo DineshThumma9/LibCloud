@@ -36,42 +36,40 @@ class IconLib(BaseStrategy):
             return None
 
         # When CatalogStore is configured, query verified catalog first.
-        # Unknown entities return None immediately to avoid jsDelivr 403 and Iconify 429.
         if self.catalog_store is not None:
             entry = await self.catalog_store.find_by_alias(slug)
-            if not entry:
+            if entry:
+                candidate_urls: list[str] = []
+
+                # 1. Prefer theme-specific variants if requested
+                if theme in ("light", "dark"):
+                    for src in entry.get("variants", {}).get(theme, {}).get("sources", []):
+                        if src and src not in candidate_urls:
+                            candidate_urls.append(src)
+
+                # 2. Add verified provider sources (ordered Devicon -> SimpleIcons -> Iconify)
+                for src in entry.get("sources", []):
+                    u = src.get("url") if isinstance(src, dict) else str(src)
+                    if u and u not in candidate_urls:
+                        candidate_urls.append(u)
+
+                # 3. Add any remaining variant sources
+                if not candidate_urls:
+                    for t in ("light", "dark"):
+                        for u in entry.get("variants", {}).get(t, {}).get("sources", []):
+                            if u and u not in candidate_urls:
+                                candidate_urls.append(u)
+
+                for url in candidate_urls:
+                    icon = await self._fetch_image(url)
+                    if icon:
+                        log.info("✓ Icon hit for %r via catalog URL %s", slug, url)
+                        return icon, url
+
                 return None
 
-            candidate_urls: list[str] = []
-
-            # 1. Prefer theme-specific variants if requested
-            if theme in ("light", "dark"):
-                for src in entry.get("variants", {}).get(theme, {}).get("sources", []):
-                    if src and src not in candidate_urls:
-                        candidate_urls.append(src)
-
-            # 2. Add verified provider sources (ordered Devicon -> SimpleIcons -> Iconify)
-            for src in entry.get("sources", []):
-                u = src.get("url") if isinstance(src, dict) else str(src)
-                if u and u not in candidate_urls:
-                    candidate_urls.append(u)
-
-            # 3. Add any remaining variant sources
-            if not candidate_urls:
-                for t in ("light", "dark"):
-                    for u in entry.get("variants", {}).get(t, {}).get("sources", []):
-                        if u and u not in candidate_urls:
-                            candidate_urls.append(u)
-
-            for url in candidate_urls:
-                icon = await self._fetch_image(url)
-                if icon:
-                    log.info("✓ Icon hit for %r via catalog URL %s", slug, url)
-                    return icon, url
-
-            return None
-
-        # Legacy speculative candidate probing when no CatalogStore is provided
+        # Fall back to speculative candidate probing when no CatalogStore is provided
+        # or when the slug was not found in the catalog (e.g., unseeded MongoDB).
         raw = slug.strip().lower().replace("_", "-")
 
         compact = raw.replace(" ", "").replace("-", "").replace(".", "dot")
