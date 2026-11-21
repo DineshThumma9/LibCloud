@@ -1,6 +1,7 @@
 import ipaddress
 import logging
 import re
+import socket
 from typing import Optional
 from urllib.parse import urljoin, urlparse
 import httpx
@@ -22,19 +23,57 @@ class FaviconStrategy(BaseStrategy):
     def _is_safe_host(self, host: str) -> bool:
         if not host:
             return False
-        h = host.strip().strip("[]").split(":", 1)[0].lower()
+        h = host.strip()
+        # Parse bracketed IPv6 e.g. [fe80::1]:8080 or [::1]
+        if h.startswith("[") and "]" in h:
+            h = h[1:h.index("]")].strip()
+        elif h.count(":") == 1:
+            # IPv4 or domain with port, e.g. 127.0.0.1:8000 or example.com:443
+            h = h.split(":", 1)[0].strip()
+        else:
+            h = h.strip("[]")
+
+        h = h.lower()
         if not h:
             return False
+
+        # Check raw IP addresses (IPv4 or IPv6)
         try:
             ipaddress.ip_address(h)
             return False  # Reject all raw IP addresses
         except ValueError:
             pass
 
+        # Check integer or hex IP addresses (e.g. 2130706433 or 0x7f000001)
+        if h.isdigit():
+            try:
+                ipaddress.ip_address(int(h))
+                return False
+            except ValueError:
+                pass
+        if h.startswith("0x") or h.startswith("0X"):
+            try:
+                ipaddress.ip_address(int(h, 16))
+                return False
+            except ValueError:
+                pass
+
         if h in ("localhost", "metadata.google.internal", "metadata", "instance-data"):
             return False
         if h.endswith((".localhost", ".local", ".internal", ".lan", ".corp", ".home.arpa")):
             return False
+
+        # Check DNS resolution for private/loopback/link-local addresses
+        try:
+            infos = socket.getaddrinfo(h, None)
+            for info in infos:
+                ip_str = info[4][0]
+                resolved_ip = ipaddress.ip_address(ip_str)
+                if resolved_ip.is_private or resolved_ip.is_loopback or resolved_ip.is_link_local or resolved_ip.is_reserved or resolved_ip.is_multicast:
+                    return False
+        except Exception:
+            pass
+
         return True
 
     async def _safe_get(self, url: str, max_redirects: int = 3) -> Optional[httpx.Response]:
@@ -59,6 +98,25 @@ class FaviconStrategy(BaseStrategy):
                 current_url = next_url
                 continue
             return r
+        return None
+
+    async def _fetch_image(self, url: str) -> Optional[str]:
+        """Safely fetch image via _safe_get to prevent redirect SSRF."""
+        if url in self.url_cache:
+            log.info("⚡ [Cache HIT: Image URL] %s", url)
+            return self.url_cache[url]
+        try:
+            res = await self._safe_get(url)
+            if res and res.status_code == 200 and len(res.content) > 0:
+                ct = res.headers.get("content-type", "").lower()
+                data_uri = self.processor.to_data_uri(res.content, mime=ct, source=url)
+                if data_uri:
+                    self.url_cache[url] = data_uri
+                    return data_uri
+            if res:
+                log.debug("HTTP %d for image: %s", res.status_code, url)
+        except Exception as e:
+            log.debug("Failed fetching image from %s: %s", url, e)
         return None
 
     async def resolve_domain(self, domain: str, pkg_name: str = "") -> Optional[tuple[str, str, str]]:

@@ -61,7 +61,11 @@ class TestFaviconStrategy:
                 return httpx.Response(200, text="<html></html>")
 
         fav = FaviconStrategy(RecordingClient(), ImageProcessor())
-        for ip in ("127.0.0.1", "169.254.169.254", "0.0.0.0", "192.168.1.1", "10.0.0.1", "::1", "[::1]"):
+        for ip in (
+            "127.0.0.1", "169.254.169.254", "0.0.0.0", "192.168.1.1", "10.0.0.1",
+            "::1", "[::1]", "fe80::1", "[fe80::1]:8080", "2001:db8::1", "[::1]:8000",
+            "2130706433", "0x7f000001"
+        ):
             assert await fav.resolve_domain(ip) is None
         assert recorded == []
 
@@ -102,6 +106,41 @@ class TestFaviconStrategy:
             res = await fav.resolve_domain("example.com")
             assert res is None
             assert len(calls) == 1
+
+    @pytest.mark.anyio
+    async def test_favicon_strategy_candidate_image_redirect_to_internal_ip_is_blocked(self, monkeypatch):
+        html_sample = """
+        <html>
+            <body>
+                <a class="navbar-brand" href="/"><img src="https://example.com/logo.png" alt="Logo"></a>
+            </body>
+        </html>
+        """
+        calls = []
+
+        class MockResponse:
+            def __init__(self, status_code=200, location="", text="", content=b"", url="https://example.com/"):
+                self.status_code = status_code
+                self.headers = {"location": location} if location else {"content-type": "text/html"}
+                self.text = text
+                self.content = content
+                self.url = httpx.URL(url)
+
+        async def mock_get(client, url, *args, **kwargs):
+            url_str = str(url)
+            calls.append(url_str)
+            if url_str in ("https://example.com/", "https://example.com"):
+                return MockResponse(status_code=200, text=html_sample, url="https://example.com/")
+            if "logo.png" in url_str:
+                return MockResponse(status_code=302, location="http://169.254.169.254/secret.png")
+            raise AssertionError(f"Redirect to internal IP was followed: {url_str}")
+
+        async with httpx.AsyncClient() as client:
+            monkeypatch.setattr(client, "get", lambda *a, **kw: mock_get(client, *a, **kw))
+            fav = FaviconStrategy(client, ImageProcessor())
+            res = await fav.resolve_domain("example.com")
+            # Candidate image redirect was blocked, and google proxy returned 404 or None
+            assert res is None
 
 
 
