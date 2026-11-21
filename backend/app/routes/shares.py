@@ -2,7 +2,7 @@ from app.config import settings
 import base64
 import uuid
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 from app.deps import get_db
@@ -12,10 +12,10 @@ router = APIRouter()
 
 
 class CreateShareRequest(BaseModel):
-    username: str = "user"
-    svg_data: str
-    png_base64: Optional[str] = ""
-    title: Optional[str] = ""
+    username: str = Field(default="user", max_length=100)
+    svg_data: str = Field(..., max_length=2_000_000)
+    png_base64: Optional[str] = Field(default="", max_length=5_000_000)
+    title: Optional[str] = Field(default="", max_length=200)
 
 
 class Share(BaseModel):
