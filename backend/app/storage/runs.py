@@ -89,6 +89,9 @@ def _public_row(row: dict[str, Any]) -> dict[str, Any]:
 class RunStore(BaseStore):
     """Persist one run summary plus its detail rows for the ops dashboard."""
 
+    MAX_MEM_RUNS = 100
+    MAX_MEM_DETAILS = 50
+
     def __init__(self, db: AsyncIOMotorDatabase):
         super().__init__(db)
         self.runs = db["runs"]
@@ -100,6 +103,22 @@ class RunStore(BaseStore):
         self._indexes_ready = False
         self._mem_runs: dict[str, dict] = {}
         self._mem_details: dict[str, dict[str, list[dict]]] = {}
+
+    def _remember_run(self, run_id: str, doc: dict) -> dict:
+        """Store a run doc in the bounded in-memory LRU cache."""
+        self._mem_runs.pop(run_id, None)
+        self._mem_runs[run_id] = doc
+        while len(self._mem_runs) > self.MAX_MEM_RUNS:
+            self._mem_runs.pop(next(iter(self._mem_runs)), None)
+        return doc
+
+    def _remember_details(self, run_id: str, details: dict[str, list[dict]]) -> dict[str, list[dict]]:
+        """Store run details in the bounded in-memory LRU cache."""
+        self._mem_details.pop(run_id, None)
+        self._mem_details[run_id] = details
+        while len(self._mem_details) > self.MAX_MEM_DETAILS:
+            self._mem_details.pop(next(iter(self._mem_details)), None)
+        return details
 
     async def ensure_indexes(self):
         if self._indexes_ready or not self._db_available:
@@ -128,7 +147,7 @@ class RunStore(BaseStore):
             "status": "running",
             "params": params or {},
         }
-        self._mem_runs[run.run_id] = doc
+        self._remember_run(run.run_id, doc)
         await self.ensure_indexes()
         await self._upsert_run(doc)
 
@@ -149,7 +168,7 @@ class RunStore(BaseStore):
             "username": run.username,
             "started_at": run.started_at,
         }
-        self._mem_runs[run.run_id] = doc
+        self._remember_run(run.run_id, doc)
         await self._upsert_run(doc)
 
         details = {
@@ -159,7 +178,7 @@ class RunStore(BaseStore):
             "filtered": list(filtered),
             "validation": list(validation),
         }
-        self._mem_details[run.run_id] = details
+        self._remember_details(run.run_id, details)
         for kind, rows in details.items():
             await self._insert_details(kind, run, rows)
 

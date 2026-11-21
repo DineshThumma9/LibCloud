@@ -100,6 +100,35 @@ class TestRunStore:
         # Index setup runs once, not per detail collection.
         assert len(db["runs"].indexes) == 2
 
+    @pytest.mark.anyio
+    async def test_run_store_evicts_old_runs_in_memory(self):
+        db = FakeDB()
+        store = RunStore(db)
+
+        total_runs = getattr(store, "MAX_MEM_RUNS", 100) + 10
+        runs = []
+        for i in range(total_runs):
+            run = RunContext.create(f"user-{i}")
+            runs.append(run)
+            await store.start_run(run)
+            await store.finish_run(
+                run,
+                {"status": "completed", "resolved_count": 1},
+                resolved=[{"norm_name": f"pkg-{i}", "count": 1}],
+            )
+
+        assert hasattr(store, "MAX_MEM_RUNS")
+        assert len(store._mem_runs) == store.MAX_MEM_RUNS
+        assert len(store._mem_details) == store.MAX_MEM_DETAILS
+
+        # Oldest runs should be evicted from memory
+        assert runs[0].run_id not in store._mem_runs
+        assert runs[0].run_id not in store._mem_details
+
+        # Latest runs should remain
+        assert runs[-1].run_id in store._mem_runs
+        assert runs[-1].run_id in store._mem_details
+
 
 class TestRunSummary:
     def test_summary_and_details_include_audit_data(self):
