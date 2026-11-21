@@ -51,6 +51,59 @@ class TestFaviconStrategy:
             assert "brand-logo.svg" in source_url
             assert icon_uri.startswith("data:image/svg+xml;base64,")
 
+    @pytest.mark.anyio
+    async def test_favicon_strategy_rejects_ip_addresses(self):
+        recorded = []
+
+        class RecordingClient:
+            async def get(self, url, *args, **kwargs):
+                recorded.append(str(url))
+                return httpx.Response(200, text="<html></html>")
+
+        fav = FaviconStrategy(RecordingClient(), ImageProcessor())
+        for ip in ("127.0.0.1", "169.254.169.254", "0.0.0.0", "192.168.1.1", "10.0.0.1", "::1", "[::1]"):
+            assert await fav.resolve_domain(ip) is None
+        assert recorded == []
+
+    @pytest.mark.anyio
+    async def test_favicon_strategy_rejects_internal_hostnames(self):
+        recorded = []
+
+        class RecordingClient:
+            async def get(self, url, *args, **kwargs):
+                recorded.append(str(url))
+                return httpx.Response(200, text="<html></html>")
+
+        fav = FaviconStrategy(RecordingClient(), ImageProcessor())
+        for host in ("localhost", "foo.localhost", "app.local", "service.internal", "db.lan", "metadata.google.internal"):
+            assert await fav.resolve_domain(host) is None
+        assert recorded == []
+
+    @pytest.mark.anyio
+    async def test_favicon_strategy_blocks_redirect_to_internal_ip(self, monkeypatch):
+        class MockResponse:
+            def __init__(self, status_code=302, location=""):
+                self.status_code = status_code
+                self.headers = {"location": location} if location else {}
+                self.text = ""
+                self.content = b""
+                self.url = httpx.URL("https://example.com/")
+
+        calls = []
+        async def mock_get(client, url, *args, **kwargs):
+            calls.append(str(url))
+            if "example.com" in str(url):
+                return MockResponse(status_code=302, location="http://169.254.169.254/latest/meta-data/")
+            raise AssertionError(f"Redirect to internal IP was followed: {url}")
+
+        async with httpx.AsyncClient() as client:
+            monkeypatch.setattr(client, "get", lambda *a, **kw: mock_get(client, *a, **kw))
+            fav = FaviconStrategy(client, ImageProcessor())
+            res = await fav.resolve_domain("example.com")
+            assert res is None
+            assert len(calls) == 1
+
+
 
 class TestGithubDefaultAvatar:
     @pytest.mark.anyio

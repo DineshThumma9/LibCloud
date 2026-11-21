@@ -1,7 +1,9 @@
+import ipaddress
 import logging
 import re
 from typing import Optional
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
+import httpx
 from bs4 import BeautifulSoup
 from app.constants import is_generic_host
 from app.sources.base import BaseStrategy
@@ -9,17 +11,64 @@ from app.sources.base import BaseStrategy
 log = logging.getLogger(__name__)
 
 
+class SSRFBlockedError(Exception):
+    """Raised when an outbound HTTP request targets a private or internal address."""
+    pass
+
+
 class FaviconStrategy(BaseStrategy):
     favicon_url: str = "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://{domain}&size=128"
 
+    def _is_safe_host(self, host: str) -> bool:
+        if not host:
+            return False
+        h = host.strip().strip("[]").split(":", 1)[0].lower()
+        if not h:
+            return False
+        try:
+            ipaddress.ip_address(h)
+            return False  # Reject all raw IP addresses
+        except ValueError:
+            pass
+
+        if h in ("localhost", "metadata.google.internal", "metadata", "instance-data"):
+            return False
+        if h.endswith((".localhost", ".local", ".internal", ".lan", ".corp", ".home.arpa")):
+            return False
+        return True
+
+    async def _safe_get(self, url: str, max_redirects: int = 3) -> Optional[httpx.Response]:
+        current_url = url
+        for _ in range(max_redirects + 1):
+            parsed = urlparse(current_url)
+            host = parsed.hostname or ""
+            if not self._is_safe_host(host):
+                raise SSRFBlockedError(f"Unsafe target host: {host}")
+
+            r = await self.client.get(current_url, follow_redirects=False)
+            if r.status_code in (301, 302, 303, 307, 308):
+                loc = r.headers.get("location")
+                if not loc:
+                    return None
+                next_url = urljoin(current_url, loc)
+                next_parsed = urlparse(next_url)
+                if next_parsed.scheme not in ("http", "https"):
+                    raise SSRFBlockedError(f"Unsafe scheme in redirect: {next_parsed.scheme}")
+                if not self._is_safe_host(next_parsed.hostname or ""):
+                    raise SSRFBlockedError(f"Unsafe redirect host: {next_parsed.hostname}")
+                current_url = next_url
+                continue
+            return r
+        return None
+
     async def resolve_domain(self, domain: str, pkg_name: str = "") -> Optional[tuple[str, str, str]]:
-        if not domain or "." not in domain or is_generic_host(domain):
+        if not domain or "." not in domain or is_generic_host(domain) or not self._is_safe_host(domain):
             return None
 
         # 1. Probe domain homepage for high-res vector/SVG brand logo via BeautifulSoup
         try:
-            r = await self.client.get(f"https://{domain}/", follow_redirects=True)
-            if r.status_code == 200:
+            r = await self._safe_get(f"https://{domain}/")
+            if r and r.status_code == 200:
                 html = r.text
                 base_url = str(r.url)
                 soup = BeautifulSoup(html, "html.parser")
@@ -81,7 +130,11 @@ class FaviconStrategy(BaseStrategy):
 
                 candidates.sort(key=candidate_rank)
 
-                for url in dict.fromkeys(candidates):
+                safe_candidates = [
+                    u for u in dict.fromkeys(candidates)
+                    if self._is_safe_host(urlparse(u).hostname or "")
+                ]
+                for url in safe_candidates:
                     icon = await self._fetch_image(url)
                     if not icon:
                         continue
@@ -98,6 +151,9 @@ class FaviconStrategy(BaseStrategy):
                             pass
                     log.info("✓ Brand logo hit for %r via %s (%s)", pkg_name or domain, domain, url)
                     return icon, "homepage_favicon", url
+        except SSRFBlockedError as e:
+            log.warning("SSRF target blocked for %s: %s", domain, e)
+            return None
         except Exception as e:
             log.debug("Homepage extraction error for %s: %s", domain, e)
 
