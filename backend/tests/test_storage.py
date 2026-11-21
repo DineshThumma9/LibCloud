@@ -40,3 +40,39 @@ class TestDBCache:
         # DBCache should validate and reject the banner, returning None
         res = await db_cache.resolve("test-banner-pkg")
         assert res is None
+
+
+class TestRepoStore:
+    @pytest.mark.anyio
+    async def test_repo_store_cache_key_collision_avoidance(self):
+        from unittest.mock import MagicMock
+        from app.models import PKGInfo
+        from app.storage.repos import RepoStore
+
+        mock_db = MagicMock()
+        mock_collection = MagicMock()
+        mock_db.__getitem__.return_value = mock_collection
+        mock_collection.find_one = MagicMock(return_value=None)
+        mock_collection.update_one = MagicMock()
+
+        store = RepoStore(mock_db)
+        store._db_available = False
+
+        pkg_alice = {"pkgA": PKGInfo(count=1)}
+        pkg_alice_my = {"pkgB": PKGInfo(count=2)}
+
+        # alice / my_lib vs alice_my / lib
+        await store.save_repo_deps("alice", "my_lib", "sha1", pkg_alice)
+        await store.save_repo_deps("alice_my", "lib", "sha2", pkg_alice_my)
+
+        res1 = await store.get_repo_deps("alice", "my_lib", "sha1")
+        res2 = await store.get_repo_deps("alice_my", "lib", "sha2")
+
+        assert res1 is not None
+        assert res2 is not None
+        assert "pkgA" in res1
+        assert "pkgB" in res2
+        assert "alice/my_lib" in store._mem_repos
+        assert "alice_my/lib" in store._mem_repos
+        assert "alice_my_lib" not in store._mem_repos
+

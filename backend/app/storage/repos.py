@@ -14,7 +14,7 @@ class RepoStore(BaseStore):
         self._mem_repos: dict[str, dict] = {}
 
     async def get_repo_deps(self, username: str, repo: str, repo_sha: str):
-        user_repo_key = f"{username}_{repo}"
+        user_repo_key = f"{username}/{repo}"
         mem = self._mem_repos.get(user_repo_key)
         if mem and mem.get("repo_sha") == repo_sha:
             pkg_data = mem.get("pkg_dic")
@@ -35,7 +35,7 @@ class RepoStore(BaseStore):
         return None
 
     async def save_repo_deps(self, username: str, repo: str, repo_sha: str, pkg_dic: dict):
-        user_repo_key = f"{username}_{repo}"
+        user_repo_key = f"{username}/{repo}"
         serializable_pkg_dic = {
             k: {"count": v.count, "dep_origin": v.dep_origin, "raw_names": list(v.raw_names)}
             for k, v in pkg_dic.items()
