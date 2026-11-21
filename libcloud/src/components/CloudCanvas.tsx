@@ -10,8 +10,9 @@ import {
 } from "../lib/presets";
 import type { Logo } from "../schemas";
 import { useCloudStore } from "../state";
-import { getLogoRadius, useForceLayout, type SimNode } from "../useForceLayout";
+import { getLogoRadius, useForceLayout } from "../useForceLayout";
 import { useLogoMotion } from "../useLogoMotion";
+import { buildEdges, type Edge } from "../lib/edges";
 import { CloudTooltip } from "./CloudTooltip";
 import { LogoNode } from "./LogoNode";
 import { StatusBadge } from "./StatusBadge";
@@ -30,49 +31,6 @@ type CloudCanvasProps = {
   seed: string;
   graphRef: RefObject<SVGSVGElement | null>;
 };
-
-type Edge = { key: string; a: string; b: string };
-
-function edgeKey(a: string, b: string) {
-  return a < b ? `${a}|${b}` : `${b}|${a}`;
-}
-
-/** Connect each logo to its two nearest neighbours, capped at 3 links each. */
-function buildEdges(nodes: SimNode[]): Edge[] {
-  const positioned = nodes.filter(
-    (node) => typeof node.x === "number" && typeof node.y === "number"
-  );
-  if (positioned.length < 2) return [];
-
-  const degree = new Map<string, number>();
-  const seen = new Set<string>();
-  const edges: Edge[] = [];
-
-  for (const node of positioned) {
-    const nearest = positioned
-      .filter((other) => other.id !== node.id)
-      .sort(
-        (a, b) =>
-          Math.hypot((node.x ?? 0) - (a.x ?? 0), (node.y ?? 0) - (a.y ?? 0)) -
-          Math.hypot((node.x ?? 0) - (b.x ?? 0), (node.y ?? 0) - (b.y ?? 0))
-      )
-      .slice(0, 2);
-
-    for (const other of nearest) {
-      const key = edgeKey(node.id, other.id);
-      if (seen.has(key)) continue;
-      if ((degree.get(node.id) ?? 0) >= 3 || (degree.get(other.id) ?? 0) >= 3) {
-        continue;
-      }
-      seen.add(key);
-      degree.set(node.id, (degree.get(node.id) ?? 0) + 1);
-      degree.set(other.id, (degree.get(other.id) ?? 0) + 1);
-      edges.push({ key, a: node.id, b: other.id });
-    }
-  }
-
-  return edges;
-}
 
 function hashSeed(value: string): number {
   let hash = 2166136261;

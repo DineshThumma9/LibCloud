@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import type { RefObject } from "react";
 import { toast } from "sonner";
 import { createShare } from "../api";
@@ -15,6 +15,13 @@ type UseShareArgs = {
   hasLogos: boolean;
 };
 
+type LastShare = {
+  markdown: string;
+  username: string;
+  presetId: string;
+  sizeId: string;
+};
+
 function downloadUrl(url: string, filename: string) {
   const a = document.createElement("a");
   a.href = url;
@@ -29,6 +36,8 @@ export function useShare({
   size,
   hasLogos,
 }: UseShareArgs) {
+  const [lastShare, setLastShare] = useState<LastShare | null>(null);
+
   const share = useCallback(
     async (action: ShareAction) => {
       if (!hasLogos || !graphRef.current) {
@@ -80,6 +89,13 @@ export function useShare({
           title: `@${displayName}'s Tech Stack`,
         });
 
+        setLastShare({
+          markdown: res.markdown,
+          username,
+          presetId: preset.id,
+          sizeId: size.id,
+        });
+
         if (action === "readme") {
           await navigator.clipboard.writeText(res.markdown);
           const isLocal = !res.svg_url?.startsWith("https://");
@@ -114,5 +130,14 @@ export function useShare({
     [graphRef, hasLogos, preset, size, username]
   );
 
-  return { share };
+  const shareMarkdown =
+    lastShare &&
+    lastShare.username === username &&
+    lastShare.presetId === preset.id &&
+    lastShare.sizeId === size.id &&
+    hasLogos
+      ? lastShare.markdown
+      : null;
+
+  return { share, shareMarkdown };
 }

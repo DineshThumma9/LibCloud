@@ -113,7 +113,7 @@ function App() {
     token,
   })
 
-  const { share } = useShare({
+  const { share, shareMarkdown } = useShare({
     graphRef,
     username,
     preset,
@@ -149,6 +149,7 @@ function App() {
         isLoading={isLoading}
         showMissingLogos={showMissingLogos}
         transparentChips={transparentChips}
+        shareMarkdown={shareMarkdown}
         onUsernameChange={setUsername}
         onTokenChange={setToken}
         onMaxCountChange={setMaxCount}

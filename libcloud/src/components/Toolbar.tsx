@@ -43,6 +43,7 @@ type ToolbarProps = {
   isLoading: boolean;
   showMissingLogos: boolean;
   transparentChips: boolean;
+  shareMarkdown?: string | null;
   onUsernameChange: (value: string) => void;
   onTokenChange: (value: string) => void;
   onMaxCountChange: (value: string) => void;
@@ -148,6 +149,7 @@ export function Toolbar({
   isLoading,
   showMissingLogos,
   transparentChips,
+  shareMarkdown,
   onUsernameChange,
   onTokenChange,
   onMaxCountChange,
@@ -182,7 +184,9 @@ export function Toolbar({
   const size = SIZES[sizeId];
 
   const runShare = (action: ShareAction) => {
-    setOpenExport(false);
+    if (action === "svg" || action === "png") {
+      setOpenExport(false);
+    }
     onShare(action);
   };
 
@@ -401,12 +405,37 @@ export function Toolbar({
               </div>
 
               <div className="rounded-md border border-line bg-canvas/60 px-2.5 py-2">
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
-                  README Markdown
-                </p>
-                <code className="block break-all font-mono text-[10px] leading-snug text-ink/80">
-                  [![My Tech Stack](https://libcloud.fastapicloud.dev/s/{username}/cloud.svg)](https://libcloud.fastapicloud.dev/s/{username}/cloud.svg)
+                <div className="mb-1 flex items-center justify-between">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                    {shareMarkdown ? "README Markdown" : "README Markdown (Example)"}
+                  </p>
+                  {shareMarkdown ? (
+                    <span className="text-[9px] font-medium text-emerald-500">
+                      Live link
+                    </span>
+                  ) : (
+                    <span className="text-[9px] text-muted italic">
+                      Example placeholder
+                    </span>
+                  )}
+                </div>
+                <code className="block break-all font-mono text-[10px] leading-snug text-ink/80 select-all">
+                  {shareMarkdown ||
+                    `[![${username.trim() ? `@${username.trim()}'s Tech Stack` : "My Tech Stack"}](${
+                      typeof window !== "undefined" && window.location.origin
+                        ? window.location.origin
+                        : "https://<your-domain>"
+                    }/s/<share_id>/cloud.svg)](${
+                      typeof window !== "undefined" && window.location.origin
+                        ? window.location.origin
+                        : "https://<your-domain>"
+                    }/s/<share_id>)`}
                 </code>
+                {!shareMarkdown && (
+                  <p className="mt-1 text-[9px] leading-tight text-muted/70">
+                    Click &ldquo;Copy README Markdown&rdquo; to generate a live share URL.
+                  </p>
+                )}
               </div>
 
               <p className="text-[10px] leading-snug text-muted">
