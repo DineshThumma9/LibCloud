@@ -184,7 +184,89 @@ class RunStore(BaseStore):
 
     async def get_summary(self) -> dict[str, Any]:
         """Aggregate counts for the overview page, Mongo-first with memory fallback."""
-        runs = await self._load_runs()
+        if self._db_available and hasattr(self.runs, "aggregate"):
+            try:
+                pipeline = [
+                    {
+                        "$facet": {
+                            "statuses": [
+                                {"$group": {"_id": "$status", "count": {"$sum": 1}}}
+                            ],
+                            "totals": [
+                                {
+                                    "$group": {
+                                        "_id": None,
+                                        "total_runs": {"$sum": 1},
+                                        "repo_count": {"$sum": {"$ifNull": ["$repo_count", 0]}},
+                                        "package_count": {"$sum": {"$ifNull": ["$package_count", 0]}},
+                                        "resolved_count": {"$sum": {"$ifNull": ["$resolved_count", 0]}},
+                                        "failed_count": {"$sum": {"$ifNull": ["$failed_count", 0]}},
+                                        "unnormalized_count": {"$sum": {"$ifNull": ["$unnormalized_count", 0]}},
+                                        "filtered_count": {"$sum": {"$ifNull": ["$filtered_count", 0]}},
+                                        "validation_failure_count": {"$sum": {"$ifNull": ["$validation_failure_count", 0]}},
+                                    }
+                                }
+                            ],
+                            "users": [
+                                {
+                                    "$group": {
+                                        "_id": "$username",
+                                        "runs": {"$sum": 1},
+                                        "last_started_at": {"$max": "$started_at"},
+                                    }
+                                },
+                                {"$sort": {"last_started_at": -1}},
+                            ],
+                        }
+                    }
+                ]
+                cursor = self.runs.aggregate(pipeline)
+                agg_list = await cursor.to_list(1)
+                if agg_list:
+                    data = agg_list[0]
+                    statuses_map = {item["_id"] or "unknown": item["count"] for item in data.get("statuses", [])}
+                    totals_row = data.get("totals", [{}])[0] if data.get("totals") else {}
+                    totals = {
+                        field: int(totals_row.get(field, 0))
+                        for field in (
+                            "repo_count",
+                            "package_count",
+                            "resolved_count",
+                            "failed_count",
+                            "unnormalized_count",
+                            "filtered_count",
+                            "validation_failure_count",
+                        )
+                    }
+                    total_runs = int(totals_row.get("total_runs", 0))
+                    users_list = [
+                        {"username": u["_id"] or "unknown", "runs": u["runs"], "last_started_at": u["last_started_at"]}
+                        for u in data.get("users", [])
+                    ]
+                    recent_cursor = self.runs.find({}, {"_id": 0}).sort("started_at", -1).limit(15)
+                    recent_runs = [_public_run(doc) for doc in await recent_cursor.to_list(15)]
+                    attempts = totals["resolved_count"] + totals["failed_count"]
+                    return {
+                        "generated_at": datetime.now(timezone.utc),
+                        "runs": {
+                            "total": total_runs,
+                            "completed": statuses_map.get("completed", 0),
+                            "failed": statuses_map.get("failed", 0),
+                            "cancelled": statuses_map.get("cancelled", 0),
+                            "running": statuses_map.get("running", 0),
+                        },
+                        "totals": totals,
+                        "rates": {
+                            "resolved": self._rate(totals["resolved_count"], attempts),
+                            "failed": self._rate(totals["failed_count"], attempts),
+                        },
+                        "users": sorted(users_list, key=lambda item: _as_timestamp(item["last_started_at"]), reverse=True),
+                        "recent": recent_runs,
+                    }
+            except Exception as e:
+                self._warn_db(e)
+
+        runs = [_public_run(dict(doc)) for doc in self._mem_runs.values()]
         runs.sort(key=lambda doc: _as_timestamp(doc.get("started_at")), reverse=True)
 
         statuses = Counter((doc.get("status") or "unknown") for doc in runs)

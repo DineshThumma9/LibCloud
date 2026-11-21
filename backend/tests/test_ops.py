@@ -86,6 +86,32 @@ class FakeCollection:
                 docs.append(result)
         return FakeCursor(docs)
 
+    def aggregate(self, pipeline):
+        from collections import Counter
+        statuses = Counter((doc.get("status") or "unknown") for doc in self.docs)
+        totals = {field: sum(int(doc.get(field) or 0) for doc in self.docs) for field in (
+            "repo_count", "package_count", "resolved_count", "failed_count",
+            "unnormalized_count", "filtered_count", "validation_failure_count",
+        )}
+        totals["total_runs"] = len(self.docs)
+        users = {}
+        for doc in self.docs:
+            u = doc.get("username") or "unknown"
+            entry = users.setdefault(u, {"runs": 0, "last_started_at": None})
+            entry["runs"] += 1
+            st = doc.get("started_at")
+            if entry["last_started_at"] is None or (st and str(st) > str(entry["last_started_at"])):
+                entry["last_started_at"] = st
+        users_list = [{"_id": k, **v} for k, v in users.items()]
+        users_list.sort(key=lambda x: str(x["last_started_at"] or ""), reverse=True)
+
+        result = {
+            "statuses": [{"_id": k, "count": v} for k, v in statuses.items()],
+            "totals": [totals],
+            "users": users_list,
+        }
+        return FakeCursor([result])
+
 
 class FakeDB:
     def __init__(self):
@@ -411,6 +437,24 @@ class TestRunStoreReads:
         results = await store.search("react")
         assert [row["kind"] for row in results] == ["resolved"]
         assert results[0]["slug"] == "react"
+
+    @pytest.mark.anyio
+    async def test_summary_uses_aggregation_pipeline(self):
+        store = await seed_store()
+        aggregation_called = False
+        original_aggregate = store.runs.aggregate
+
+        def tracking_aggregate(pipeline):
+            nonlocal aggregation_called
+            aggregation_called = True
+            return original_aggregate(pipeline)
+
+        store.runs.aggregate = tracking_aggregate
+        summary = await store.get_summary()
+        assert aggregation_called is True
+        assert summary["runs"]["total"] == 2
+        assert summary["totals"]["resolved_count"] == 8
+
 
     @pytest.mark.anyio
     async def test_reads_fall_back_to_memory(self):
