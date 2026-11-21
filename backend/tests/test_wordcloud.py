@@ -47,3 +47,15 @@ class TestWordcloudSvg:
         light = transform_wordcloud(badges, preset="web", theme="light")
         assert 'fill="#475569"' in dark
         assert 'fill="#475569"' in light
+
+    def test_special_characters_in_name_are_xml_escaped(self):
+        import xml.etree.ElementTree as ET
+
+        badges = [
+            ("Spring Data JPA & Hibernate <Core>", "data:image/png;base64,AAA", 5),
+        ]
+        svg = transform_wordcloud(badges, preset="web")
+        assert "Spring Data JPA &amp; Hibernate &lt;Core&gt; (5)" in svg
+        root = ET.fromstring(svg)
+        assert root.tag.endswith("svg")
+

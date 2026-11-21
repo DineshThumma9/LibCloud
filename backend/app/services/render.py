@@ -3,6 +3,7 @@ import math
 import logging
 import re
 from typing import Union, Iterable, Optional
+from xml.sax.saxutils import escape
 
 log = logging.getLogger(__name__)
 
@@ -176,7 +177,8 @@ def transform_wordcloud(
 
             if not collision and margin <= cx <= eff_width - size - margin and margin <= cy <= eff_height - size - margin:
                 placed_boxes.append((cx, cy, cx + size, cy + size))
-                tooltip = f"{norm_name} ({count})"
+                escaped_name = escape(str(norm_name))
+                tooltip = f"{escaped_name} ({count})"
 
                 pill_w = max(len(tooltip) * 8 + 18, 60)
                 pill_x = max(10, min(eff_width - pill_w - 10, cx + size / 2 - pill_w / 2))
