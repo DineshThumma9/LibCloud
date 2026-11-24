@@ -208,3 +208,46 @@ class TestCloneFallbackPackageEvents:
             "repo.scan.done",
         ]
         assert sum(by_slug.values()) == sum(p.count for p in pkg_dic.values())
+
+
+class TestUserNotFound:
+    @pytest.mark.anyio
+    async def test_non_existent_user_raises_friendly_error(self):
+        api = GraphGithubAPI("non_existent_user_xyz")
+
+        async def fake_execute(*args, **kwargs):
+            return {"user": None}
+
+        api.ghc.execute = fake_execute
+        try:
+            with pytest.raises(ValueError, match="User 'non_existent_user_xyz' does not exist."):
+                await api.fetch_all_user_repos()
+        finally:
+            await api.aclose()
+
+    @pytest.mark.anyio
+    async def test_no_data_returned_raises_friendly_error(self):
+        api = GraphGithubAPI("non_existent_user_xyz")
+
+        async def fake_execute(*args, **kwargs):
+            return None
+
+        api.ghc.execute = fake_execute
+        try:
+            with pytest.raises(ValueError, match="User 'non_existent_user_xyz' does not exist."):
+                await api.fetch_all_user_repos()
+        finally:
+            await api.aclose()
+
+    @pytest.mark.anyio
+    async def test_empty_username_in_pipeline_emits_error(self):
+        from tests.helpers import RecordingJobManager
+        from app.services.pipeline import run_pipeline
+
+        jm = RecordingJobManager()
+        await run_pipeline(jm, "   ", token=None)
+        event_types = [t for t, _ in jm.events]
+        assert "error" in event_types
+        err = [d for t, d in jm.events if t == "error"][0]
+        assert err["message"] == "User does not exist."
+        assert err["retryable"] == "false"

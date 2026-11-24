@@ -83,7 +83,47 @@ _SPRING_SUBJECTS = {
 SPRING_SUBJECT_NAMES = frozenset(_SPRING_SUBJECTS.values())
 
 
-def _split_colon(x):
+# Suffix patterns per language
+LANG_SUFFIX_PATTERNS = {
+    "py": re.compile(r"[-_](?:client|sdk|driver|connector|python|py|py3|headless|contrib|binary|bindings)$", re.IGNORECASE),
+    "ruby": re.compile(r"[-_](?:client|sdk|driver|connector|ruby|rb)$", re.IGNORECASE),
+    "rust": re.compile(r"[-_](?:client|sdk|driver|connector|rs)$", re.IGNORECASE),
+    "java": re.compile(r"[-_](?:client|sdk|driver|connector|java|j)$", re.IGNORECASE),
+    "kotlin": re.compile(r"[-_](?:client|sdk|driver|connector|java|j|kt)$", re.IGNORECASE),
+    "ts": re.compile(r"[-_](?:client|sdk|driver|connector|nodejs|node)$", re.IGNORECASE),
+    "go": re.compile(r"[-_](?:client|sdk|driver|connector|go)$", re.IGNORECASE),
+}
+
+# Prefix patterns per language
+LANG_PREFIX_PATTERNS = {
+    "py": re.compile(r"^(?:python[-_]|py[-_]|py3[-_])", re.IGNORECASE),
+    "ruby": re.compile(r"^ruby[-_]", re.IGNORECASE),
+    "go": re.compile(r"^go[-_]", re.IGNORECASE),
+    "java": re.compile(r"^java[-_]", re.IGNORECASE),
+    "kotlin": re.compile(r"^(?:kotlin|java)[-_]", re.IGNORECASE),
+}
+
+
+def clean_stem(stem: str, lang: str) -> str:
+    """Iteratively strip common suffixes and language prefixes while preserving stem length >= 3."""
+    clean = stem.strip()
+    suffix_pat = LANG_SUFFIX_PATTERNS.get(lang)
+    if suffix_pat:
+        while True:
+            subbed = suffix_pat.sub("", clean)
+            if subbed != clean and len(subbed) >= 3:
+                clean = subbed
+            else:
+                break
+    prefix_pat = LANG_PREFIX_PATTERNS.get(lang)
+    if prefix_pat:
+        subbed = prefix_pat.sub("", clean)
+        if len(subbed) >= 3:
+            clean = subbed
+    return clean
+
+
+def _split_colon(x: str, lang: str = "java") -> str:
     artifact = x.split(":")[-1].strip()
 
     for prefix in _SPRING_PREFIXES:
@@ -98,7 +138,7 @@ def _split_colon(x):
         subject = "-".join(t for t in tokens if t not in _SPRING_ROLE_TOKENS)
         return _SPRING_SUBJECTS.get(subject, subject or remainder)
 
-    return artifact
+    return clean_stem(artifact, lang)
 
 _strip = lambda x: x.strip()
 
@@ -106,26 +146,33 @@ _strip = lambda x: x.strip()
 def _ts_pkg(x: str) -> str:
     # Keep the scope in the cleaned/grouping key. Unknown scopes must not
     # collapse onto generic leaves such as `core`, `cli`, or `sdk`.
-    return x.strip()
+    clean = x.strip()
+    if clean.startswith("@") and "/" in clean:
+        scope, leaf = clean.split("/", 1)
+        cleaned_leaf = clean_stem(leaf, "ts")
+        return f"{scope}/{cleaned_leaf}" if len(cleaned_leaf) >= 3 else clean
+    return clean_stem(clean, "ts")
 
 
 def _go_pkg(x: str) -> str:
     name = re.sub(r"/v[0-9]+$", "", x.strip())
     parts = [p for p in name.split("/") if p]
     if len(parts) >= 3 and "." in parts[0]:
-        return parts[2]
-    return parts[-1] if parts else name
+        leaf = parts[2]
+    else:
+        leaf = parts[-1] if parts else name
+    return clean_stem(leaf, "go")
 
 
 clean_pkg = {
     "ts": _ts_pkg,
     "java": _split_colon,
-    "kotlin": _split_colon,
+    "kotlin": lambda x: _split_colon(x, "kotlin"),
     "actions": lambda x: x.split("@")[0].strip(),
-    "py": lambda x: re.sub(r'\[.*\]', '', x).strip(),
+    "py": lambda x: clean_stem(re.sub(r'\[.*\]', '', x).strip(), "py"),
     "go": _go_pkg,
-    "rust": _strip,
-    "ruby": _strip,
+    "rust": lambda x: clean_stem(x.strip(), "rust"),
+    "ruby": lambda x: clean_stem(x.strip(), "ruby"),
 }
 
 # Family rules for plural package names. Patterns are tested per candidate,
@@ -159,6 +206,8 @@ _JAVA_PATTERNS: list[tuple[re.Pattern, str]] = [
     (re.compile(r"^io\.opentelemetry($|[:.])"), "OpenTelemetry"),
     (re.compile(r"^opentelemetry($|-)"), "OpenTelemetry"),
     (re.compile(r"^software\.amazon\.awssdk($|[:.])"), "AWS SDK"),
+    (re.compile(r"^software\.amazon\.awscdk($|[:.])"), "AWS CDK"),
+    (re.compile(r"^aws-cdk($|[-_.])"), "AWS CDK"),
 ]
 
 NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
@@ -225,8 +274,20 @@ NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
         (re.compile(r"^@mantine/"), "Mantine"),
         (re.compile(r"^@tensorflow/"), "TensorFlow"),
         (re.compile(r"^@google/(genai|generative-ai)$"), "Google Gemini"),
+        (re.compile(r"^@opentelemetry/"), "OpenTelemetry"),
+        (re.compile(r"^opentelemetry($|[-_])"), "OpenTelemetry"),
+        (re.compile(r"^@fontsource(?:-variable)?/"), "Fontsource"),
+        (re.compile(r"^fontsource($|[-_])"), "Fontsource"),
+        (re.compile(r"^@aws-cdk/"), "AWS CDK"),
+        (re.compile(r"^aws-cdk($|[-_])"), "AWS CDK"),
+        (re.compile(r"^@aws-sdk/"), "AWS SDK"),
+        (re.compile(r"^@img/"), "Sharp"),
+        (re.compile(r"^sharp($|[-_])"), "Sharp"),
+        (re.compile(r"^imagemin($|[-_])"), "Imagemin"),
+        (re.compile(r"^gatsby($|[-_])"), "Gatsby"),
     ],
     "rust": [
+        (re.compile(r"^opentelemetry($|[-_])"), "OpenTelemetry"),
         (re.compile(r"^solana($|[-_])"), "Solana"),
         (re.compile(r"^spl[-_]"), "Solana"),
         (re.compile(r"^solana[-_]"), "Solana"),
@@ -237,11 +298,14 @@ NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
         (re.compile(r"^serde[-_]?"), "Serde"),
     ],
     "py": [
+        (re.compile(r"^aws[-_]cdk($|[-_.])"), "AWS CDK"),
+        (re.compile(r"^opentelemetry($|[-_])"), "OpenTelemetry"),
         (re.compile(r"^requests-"), "requests"),
         (re.compile(r"^firebase($|-)"), "Firebase"),
         (re.compile(r"^django($|-)"), "Django"),
     ],
     "ruby": [
+        (re.compile(r"^opentelemetry($|[-_])"), "OpenTelemetry"),
         (re.compile(r"^cocoapods($|-)"), "CocoaPods"),
     ],
     "java": _JAVA_PATTERNS,

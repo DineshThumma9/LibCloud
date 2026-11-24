@@ -150,6 +150,38 @@ class TestTechnologyNormalization:
             ("@alloc/quick-lru", "package.json", "@alloc/quick-lru", "ts"),
             ("@jridgewell/resolve-uri", "package.json", "@jridgewell/resolve-uri", "ts"),
             ("tauri-plugin-sql", "Cargo.toml", "Tauri", "rust"),
+            # OpenTelemetry & Fontsource polyglot regex normalization
+            ("@opentelemetry/api", "package.json", "OpenTelemetry", "ts"),
+            ("@opentelemetry/sdk-node", "package.json", "OpenTelemetry", "ts"),
+            ("opentelemetry-instrumentation-express", "package.json", "OpenTelemetry", "ts"),
+            ("@fontsource/inter", "package.json", "Fontsource", "ts"),
+            ("@fontsource-variable/geist", "package.json", "Fontsource", "ts"),
+            ("fontsource-poppins", "package.json", "Fontsource", "ts"),
+            ("opentelemetry-api", "requirements.txt", "OpenTelemetry", "py"),
+            ("opentelemetry-instrumentation-fastapi", "requirements.txt", "OpenTelemetry", "py"),
+            ("opentelemetry-api", "Gemfile", "OpenTelemetry", "ruby"),
+            ("opentelemetry", "Cargo.toml", "OpenTelemetry", "rust"),
+            ("opentelemetry-otlp", "Cargo.toml", "OpenTelemetry", "rust"),
+            # AWS CDK & AWS SDK polyglot regex normalization
+            ("@aws-cdk/core", "package.json", "AWS CDK", "ts"),
+            ("@aws-cdk/aws-s3", "package.json", "AWS CDK", "ts"),
+            ("@aws-cdk/asset-awscli-v1", "package.json", "AWS CDK", "ts"),
+            ("aws-cdk", "package.json", "AWS CDK", "ts"),
+            ("aws-cdk-lib", "package.json", "AWS CDK", "ts"),
+            ("@aws-sdk/client-s3", "package.json", "AWS SDK", "ts"),
+            ("aws-cdk.core", "requirements.txt", "AWS CDK", "py"),
+            ("aws_cdk.aws_s3", "requirements.txt", "AWS CDK", "py"),
+            ("aws_cdk_lib", "requirements.txt", "AWS CDK", "py"),
+            ("software.amazon.awscdk:core", "pom.xml", "AWS CDK", "java"),
+            ("software.amazon.awscdk:aws-s3", "build.gradle.kts", "AWS CDK", "kotlin"),
+            # @img & sharp & image packages
+            ("@img/sharp-darwin-arm64", "package.json", "Sharp", "ts"),
+            ("@img/sharp-libvips-linux-x64", "package.json", "Sharp", "ts"),
+            ("@img/colour", "package.json", "Sharp", "ts"),
+            ("sharp", "package.json", "Sharp", "ts"),
+            ("sharp-win32-x64", "package.json", "Sharp", "ts"),
+            ("imagemin-pngquant", "package.json", "Imagemin", "ts"),
+            ("gatsby-plugin-image", "package.json", "Gatsby", "ts"),
         ]
 
         for raw, fname, expected_norm, expected_lang in cases:
@@ -444,6 +476,20 @@ class TestLanguagePacks:
         assert NORM["java"]["Redis"] == "Redis"
         assert NORM["kotlin"]["Redis"] == "Redis"
 
+    def test_kotlin_stem_cleaning(self):
+        from app.constants import clean_pkg
+
+        # Suffix -kt stripping in Kotlin
+        assert clean_pkg["kotlin"]("com.example:foo-kt") == "foo"
+        assert clean_pkg["kotlin"]("foo-kt") == "foo"
+        # Prefix kotlin- stripping in Kotlin
+        assert clean_pkg["kotlin"]("com.example:kotlin-foo") == "foo"
+        assert clean_pkg["kotlin"]("kotlin-foo") == "foo"
+
+        # Java preserves -kt and kotlin- prefix as they are specific to Kotlin
+        assert clean_pkg["java"]("com.example:foo-kt") == "foo-kt"
+        assert clean_pkg["java"]("com.example:kotlin-foo") == "kotlin-foo"
+
 
 class TestActionPrefixes:
     def test_prefixes_resolve_through_norm_patterns(self):
@@ -675,3 +721,76 @@ class TestCaseInsensitiveLookup:
         for raw in ("PyNaCl", "PySocks"):
             norm, lang = parser.normalize_pkg(raw, "requirements.txt")
             assert norm is None and lang is None
+
+
+class TestSuffixAndPrefixNormalization:
+    def test_clean_stem_polyglot(self):
+        from app.constants.constants import clean_stem
+
+        cases = [
+            # Universal role suffixes
+            ("qdrant-client", "py", "qdrant"),
+            ("redis-client", "ruby", "redis"),
+            ("solana-client", "rust", "solana"),
+            ("elasticsearch-client", "java", "elasticsearch"),
+            ("solana-sdk", "rust", "solana"),
+            ("aws-sdk", "py", "aws"),
+            ("neo4j-driver", "py", "neo4j"),
+            ("cassandra-driver", "java", "cassandra"),
+            ("mysql-connector", "py", "mysql"),
+            # Python suffixes & prefixes
+            ("redis-py", "py", "redis"),
+            ("kafka-python", "py", "kafka"),
+            ("mysql-connector-python", "py", "mysql"),
+            ("opencv-python-headless", "py", "opencv"),
+            ("opencv-contrib-python", "py", "opencv"),
+            ("psycopg2-binary", "py", "psycopg2"),
+            ("python-dotenv", "py", "dotenv"),
+            ("python-dateutil", "py", "dateutil"),
+            ("py-spy", "py", "spy"),
+            # Ruby suffixes & prefixes
+            ("redis-rb", "ruby", "redis"),
+            ("stripe-ruby", "ruby", "stripe"),
+            ("ruby-openai", "ruby", "openai"),
+            # Rust suffixes
+            ("redis-rs", "rust", "redis"),
+            ("tokio-rs", "rust", "tokio"),
+            # Java & Kotlin suffixes & prefixes
+            ("mysql-connector-j", "java", "mysql"),
+            ("mysql-connector-java", "java", "mysql"),
+            ("java-jwt", "java", "jwt"),
+            # Go suffixes & prefixes
+            ("go-redis", "go", "redis"),
+            ("slack-go", "go", "slack"),
+            ("aws-sdk-go", "go", "aws"),
+            # TypeScript suffixes
+            ("stripe-node", "ts", "stripe"),
+            # Length guard checks: short tokens must never be over-stripped
+            ("client", "py", "client"),
+            ("sdk", "py", "sdk"),
+            ("py", "py", "py"),
+            ("go", "go", "go"),
+            ("rs", "rust", "rs"),
+        ]
+
+        for raw, lang, expected in cases:
+            res = clean_stem(raw, lang)
+            assert res == expected, f"Failed for {raw} ({lang}): got {res}, expected {expected}"
+
+    def test_parser_normalization_with_suffix_cleaning(self):
+        parser = DependencyParser()
+
+        cases = [
+            ("qdrant-client", "requirements.txt", "Qdrant", "py"),
+            ("pinecone-client", "requirements.txt", "Pinecone", "py"),
+            ("weaviate-client", "requirements.txt", "Weaviate", "py"),
+            ("redis-py", "requirements.txt", "Redis", "py"),
+            ("opencv-python-headless", "requirements.txt", "OpenCV", "py"),
+            ("redis-rb", "Gemfile", "Redis", "ruby"),
+            ("mysql-connector-j", "pom.xml", "MySQL", "java"),
+        ]
+
+        for raw, fname, expected, expected_lang in cases:
+            norm, lang = parser.normalize_pkg(raw, fname)
+            assert norm == expected, f"Expected {raw} -> {expected}, got {norm}"
+            assert lang == expected_lang

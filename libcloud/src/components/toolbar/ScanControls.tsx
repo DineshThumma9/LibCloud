@@ -1,11 +1,9 @@
-import { Hash } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { ChevronDown, ChevronUp, Hash } from "lucide-react";
 import { GithubIcon } from "../GithubIcon";
 
 const inputClass =
   "w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted/70 outline-none transition focus:border-accent";
-
-const fieldClass =
-  "h-9 rounded-lg border border-line bg-canvas px-2.5 text-sm text-ink outline-none transition focus:border-accent";
 
 type ScanControlsProps = {
   username: string;
@@ -26,6 +24,42 @@ export function ScanControls({
   onGenerate,
   onAbort,
 }: ScanControlsProps) {
+  const maxCountRef = useRef(maxCount);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    maxCountRef.current = maxCount;
+  }, [maxCount]);
+
+  const clearTimer = () => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => clearTimer();
+  }, []);
+
+  const applyStep = (direction: 1 | -1, step = 10) => {
+    const parsed = parseInt(maxCountRef.current, 10);
+    const base = Number.isNaN(parsed) ? 100 : parsed;
+    const next = Math.min(500, Math.max(1, base + direction * step));
+    onMaxCountChange(String(next));
+  };
+
+  const startStepping = (direction: 1 | -1, step = 10) => {
+    clearTimer();
+    applyStep(direction, step);
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = window.setInterval(() => {
+        applyStep(direction, step);
+      }, 65);
+    }, 320);
+  };
+
   return (
     <>
       <div className="relative flex w-56 items-center">
@@ -54,20 +88,70 @@ export function ScanControls({
 
       <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
 
-      <div className="relative flex items-center">
-        <Hash className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted" />
+      <div
+        className="group relative flex h-9 items-center rounded-lg border border-line bg-canvas transition focus-within:border-accent hover:border-accent/60"
+        title="Max logos (1–500)"
+      >
+        <Hash className="pointer-events-none ml-2.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
         <input
           type="number"
           min={1}
           max={500}
-          className={`${fieldClass} w-24 pl-8 text-center font-mono`}
+          className="h-full w-14 bg-transparent px-1 text-center font-mono text-sm text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           placeholder="100"
-          title="Max logos (1–500)"
           value={maxCount}
           onChange={(e) => onMaxCountChange(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && onGenerate()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") onGenerate();
+            if (e.key === "ArrowUp") {
+              e.preventDefault();
+              applyStep(1, e.shiftKey ? 50 : 10);
+            }
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              applyStep(-1, e.shiftKey ? 50 : 10);
+            }
+          }}
           aria-label="Max logos"
         />
+        <div className="flex h-full w-5.5 flex-col border-l border-line/60">
+          <button
+            type="button"
+            className="group/inc flex h-1/2 w-full items-center justify-center rounded-tr-[7px] text-muted transition hover:bg-surface hover:text-accent active:scale-95 cursor-pointer"
+            onMouseDown={(e) => {
+              if (e.button !== 0) return;
+              startStepping(1, e.shiftKey ? 50 : 10);
+            }}
+            onMouseUp={clearTimer}
+            onMouseLeave={clearTimer}
+            onTouchStart={() => startStepping(1, 10)}
+            onTouchEnd={clearTimer}
+            onTouchCancel={clearTimer}
+            tabIndex={-1}
+            aria-label="Increase max logos"
+            title="Increase (+10, Shift+Click for +50)"
+          >
+            <ChevronUp className="h-3 w-3 stroke-[2.25] transition-colors group-hover/inc:text-accent" />
+          </button>
+          <button
+            type="button"
+            className="group/dec flex h-1/2 w-full items-center justify-center rounded-br-[7px] border-t border-line/60 text-muted transition hover:bg-surface hover:text-accent active:scale-95 cursor-pointer"
+            onMouseDown={(e) => {
+              if (e.button !== 0) return;
+              startStepping(-1, e.shiftKey ? 50 : 10);
+            }}
+            onMouseUp={clearTimer}
+            onMouseLeave={clearTimer}
+            onTouchStart={() => startStepping(-1, 10)}
+            onTouchEnd={clearTimer}
+            onTouchCancel={clearTimer}
+            tabIndex={-1}
+            aria-label="Decrease max logos"
+            title="Decrease (-10, Shift+Click for -50)"
+          >
+            <ChevronDown className="h-3 w-3 stroke-[2.25] transition-colors group-hover/dec:text-accent" />
+          </button>
+        </div>
       </div>
     </>
   );

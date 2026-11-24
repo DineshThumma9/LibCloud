@@ -127,7 +127,7 @@ class RateLimitedClient:
     def _retry_delay(self, response: httpx.Response, attempt: int) -> Optional[float]:
         retry_after = parse_retry_after(response.headers.get("Retry-After"))
         if retry_after is not None:
-            return retry_after
+            return retry_after if retry_after <= self._backoff_max else None
 
         reset = response.headers.get("X-RateLimit-Reset")
         if reset:

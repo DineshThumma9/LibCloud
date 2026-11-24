@@ -79,7 +79,7 @@ NORM_JAVA = {
     "protobuf-maven-plugin": "Google",
     "firebase-admin": "Google",
     # Spring extras
-    "aws-cdk-lib": "AWS SDK",
+    "aws-cdk-lib": "AWS CDK",
     "aws-java-sdk": "AWS SDK",
     "ojdbc11": "Oracle",
     "sonar-maven-plugin": "SonarQube",

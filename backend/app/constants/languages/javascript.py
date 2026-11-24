@@ -17,7 +17,7 @@ NOISE_TS = {
     # CSS tooling & micro-utilities
     "autoprefixer",
     "clsx", "class-variance-authority", "tailwind-merge", "globals",
-    "tw-animate-css", "fontsource-variable", "emotion",
+    "tw-animate-css", "emotion",
     "bun-plugin-tailwind", "cors", "cros",
     # Dev utilities
     "nodemon", "ts-node-dev", "concurrently", "rimraf", "cross-env",
@@ -167,6 +167,10 @@ NORM_TS = {
     "yup": "Yup",
     "valibot": "Zod",           # same category as Zod
     "aws-sdk": "AWS SDK",
+    "aws-cdk": "AWS CDK",
+    "aws-cdk-lib": "AWS CDK",
+    "sharp": "Sharp",
+    "gatsby": "Gatsby",
     "axios": "Axios",
     "axois": "Axios",
     "socket.io": "Socket.io",

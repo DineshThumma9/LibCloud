@@ -53,6 +53,8 @@ class HeuristicStrategy(BaseStrategy):
         self.github_avatar_url = "https://github.com/{owner}.png?size=128"
         self.github_identicon_url = "https://github.com/identicons/{owner}.png?size=128"
         self.gh_cache: dict[str, str] = {}
+        self._tree_cache: dict[str, Optional[tuple[str, str]]] = {}
+        self._search_cache: dict[str, Optional[tuple[str, str, Optional[str]]]] = {}
 
     def _get_github_headers(self, accept: str = "application/vnd.github.v3+json") -> dict:
         headers = {"User-Agent": "logo-ext/1.0", "Accept": accept}
@@ -77,12 +79,17 @@ class HeuristicStrategy(BaseStrategy):
 
     async def fetch_logo_candidates(self, owner: str, repo: str) -> Optional[tuple[str, str]]:
         """Discovers repo logo assets recursively via Git Trees API and ranks candidates."""
+        cache_key = f"{owner.lower()}/{repo.lower()}"
+        if cache_key in self._tree_cache:
+            return self._tree_cache[cache_key]
+
         url = f"https://api.github.com/repos/{owner}/{repo}/git/trees/HEAD?recursive=1"
         gh_headers = self._get_github_headers()
 
         try:
             response = await self.client.get(url, headers=gh_headers)
             if response.status_code != 200:
+                self._tree_cache[cache_key] = None
                 return None
             tree = response.json().get("tree", [])
             noise = {"tests", "test", "fixture", "fixtures", "vendor", "node_modules", "examples", "example"}
@@ -135,9 +142,12 @@ class HeuristicStrategy(BaseStrategy):
                 icon = await self._fetch_image(raw_url)
                 if icon:
                     log.info("✓ Icon hit for %s/%s via repo tree asset (%s)", owner, repo, image_path)
-                    return icon, raw_url
+                    res = (icon, raw_url)
+                    self._tree_cache[cache_key] = res
+                    return res
         except Exception as e:
             log.debug("Failed fetching tree for %s/%s: %s", owner, repo, e)
+        self._tree_cache[cache_key] = None
         return None
 
     async def resolve_topics(self, pkg_name: str) -> Optional[tuple[str, str, str]]:
@@ -208,6 +218,8 @@ class HeuristicStrategy(BaseStrategy):
             clean_name = bare_name.split("@")[0].strip().lower()
             if not clean_name:
                 return None
+            if clean_name in self._search_cache:
+                return self._search_cache[clean_name]
 
             search_url = f"https://api.github.com/search/repositories?q={quote_plus(clean_name)}+in:name&sort=stars"
             gh_headers = self._get_github_headers()
@@ -224,11 +236,14 @@ class HeuristicStrategy(BaseStrategy):
                             parsed_hp = urlparse(item["homepage"]).netloc
                             if parsed_hp and not is_generic_host(parsed_hp):
                                 custom_domain = parsed_hp
-                        return owner, repo, custom_domain
+                        res = (owner, repo, custom_domain)
+                        self._search_cache[clean_name] = res
+                        return res
             elif res_search.status_code in (403, 429):
                 log.warning("GitHub search rate limited (HTTP %d) for query %r", res_search.status_code, clean_name)
         except Exception as e:
             log.debug("GitHub search fallback failed for %s: %s", pkg_name, e)
+        self._search_cache[clean_name] = None
         return None
 
     async def resolve_avatar(self, owner: str, pkg_name: str = "") -> Optional[tuple[str, str, str]]:

@@ -36,29 +36,31 @@ _NOISE_CASEFOLD = {
 
 
 def _plain_match_names(raw: str, cleaned: str) -> list[str]:
-    return [raw.strip()]
+    return _dedupe([raw.strip(), cleaned.strip()])
 
 
 def _ts_match_names(raw: str, cleaned: str) -> list[str]:
     name = raw.strip()
+    clean = cleaned.strip()
     if name.startswith("@") and "/" in name:
         # The scope is the identity. A package leaf only maps to a canonical
         # brand when the full name or the scope says so; `@unknown/react`
         # must not collapse into React.
         scope = name[1:].split("/", 1)[0]
-        return _dedupe([name, scope.strip()])
-    return [name]
+        return _dedupe([name, clean, scope.strip()])
+    return _dedupe([name, clean])
 
 
 def _go_match_names(raw: str, cleaned: str) -> list[str]:
     name = re.sub(r"/v[0-9]+$", "", raw.strip())
     parts = [p for p in name.split("/") if p]
+    clean = cleaned.strip()
     if len(parts) >= 3 and "." in parts[0]:
-        names = [parts[2], parts[1], "/".join(parts[:3]), name]
+        names = [parts[2], clean, parts[1], "/".join(parts[:3]), name]
     elif len(parts) == 2 and "." in parts[0]:
-        names = [parts[1], name]
+        names = [parts[1], clean, name]
     else:
-        names = [parts[-1] if parts else name, name]
+        names = [parts[-1] if parts else name, clean, name]
     return _dedupe(names)
 
 

@@ -73,7 +73,17 @@ def _build_details(api: Optional[GraphGithubAPI], resolver: Optional[ImageResolv
 
 
 async def run_pipeline(job_manager: JobManager, username: str, token: str = None):
-    run = RunContext.create(username)
+    clean_username = (username or "").strip()
+    if not clean_username:
+        await job_manager.emit("error", {
+            "phase": "pipeline",
+            "message": "User does not exist.",
+            "retryable": "false",
+            "run_id": "",
+        })
+        return
+
+    run = RunContext.create(clean_username)
     db = get_db()
     started_monotonic = time.monotonic()
     status = "completed"
@@ -87,7 +97,7 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
         await db.run_store.start_run(run)
 
         await job_manager.emit("job.accepted", {
-            "username": username,
+            "username": clean_username,
             "params": "",
             "job_taken": job_manager.job_id,
             "run_id": run.run_id,
@@ -95,7 +105,7 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
 
         async with ImageResolver(github_token=token, job_manager=job_manager) as resolver:
             async with GraphGithubAPI(
-                username=username,
+                username=clean_username,
                 token=token,
                 job_manager=job_manager,
                 client=resolver.client,
@@ -139,10 +149,11 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
                 log.exception("Failed to persist local reports for run %s", run.run_id)
 
     if status == "failed":
+        is_user_error = "does not exist" in error_message.lower()
         await job_manager.emit("error", {
             "phase": "pipeline",
             "message": error_message,
-            "retryable": "true",
+            "retryable": "false" if is_user_error else "true",
             "run_id": run.run_id,
         })
     else:

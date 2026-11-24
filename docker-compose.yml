@@ -7,7 +7,7 @@ services:
     volumes:
       - ./backend/app:/app/app
     env_file:
-      - path: ./backend/.env
+      - path: ./backend/.env.dev
         required: false
     environment:
       MONGO_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:-admin}:${MONGO_INITDB_ROOT_PASSWORD:-secretpassword}@db:27017/${MONGO_DB_NAME:-my_mongodb}?authSource=admin

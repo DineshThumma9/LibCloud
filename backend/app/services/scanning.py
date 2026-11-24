@@ -122,9 +122,17 @@ class GraphGithubAPI:
             user_data = await self.ghc.execute(variables=payload)
             if not user_data:
                 log.warning("No data returned from GitHub API on page %d — stopping", page)
+                if page == 1:
+                    raise ValueError(f"User '{self.username}' does not exist.")
                 break
-            
-            repos_container = user_data.get("user", {}).get("repositories", {})
+
+            user_obj = user_data.get("user")
+            if not user_obj:
+                if page == 1:
+                    raise ValueError(f"User '{self.username}' does not exist.")
+                break
+
+            repos_container = user_obj.get("repositories") or {}
             if page == 1:
                 total_count = repos_container.get("totalCount", 0)
                 if self.job_manager:
@@ -132,12 +140,12 @@ class GraphGithubAPI:
                         "username": self.username,
                         "total_repos": total_count,
                     })
-                
-            nodes = repos_container.get("nodes", [])
+
+            nodes = repos_container.get("nodes") or []
 
             for repo in nodes:
                 name = repo.get("name", "?")
-                
+
                 if not self.allow_fork and repo.get("isFork"):
                     log.debug("  skip %-40s (fork)", name)
                     continue
@@ -147,7 +155,7 @@ class GraphGithubAPI:
                 log.debug("  + %-40s", name)
                 all_repos.append(repo)
 
-            page_info = repos_container.get("pageInfo", {})
+            page_info = repos_container.get("pageInfo") or {}
             has_next = page_info.get("hasNextPage", False)
             cursor = page_info.get("endCursor")
             total_so_far += len(nodes)
@@ -259,7 +267,7 @@ class GraphGithubAPI:
             pkg.raw_names.add("docker")
             log.info("  │  ✓ Docker detected in %s", repo)
 
-        manifests = repo_data.get("dependencyGraphManifests", {}).get("nodes", [])
+        manifests = (repo_data.get("dependencyGraphManifests") or {}).get("nodes") or []
 
         if manifests:
             log.info("  │  path: GitHub dependency graph API (%d manifest(s))", len(manifests))
@@ -411,7 +419,7 @@ class GraphGithubAPI:
                 defaultRef = repo.get("defaultBranchRef")
                 if not defaultRef:
                     return None 
-                target_sha = defaultRef.get("target", {}).get("oid", "")
+                target_sha = (defaultRef.get("target") or {}).get("oid", "")
                 return await self.fetch_repo_deps(repo=repo["name"], repo_sha=target_sha, index=i, total=len(repos))
 
         results = await asyncio.gather(*(task(i, repo) for i, repo in enumerate(repos, 1)))

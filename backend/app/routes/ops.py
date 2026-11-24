@@ -28,7 +28,7 @@ _CSV_KINDS = {
 
 
 def _configured() -> bool:
-    return bool(settings.ops_user.strip() and settings.ops_password)
+    return bool(settings.ops_user.strip() and settings.ops_password.strip())
 
 
 def _matches(supplied: str, expected: str) -> bool:
@@ -47,7 +47,7 @@ def require_ops_auth(
     if (
         credentials is None
         or not _matches(credentials.username, settings.ops_user.strip())
-        or not _matches(credentials.password, settings.ops_password)
+        or not _matches(credentials.password, settings.ops_password.strip())
     ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

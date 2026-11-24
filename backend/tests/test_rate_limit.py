@@ -153,6 +153,23 @@ class TestRateLimitedRequest:
         assert len(calls) == 1
 
     @pytest.mark.anyio
+    async def test_far_retry_after_is_not_retried(self):
+        calls = []
+
+        def handler(request):
+            calls.append(request.method)
+            return httpx.Response(429, headers={"Retry-After": "262"})
+
+        client = make_client(handler, max_retries=2, backoff_max=30.0)
+        try:
+            response = await client.get("https://api.iconify.design/logos/example")
+        finally:
+            await client.aclose()
+
+        assert response.status_code == 429
+        assert len(calls) == 1
+
+    @pytest.mark.anyio
     async def test_each_host_gets_its_own_bucket(self):
         def handler(request):
             return httpx.Response(200)

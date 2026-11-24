@@ -9,8 +9,8 @@ from dotenv import load_dotenv
 
 
 backend_root = Path(__file__).resolve().parent.parent
-env_file = backend_root / ".env" if (backend_root / ".env").exists() else backend_root / ".env.dev"
-load_dotenv(env_file)
+env_file = backend_root / ".env.dev" if (backend_root / ".env.dev").exists() else backend_root / ".env"
+load_dotenv(env_file, override=True)
 
 
 # Default per-host limits: host -> (requests per second, burst capacity).

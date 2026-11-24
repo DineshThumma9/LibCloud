@@ -10,7 +10,7 @@ import httpx
 from app.client import GraphGithubClient
 from app.config import settings
 from app.constants import ALL_NOISE, NORM, NOISE, SLUG_MAP, is_generic_host
-from app.models import PKGInfo, ProjectLinks
+from app.models import PKGInfo, ProjectLinks, is_wrapper_monorepo
 from app.reporting.ops import DepOpsLogger
 from app.imaging import ImageProcessor
 from app.storage import DepsDB
@@ -71,6 +71,7 @@ class ImageResolver:
         self.url_cache: dict[str, str] = {}
         self.failed_icons: list[dict] = []
         self._seen_failed: set[str] = set()
+        self._miss_cache: set[str] = set()
 
         # Telemetry & metrics ledgers
         self.recovery_stats = Counter()
@@ -133,8 +134,12 @@ class ImageResolver:
         if not dep_origin:
             return None
 
-        # Check DB cache first
+        # Check in-memory run-scoped miss cache
         slug = SLUG_MAP.get(norm_name, norm_name).lower()
+        if slug in self._miss_cache or pkg_name.lower() in self._miss_cache:
+            return None
+
+        # Check DB cache first
         cached = await self.db_cache.resolve(slug)
         if cached:
             return cached
@@ -182,6 +187,22 @@ class ImageResolver:
         links = await self.registry.get_links(pkg_name, dep_origin)
         if not links:
             links = ProjectLinks()
+
+        # Dynamic Monorepo Guard:
+        # If registry resolved a repository that belongs to an umbrella wrapper monorepo
+        # (e.g. langchain-ai/langchain for target "nomic"), discard the monorepo repo logo.
+        if links.github_owner and links.github_repo:
+            target_brand = getattr(links, "target_sdk", None) or pkg_name
+            if is_wrapper_monorepo(links.github_owner, links.github_repo, target_brand=target_brand, raw_name=pkg_name):
+                log.info(
+                    "Monorepo collision: %s/%s claims %r (target: %r). Discarding monorepo repo logo.",
+                    links.github_owner,
+                    links.github_repo,
+                    pkg_name,
+                    target_brand,
+                )
+                links.github_owner = None
+                links.github_repo = None
 
         # Search fallback if registry metadata had missing/placeholder URLs
         if not (links.github_owner and links.github_repo):
@@ -276,6 +297,9 @@ class ImageResolver:
                 if not slug.startswith(("http://", "https://")):
                     slug = slug.lower()
 
+                if slug in self._miss_cache or raw_name.lower() in self._miss_cache or norm_name.lower() in self._miss_cache:
+                    return None
+
                 cached = await self.db_cache.resolve(slug)
                 if cached:
                     cached_icon, method, cached_url = cached
@@ -313,6 +337,9 @@ class ImageResolver:
                     return (norm_name, icon, count)
 
                 log.warning("✗ Missing icon for %r — skipped from cloud", norm_name)
+                self._miss_cache.add(slug)
+                self._miss_cache.add(raw_name.lower())
+                self._miss_cache.add(norm_name.lower())
                 if norm_name not in self._seen_failed:
                     self._seen_failed.add(norm_name)
                     self.failed_icons.append({

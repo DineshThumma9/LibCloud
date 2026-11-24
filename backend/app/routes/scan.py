@@ -17,12 +17,13 @@ async def libcloud(
     request: Request,
     token: Optional[str] = None,
 ):
+    clean_username = (username or "").strip()
     auth = request.headers.get("authorization", "")
     if not token and auth.lower().startswith("bearer "):
         token = auth.split(" ", 1)[1].strip()
 
     job_manager = JobManager()
-    job_task = asyncio.create_task(run_pipeline(job_manager, username, token))
+    job_task = asyncio.create_task(run_pipeline(job_manager, clean_username, token))
 
     return StreamingResponse(
         stream_events(job_manager.queue, job_task, request),
