@@ -92,7 +92,6 @@ SLUG_MAP = {
     "Voyage AI": "voyageai",
     "mistral": "mistral",
     "chroma": "chroma",
-    "Groq": "groq",
     "Hugging Face": "huggingface",
     "Pydantic": "pydantic",
     "Celery": "celery",

@@ -1,6 +1,6 @@
 import base64
 
-from app.services.render import transform_wordcloud
+from app.export.svg_cloud import transform_wordcloud
 
 
 class TestWordcloudSvg:

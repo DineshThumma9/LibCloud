@@ -58,6 +58,30 @@ export function getLogoRadius(
   return minRadius + Math.pow(weight, exponent) * (maxRadius - minRadius);
 }
 
+function animateNodeGrab(el: SVGGElement) {
+  const motionEl = el.querySelector('.logo-motion');
+  if (motionEl) {
+    gsap.to(motionEl, {
+      scale: 1.25,
+      duration: 0.2,
+      ease: 'power2.out',
+      overwrite: 'auto',
+    });
+  }
+}
+
+function animateNodeRelease(el: SVGGElement) {
+  const motionEl = el.querySelector('.logo-motion');
+  if (motionEl) {
+    gsap.to(motionEl, {
+      scale: 1,
+      duration: 0.3,
+      ease: 'back.out(1.6)',
+      overwrite: 'auto',
+    });
+  }
+}
+
 function createDragBehavior(
   el: SVGGElement,
   node: SimNode,
@@ -71,16 +95,7 @@ function createDragBehavior(
       if (!event.active) sim.alphaTarget(0.35).restart();
       node.fx = node.x;
       node.fy = node.y;
-      // GSAP: scale up and elevate on grab
-      const motionEl = el.querySelector('.logo-motion');
-      if (motionEl) {
-        gsap.to(motionEl, {
-          scale: 1.25,
-          duration: 0.2,
-          ease: 'power2.out',
-          overwrite: 'auto',
-        });
-      }
+      animateNodeGrab(el);
     })
     .on('drag', (event) => {
       // Follow pointer and stay inside bounds
@@ -91,16 +106,7 @@ function createDragBehavior(
       if (!event.active) sim.alphaTarget(0);
       node.fx = null;
       node.fy = null;
-      // GSAP: bounce back into place on release
-      const motionEl = el.querySelector('.logo-motion');
-      if (motionEl) {
-        gsap.to(motionEl, {
-          scale: 1,
-          duration: 0.3,
-          ease: 'back.out(1.6)',
-          overwrite: 'auto',
-        });
-      }
+      animateNodeRelease(el);
     });
 }
 

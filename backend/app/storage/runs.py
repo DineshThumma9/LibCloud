@@ -429,15 +429,6 @@ class RunStore(BaseStore):
         results.sort(key=lambda row: int(row.get("count") or 0), reverse=True)
         return results[:limit]
 
-    async def _load_runs(self) -> list[dict[str, Any]]:
-        if self._db_available:
-            try:
-                cursor = self.runs.find({}, {"_id": 0})
-                return [_public_run(doc) for doc in await cursor.to_list(None)]
-            except Exception as e:
-                self._warn_db(e)
-        return [_public_run(dict(doc)) for doc in self._mem_runs.values()]
-
     def _memory_details(self, run_id: str) -> dict[str, list[dict]]:
         stored = self._mem_details.get(run_id) or {}
         return {

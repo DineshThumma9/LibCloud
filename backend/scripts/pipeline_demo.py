@@ -45,7 +45,7 @@ from app.reporting.ops import DepOpsLogger
 from app.reporting.runs import RunContext
 from app.services.scanning import GraphGithubAPI
 from app.services.icons import ImageResolver
-from app.services.render import transform_wordcloud
+from app.export.svg_cloud import transform_wordcloud
 
 
 async def run():

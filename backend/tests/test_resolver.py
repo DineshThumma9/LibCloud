@@ -3,7 +3,7 @@ import httpx
 import pytest
 
 from app.config import settings
-from app.processor import ImageProcessor
+from app.imaging import ImageProcessor
 from app.services.icons import ImageResolver
 from app.sources.registry import RegistryStrategy
 

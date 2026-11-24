@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 
-from app.processor import ImageProcessor
+from app.imaging import ImageProcessor
 from app.services.icons import ImageResolver
 from app.sources.iconlib import IconLib
 from app.storage.catalog import CatalogStore

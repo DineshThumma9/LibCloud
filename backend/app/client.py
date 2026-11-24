@@ -1,10 +1,9 @@
 import logging
 import os
 from typing import Optional
+from app.services.ratelimit import RateLimitedClient
 
 log = logging.getLogger(__name__)
-
-from app.services.ratelimit import RateLimitedClient
 
 class GraphGithubClient:
     def __init__(

@@ -2,7 +2,7 @@ import base64
 import logging
 from typing import Optional
 from app.storage import DepsDB
-from app.processor import ImageProcessor
+from app.imaging import ImageProcessor
 
 log = logging.getLogger(__name__)
 

@@ -1,5 +1,5 @@
 from app.constants import SLUG_MAP
-from app.parser import DependencyParser
+from app.parsers import DependencyParser
 
 
 class TestCacheKeyConsistency:

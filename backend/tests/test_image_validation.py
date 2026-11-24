@@ -1,7 +1,7 @@
 import base64
 import struct
 
-from app.processor import ImageProcessor
+from app.imaging import ImageProcessor
 
 
 class TestImageValidation:

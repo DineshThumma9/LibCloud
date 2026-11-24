@@ -12,7 +12,7 @@ from app.config import settings
 from app.constants import ALL_NOISE, NORM, NOISE, SLUG_MAP, is_generic_host
 from app.models import PKGInfo, ProjectLinks
 from app.reporting.ops import DepOpsLogger
-from app.processor import ImageProcessor
+from app.imaging import ImageProcessor
 from app.storage import DepsDB
 from app.sources import (
     DBCache,

@@ -1,8 +1,8 @@
 import base64
-import math
 import logging
+import math
 import re
-from typing import Union, Iterable, Optional
+from typing import Iterable, Optional, Union
 from xml.sax.saxutils import escape
 
 log = logging.getLogger(__name__)
@@ -39,7 +39,7 @@ def _relative_luminance(color: str) -> Optional[float]:
         digits = match.group(1)
         if len(digits) == 3:
             digits = "".join(c * 2 for c in digits)
-        channels = [int(digits[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        channels = [int(digits[i : i + 2], 16) / 255 for i in (0, 2, 4)]
     linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
     return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
 
@@ -132,7 +132,6 @@ def transform_wordcloud(
         return empty_svg
 
     items = list(badge_dic.items()) if hasattr(badge_dic, "items") else list(badge_dic)
-    # Take up to max_logos, sorted descending by frequency
     sorted_items = sorted(items, key=lambda x: x[2], reverse=True)[:eff_max_logos]
 
     if not sorted_items:
@@ -147,7 +146,6 @@ def transform_wordcloud(
     placed_boxes: list[tuple[float, float, float, float]] = []
     svg_elements: list[str] = []
 
-    # Dynamic spiral growth based on logo sizes
     spiral_growth = max(5.0, (eff_min_size + eff_max_size) / 13.5)
     margin = 16
 
@@ -159,17 +157,14 @@ def transform_wordcloud(
 
         theta = 0.0
         step = 0.15
-        placed = False
 
         while theta < 400.0:
             r = spiral_growth * theta
-            # Stretch horizontally by aspect_ratio so the spiral fills the rectangular canvas
             cx = center_x + (r * aspect_ratio * 0.85) * math.cos(theta) - (size / 2)
             cy = center_y + r * math.sin(theta) - (size / 2)
 
             box = (cx - eff_padding, cy - eff_padding, cx + size + eff_padding, cy + size + eff_padding)
 
-            # Check AABB collision
             collision = any(
                 not (box[2] <= b[0] or box[0] >= b[2] or box[3] <= b[1] or box[1] >= b[3])
                 for b in placed_boxes
@@ -208,12 +203,18 @@ def transform_wordcloud(
                     f'</g>'
                 )
 
-                placed = True
                 break
 
             theta += step
 
-    log.info("Placed %d / %d logos in wordcloud canvas (%dx%d, preset=%s)", len(svg_elements), len(sorted_items), eff_width, eff_height, preset)
+    log.info(
+        "Placed %d / %d logos in wordcloud canvas (%dx%d, preset=%s)",
+        len(svg_elements),
+        len(sorted_items),
+        eff_width,
+        eff_height,
+        preset,
+    )
 
     style_block = (
         '  <style>\n'

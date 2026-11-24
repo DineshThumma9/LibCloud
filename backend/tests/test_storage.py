@@ -3,7 +3,7 @@ import struct
 
 import pytest
 
-from app.processor import ImageProcessor
+from app.imaging import ImageProcessor
 from app.storage import DepsDB
 
 

@@ -1,7 +1,7 @@
 import pytest
 
 from app.normalization import LANG_PACKS
-from app.parser import DependencyParser, parse_pipfile, parse_workflow
+from app.parsers import DependencyParser, parse_pipfile, parse_workflow
 
 
 class TestPipfileParser:

@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from app.processor import ImageProcessor
+from app.imaging import ImageProcessor
 from app.sources.favicon import FaviconStrategy
 from app.sources.github import HeuristicStrategy
 from tests.helpers import make_png

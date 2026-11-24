@@ -1,6 +1,22 @@
 import re 
-from .norm import *
-from .noise import * 
+from .languages import (
+    NOISE_ACTIONS,
+    NOISE_GO,
+    NOISE_JAVA,
+    NOISE_KOTLIN,
+    NOISE_PYTHON,
+    NOISE_RUBY,
+    NOISE_RUST,
+    NOISE_TS,
+    NORM_ACTIONS,
+    NORM_GO,
+    NORM_JAVA,
+    NORM_KOTLIN,
+    NORM_PY,
+    NORM_RUBY,
+    NORM_RUST,
+    NORM_TS,
+) 
 
 
 

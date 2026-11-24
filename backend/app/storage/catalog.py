@@ -48,35 +48,3 @@ class CatalogStore(BaseStore):
         except Exception as e:
             self._warn_db(e)
             return None
-
-    async def search_text(self, query: str, limit: int = 10) -> list[dict[str, Any]]:
-        """Full-text search across canonical names, aliases, and tags."""
-        if not query:
-            return []
-        try:
-            cursor = self.collection.find(
-                {"$text": {"$search": query}},
-                {"score": {"$meta": "textScore"}},
-            ).sort([("score", {"$meta": "textScore"})]).limit(limit)
-            return await cursor.to_list(length=limit)
-        except Exception as e:
-            self._warn_db(e)
-            return []
-
-    async def add_alias(self, canonical_id: str, new_alias: str) -> bool:
-        """Add a new alias to an existing canonical tech entity."""
-        clean_alias = new_alias.strip().lower()
-        try:
-            res = await self.collection.update_one(
-                {"_id": canonical_id.strip().lower()},
-                {"$addToSet": {"aliases": clean_alias}},
-            )
-            # Invalidate memory cache for this alias
-            self._mem_alias_cache.pop(clean_alias, None)
-            return res.modified_count > 0
-        except Exception as e:
-            self._warn_db(e)
-            return False
-
-    def clear_mem_cache(self):
-        self._mem_alias_cache.clear()

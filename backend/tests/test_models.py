@@ -1,5 +1,5 @@
 from app.models import PKGInfo, ProjectLinks, merge_pkg_dicts
-from app.processor import ValidationResult
+from app.imaging import ValidationResult
 
 
 class TestProjectLinksURLParsing:

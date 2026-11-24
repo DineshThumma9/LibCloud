@@ -6,7 +6,7 @@ import asyncio
 import tempfile
 from app.constants import SLUG_MAP, TARGETS
 from app.queries import REPO_DEP_QUERY, REPOS_QUERY
-from app.parser import DependencyParser
+from app.parsers import DependencyParser
 from app.models import PKGInfo, merge_pkg_dicts
 from pathlib import Path
 from app.storage import DepsDB 

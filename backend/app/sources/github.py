@@ -7,7 +7,7 @@ import httpx
 from app.client import GraphGithubClient
 from app.constants import is_generic_host
 from app.queries import IMAGE_QUERY
-from app.processor import ImageProcessor
+from app.imaging import ImageProcessor
 from app.sources.base import BaseStrategy
 
 log = logging.getLogger(__name__)

@@ -2,7 +2,7 @@ import logging
 from typing import Optional
 import httpx
 
-from app.processor import ImageProcessor
+from app.imaging import ImageProcessor
 from app.sources.base import BaseStrategy
 from app.storage.catalog import CatalogStore
 
