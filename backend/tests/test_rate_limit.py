@@ -217,3 +217,30 @@ class TestRateLimitSettings:
             _coerce_rate_limits("not json")
         with pytest.raises(ValueError):
             _coerce_rate_limits('{"example.com": [0, 1]}')
+
+
+class TestSharedRateLimitBuckets:
+    @pytest.mark.anyio
+    async def test_bucket_map_is_bounded_lru(self, monkeypatch):
+        client = make_client(lambda req: httpx.Response(200))
+        monkeypatch.setattr(client, "MAX_BUCKETS", 2)
+        try:
+            await client.get("https://a.example.com/")
+            await client.get("https://b.example.com/")
+            await client.get("https://a.example.com/")  # touch a
+            await client.get("https://c.example.com/")
+            assert list(client.buckets.keys()) == ["a.example.com", "c.example.com"]
+        finally:
+            await client.aclose()
+
+    @pytest.mark.anyio
+    async def test_image_resolvers_share_rate_limit_buckets(self):
+        from app.services.icons import ImageResolver
+
+        r1 = ImageResolver(github_token=None)
+        r2 = ImageResolver(github_token=None)
+        try:
+            assert r1.client.buckets is r2.client.buckets
+        finally:
+            await r1.aclose()
+            await r2.aclose()

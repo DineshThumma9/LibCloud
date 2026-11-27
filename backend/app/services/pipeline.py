@@ -4,6 +4,7 @@ import time
 from datetime import datetime, timezone
 from typing import Optional
 
+from app.client import GitHubAPIError
 from app.config import settings
 from app.constants import SLUG_MAP
 from app.deps import get_db
@@ -84,16 +85,18 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
         return
 
     run = RunContext.create(clean_username)
-    db = get_db()
+    db = None
     started_monotonic = time.monotonic()
     status = "completed"
     error_message = ""
+    error_retryable = True
     api: Optional[GraphGithubAPI] = None
     resolver: Optional[ImageResolver] = None
     pkg_dic = {}
     badge_items = []
 
     try:
+        db = get_db()
         await db.run_store.start_run(run)
 
         await job_manager.emit("job.accepted", {
@@ -103,12 +106,13 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
             "run_id": run.run_id,
         })
 
-        async with ImageResolver(github_token=token, job_manager=job_manager) as resolver:
+        async with ImageResolver(github_token=token, cache=db, job_manager=job_manager) as resolver:
             async with GraphGithubAPI(
                 username=clean_username,
                 token=token,
                 job_manager=job_manager,
                 client=resolver.client,
+                cache=db,
             ) as api:
                 pkg_dic = await api.fetch_all_repos_deps()
                 badge_items = await resolver.resolve(pkg_dic)
@@ -118,6 +122,10 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
     except Exception as e:
         status = "failed"
         error_message = str(e)
+        error_retryable = not (
+            "does not exist" in error_message.lower()
+            or (isinstance(e, GitHubAPIError) and e.status_code == 401)
+        )
     finally:
         summary = _build_summary(
             run=run,
@@ -130,10 +138,11 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
             resolved_count=len(badge_items),
         )
         details = _build_details(api, resolver, badge_items)
-        try:
-            await db.run_store.finish_run(run, summary, **details)
-        except Exception:
-            log.exception("Failed to persist run %s", run.run_id)
+        if db is not None:
+            try:
+                await db.run_store.finish_run(run, summary, **details)
+            except Exception:
+                log.exception("Failed to persist run %s", run.run_id)
 
         if settings.persist_run_reports:
             try:
@@ -149,11 +158,10 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
                 log.exception("Failed to persist local reports for run %s", run.run_id)
 
     if status == "failed":
-        is_user_error = "does not exist" in error_message.lower()
         await job_manager.emit("error", {
             "phase": "pipeline",
             "message": error_message,
-            "retryable": "false" if is_user_error else "true",
+            "retryable": "true" if error_retryable else "false",
             "run_id": run.run_id,
         })
     else:

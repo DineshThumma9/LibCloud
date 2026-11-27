@@ -1,3 +1,4 @@
+import asyncio
 import ipaddress
 import logging
 import re
@@ -20,7 +21,7 @@ class SSRFBlockedError(Exception):
 class FaviconStrategy(BaseStrategy):
     favicon_url: str = "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://{domain}&size=128"
 
-    def _is_safe_host(self, host: str) -> bool:
+    async def _is_safe_host(self, host: str) -> bool:
         if not host:
             return False
         h = host.strip()
@@ -37,12 +38,14 @@ class FaviconStrategy(BaseStrategy):
         if not h:
             return False
 
-        # Check raw IP addresses (IPv4 or IPv6)
+        # Check raw IP addresses (IPv4 or IPv6, including zoned link-local like fe80::1%eth0)
+        raw_ip = h.split("%", 1)[0]
         try:
-            ipaddress.ip_address(h)
+            ipaddress.ip_address(raw_ip)
             return False  # Reject all raw IP addresses
         except ValueError:
-            pass
+            if "%" in h:
+                return False
 
         # Check integer or hex IP addresses (e.g. 2130706433 or 0x7f000001)
         if h.isdigit():
@@ -63,16 +66,20 @@ class FaviconStrategy(BaseStrategy):
         if h.endswith((".localhost", ".local", ".internal", ".lan", ".corp", ".home.arpa")):
             return False
 
-        # Check DNS resolution for private/loopback/link-local addresses
+        # Check DNS resolution off the event loop and reject any non-global address
         try:
-            infos = socket.getaddrinfo(h, None)
-            for info in infos:
-                ip_str = info[4][0]
+            infos = await asyncio.to_thread(socket.getaddrinfo, h, None)
+        except OSError:
+            return True
+
+        for info in infos:
+            ip_str = str(info[4][0]).split("%", 1)[0]
+            try:
                 resolved_ip = ipaddress.ip_address(ip_str)
-                if resolved_ip.is_private or resolved_ip.is_loopback or resolved_ip.is_link_local or resolved_ip.is_reserved or resolved_ip.is_multicast:
-                    return False
-        except Exception:
-            pass
+            except ValueError:
+                return False
+            if not resolved_ip.is_global:
+                return False
 
         return True
 
@@ -81,7 +88,7 @@ class FaviconStrategy(BaseStrategy):
         for _ in range(max_redirects + 1):
             parsed = urlparse(current_url)
             host = parsed.hostname or ""
-            if not self._is_safe_host(host):
+            if not await self._is_safe_host(host):
                 raise SSRFBlockedError(f"Unsafe target host: {host}")
 
             r = await self.client.get(current_url, follow_redirects=False)
@@ -93,7 +100,7 @@ class FaviconStrategy(BaseStrategy):
                 next_parsed = urlparse(next_url)
                 if next_parsed.scheme not in ("http", "https"):
                     raise SSRFBlockedError(f"Unsafe scheme in redirect: {next_parsed.scheme}")
-                if not self._is_safe_host(next_parsed.hostname or ""):
+                if not await self._is_safe_host(next_parsed.hostname or ""):
                     raise SSRFBlockedError(f"Unsafe redirect host: {next_parsed.hostname}")
                 current_url = next_url
                 continue
@@ -120,7 +127,7 @@ class FaviconStrategy(BaseStrategy):
         return None
 
     async def resolve_domain(self, domain: str, pkg_name: str = "") -> Optional[tuple[str, str, str]]:
-        if not domain or "." not in domain or is_generic_host(domain) or not self._is_safe_host(domain):
+        if not domain or "." not in domain or is_generic_host(domain) or not await self._is_safe_host(domain):
             return None
 
         # 1. Probe domain homepage for high-res vector/SVG brand logo via BeautifulSoup
@@ -188,10 +195,14 @@ class FaviconStrategy(BaseStrategy):
 
                 candidates.sort(key=candidate_rank)
 
-                safe_candidates = [
-                    u for u in dict.fromkeys(candidates)
-                    if self._is_safe_host(urlparse(u).hostname or "")
-                ]
+                host_safety: dict[str, bool] = {}
+                safe_candidates: list[str] = []
+                for u in dict.fromkeys(candidates):
+                    cand_host = urlparse(u).hostname or ""
+                    if cand_host not in host_safety:
+                        host_safety[cand_host] = await self._is_safe_host(cand_host)
+                    if host_safety[cand_host]:
+                        safe_candidates.append(u)
                 for url in safe_candidates:
                     icon = await self._fetch_image(url)
                     if not icon:

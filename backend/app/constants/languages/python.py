@@ -5,9 +5,6 @@ NOISE_PYTHON = {
     # Security checkers
     "cachetools",
     "bandit", "safety", "semgrep",
-    # types-* stubs (catches all types-X packages)
-    "types-requests", "types-setuptools", "types-redis", "types-pyyaml",
-    "types-pillow", "types-boto", "types-stripe", "types-python-dateutil",
     # Build & packaging tools
     "typing-extensions", "setuptools", "wheel", "pip", "build",
     "poetry-core", "flit-core", "hatchling", "pdm-backend", "maturin",
@@ -123,8 +120,8 @@ NORM_PY = {
     "alembic": "Alembic",
     "langchain-nomic":"nomic",
     "langchain-voyageai":"voyageai",
-    "requests-oauthlib":"requests",
-    "requests-toolbelt":"requests",
+    "requests-oauthlib": "Requests",
+    "requests-toolbelt": "Requests",
     # Data Science & ML
     "opencv-python": "OpenCV",
     "opencv-python-headless": "OpenCV",
@@ -183,7 +180,7 @@ NORM_PY = {
     "llama-index-llms-openai": "OpenAI",
     "llama-index-llms-openai-like": "OpenAI",
     "llama-index-multi-modal-llms-openai": "OpenAI",
-    "llama-index-llms-mistralai": "mistral",
+    "llama-index-llms-mistralai": "Mistral",
     "llama-index-llms-groq": "Groq",
     "llama-index-llms-google-genai": "Gemini",
     "llama-index-llms-gemini": "Gemini",
@@ -194,7 +191,7 @@ NORM_PY = {
     "llama-index-embeddings-huggingface": "Hugging Face",
     "llama-index-embeddings-openai": "OpenAI",
     "llama-index-vector-stores-qdrant": "Qdrant",
-    "llama-index-vector-stores-chroma": "chroma",
+    "llama-index-vector-stores-chroma": "ChromaDB",
     "llama-index-vector-stores-redis": "Redis",
     "llama-index-storage-chat-store-redis": "Redis",
     "llama-index-storage-docstore-redis": "Redis",
@@ -275,16 +272,7 @@ NORM_PY = {
     "duckduckgo-search": "DuckDuckGo",
     # Testing & QA
     "pytest": "Pytest",
-    "pytest-cov": "Pytest",
-    "langchain-ollama":"ollama",
-    
-    "pytest-asyncio": "Pytest",
-    "pytest-mock": "Pytest",
-    "pytest-xdist": "Pytest",
-    "pytest-env": "Pytest",
-    "pytest-timeout": "Pytest",
-    "pytest-benchmark": "Pytest",
-    "pytest-randomly": "Pytest",
+    "langchain-ollama": "Ollama",
     "playwright": "Playwright",
     # Linters & Formatters
     "ruff": "Ruff",

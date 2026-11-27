@@ -8,6 +8,7 @@ from app.normalization import (
     LANG_PACKS,
     detect_lang,
     filter_reason,
+    is_workspace_pkg,
     lookup_norm,
 )
 from app.parsers.registry import find_parser
@@ -25,7 +26,13 @@ class DependencyParser:
         self._seen_unnormalized: set[tuple[str, str, str]] = set()
         self._unnorm_counts: Counter = Counter()
 
-    def parser(self, pkg_content: str, pkg_origin: str) -> defaultdict[str, PKGInfo]:
+    def parser(
+        self,
+        pkg_content: str,
+        pkg_origin: str,
+        repo_owner: str = "",
+        repo_name: str = "",
+    ) -> defaultdict[str, PKGInfo]:
         pkg_dic = defaultdict(PKGInfo)
         fname = Path(pkg_origin).name
 
@@ -34,7 +41,9 @@ class DependencyParser:
             return pkg_dic
 
         for raw in parse_fn(pkg_content):
-            norm, lang = self.normalize_pkg(raw, pkg_origin)
+            norm, lang = self.normalize_pkg(
+                raw, pkg_origin, repo_owner=repo_owner, repo_name=repo_name
+            )
             if norm and lang:
                 pkg = pkg_dic[norm]
                 pkg.count += 1
@@ -42,7 +51,13 @@ class DependencyParser:
                 pkg.raw_names.add(raw)
         return pkg_dic
 
-    def normalize_pkg(self, dep_name: str, dep_origin: str) -> tuple[Optional[str], Optional[str]]:
+    def normalize_pkg(
+        self,
+        dep_name: str,
+        dep_origin: str,
+        repo_owner: str = "",
+        repo_name: str = "",
+    ) -> tuple[Optional[str], Optional[str]]:
         fname = Path(dep_origin).name
         lang = detect_lang(dep_origin)
 
@@ -65,6 +80,11 @@ class DependencyParser:
 
         norm_name = lookup_norm(lang, names)
         if not norm_name:
+            if is_workspace_pkg(dep_name, cleaned, repo_owner, repo_name):
+                self._record_filtered(
+                    dep_name, cleaned, dep_origin, fname, lang, "workspace_prefix"
+                )
+                return None, None
             self._record_unnormalized(dep_name, cleaned, dep_origin, fname, lang)
             return cleaned, lang
 

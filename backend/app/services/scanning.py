@@ -1,6 +1,7 @@
 from app.jobs import JobManager
+import base64
 import logging
-from app.client import GraphGithubClient
+from app.client import GitHubAPIError, GraphGithubClient
 from collections import defaultdict
 import asyncio
 import tempfile
@@ -9,6 +10,7 @@ from app.queries import REPO_DEP_QUERY, REPOS_QUERY
 from app.parsers import DependencyParser
 from app.models import PKGInfo, merge_pkg_dicts
 from pathlib import Path
+from app.deps import get_db
 from app.storage import DepsDB 
 from app.config import settings
 import time 
@@ -44,13 +46,14 @@ class GraphGithubAPI:
         allow_fork: bool = False,
         job_manager: Optional[JobManager] = None,
         report_dir: Optional[Path] = None,
-        client:Optional[httpx.AsyncClient] = None 
+        client: Optional[httpx.AsyncClient] = None,
+        cache: Optional[DepsDB] = None,
     ):
         self.token = token or os.environ.get("GITHUB_TOKEN")
-        self.allow_fork = allow_fork 
+        self.allow_fork = allow_fork
         self.username = username
         self.ghc = GraphGithubClient(token=self.token, client=client)
-        self.dep_db = DepsDB()
+        self.dep_db = cache if cache is not None else get_db()
         self.parser = DependencyParser()
         self.job_manager = job_manager 
         self.report_dir = Path(report_dir) if report_dir is not None else None
@@ -71,11 +74,11 @@ class GraphGithubAPI:
     async def __aexit__(self, *args):
         await self.aclose()
 
-    def _ingest_manifest_file(self, file_path: Path, origin: str, pkg_dic: dict[str, PKGInfo], root: Path):
+    def _ingest_manifest_file(self, file_path: Path, origin: str, pkg_dic: dict[str, PKGInfo], root: Path, repo: str = ""):
         try:
             before = len(pkg_dic)
             content = _read_file_text(file_path)
-            sub_dic = self.parser.parser(content, origin)
+            sub_dic = self.parser.parser(content, origin, repo_owner=self.username, repo_name=repo)
             merge_pkg_dicts(pkg_dic, sub_dic)
             extracted = len(pkg_dic) - before
             log.info("  │    %-50s → %d package(s)", str(file_path.relative_to(root)), extracted)
@@ -120,14 +123,14 @@ class GraphGithubAPI:
                 "variables": {"owner": self.username, "cursor": cursor},
             }
             user_data = await self.ghc.execute(variables=payload)
-            if not user_data:
-                log.warning("No data returned from GitHub API on page %d — stopping", page)
+            if not isinstance(user_data, dict):
+                log.warning("Unexpected GitHub API response on page %d — stopping", page)
                 if page == 1:
-                    raise ValueError(f"User '{self.username}' does not exist.")
+                    raise GitHubAPIError("GitHub API returned an empty response.")
                 break
 
             user_obj = user_data.get("user")
-            if not user_obj:
+            if user_obj is None:
                 if page == 1:
                     raise ValueError(f"User '{self.username}' does not exist.")
                 break
@@ -151,6 +154,9 @@ class GraphGithubAPI:
                     continue
                 if repo.get("isPrivate") and not self.token_exists:
                     log.debug("  skip %-40s (private, no token)", name)
+                    continue
+                if not repo.get("defaultBranchRef"):
+                    log.debug("  skip %-40s (empty)", name)
                     continue
                 log.debug("  + %-40s", name)
                 all_repos.append(repo)
@@ -179,7 +185,7 @@ class GraphGithubAPI:
 
 
     def _normalize_cached(
-        self, norm_key: str, dep_origin: str, raw_names: set[str]
+        self, norm_key: str, dep_origin: str, raw_names: set[str], repo_name: str = ""
     ) -> tuple[Optional[str], Optional[str]]:
         """Re-apply current rules to a cached package group.
 
@@ -187,7 +193,9 @@ class GraphGithubAPI:
         which stripped npm scopes. When the key no longer maps as-is, a single
         raw name is enough to recover the current identity.
         """
-        norm, lang = self.parser.normalize_pkg(norm_key, dep_origin)
+        norm, lang = self.parser.normalize_pkg(
+            norm_key, dep_origin, repo_owner=self.username, repo_name=repo_name
+        )
         if norm and norm != norm_key:
             return norm, lang
         if not raw_names:
@@ -195,7 +203,9 @@ class GraphGithubAPI:
 
         resolved: dict[str, Optional[str]] = {}
         for raw in sorted(raw_names):
-            candidate, candidate_lang = self.parser.normalize_pkg(raw, dep_origin)
+            candidate, candidate_lang = self.parser.normalize_pkg(
+                raw, dep_origin, repo_owner=self.username, repo_name=repo_name
+            )
             if candidate and candidate != norm_key:
                 resolved[candidate] = candidate_lang
         if len(resolved) == 1:
@@ -215,7 +225,7 @@ class GraphGithubAPI:
                 "total": total,
             })
         res = await self.dep_db.get_repo_deps(username=self.username, repo=repo, repo_sha=repo_sha)
-        if res:
+        if res is not None:
             pkg_dic = defaultdict(PKGInfo)
             for norm_key, data in res.items():
                 if isinstance(data, dict):
@@ -223,14 +233,14 @@ class GraphGithubAPI:
                     count = data.get("count", 0)
                     raw_names = set(data.get("raw_names", []))
                     # Re-normalize using current rules so normalization/noise updates take effect even on cache hits
-                    norm, lang = self._normalize_cached(norm_key, dep_origin, raw_names)
+                    norm, lang = self._normalize_cached(norm_key, dep_origin, raw_names, repo_name=repo)
                     if norm:
                         pkg = pkg_dic[norm]
                         pkg.count += count
                         pkg.dep_origin = lang or dep_origin
                         pkg.raw_names.update(raw_names)
                 else:
-                    norm, _ = self.parser.normalize_pkg(norm_key, "")
+                    norm, _ = self.parser.normalize_pkg(norm_key, "", repo_owner=self.username, repo_name=repo)
                     if norm:
                         pkg_dic[norm] = data
             log.info("  ⚡ [Cache HIT: Repo] %s/%s (%d packages restored — scan skipped)", self.username, repo, len(pkg_dic))
@@ -250,7 +260,11 @@ class GraphGithubAPI:
 
         variables = {"owner": self.username, "repo": repo}
         dep_json = {"query": REPO_DEP_QUERY, "variables": variables}
-        result = await self.ghc.execute(dep_json)
+        try:
+            result = await self.ghc.execute(dep_json)
+        except GitHubAPIError as e:
+            log.warning("  │  GraphQL dependency lookup failed for %s/%s (%s) — falling back", self.username, repo, e)
+            result = None
 
         repo_data = (result or {}).get("repository") or {}
         has_docker = bool(
@@ -281,9 +295,14 @@ class GraphGithubAPI:
 
                 before = len(pkg_dic)
                 manifest_pkgs: dict[str, PKGInfo] = {}
-                for dep in manifest["dependencies"]["nodes"]:
-                    raw_dep = dep["packageName"]
-                    norm_dep, lang = self.parser.normalize_pkg(raw_dep, raw_fname)
+                for dep in (manifest.get("dependencies") or {}).get("nodes") or []:
+                    raw_dep = dep.get("packageName") if isinstance(dep, dict) else None
+                    if not raw_dep:
+                        continue 
+
+                    norm_dep, lang = self.parser.normalize_pkg(
+                        raw_dep, raw_fname, repo_owner=self.username, repo_name=repo
+                    )
                     if norm_dep and lang:
                         pkg = pkg_dic[norm_dep]
                         pkg.count += 1
@@ -313,6 +332,9 @@ class GraphGithubAPI:
                     if norm not in announced_slugs
                 }
                 await self._emit_packages(repo, remaining)
+                await self.dep_db.save_repo_deps(
+                    username=self.username, repo=repo, repo_sha=repo_sha, pkg_dic=pkg_dic
+                )
                 if self.job_manager:
                     await self.job_manager.emit("repo.scan.done",{
                         "repo":repo,
@@ -324,19 +346,25 @@ class GraphGithubAPI:
                 return pkg_dic
 
         log.info("  │  path: git-clone fallback (no dependency graph)")
-        auth_url = (
-            f"https://{self.token}@github.com/{self.username}/{repo}.git"
-            if self.token
-            else f"https://github.com/{self.username}/{repo}.git"
-        )
-       
+        clone_url = f"https://github.com/{self.username}/{repo}.git"
+
         with tempfile.TemporaryDirectory() as tmp_dir:
             try:
                 log.info("  │  cloning %s/%s ...", self.username, repo)
+                env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+                if self.token:
+                    creds = base64.b64encode(
+                        f"x-access-token:{self.token}".encode("utf-8")
+                    ).decode("ascii")
+                    env["GIT_CONFIG_COUNT"] = "1"
+                    env["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraheader"
+                    env["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: basic {creds}"
                 proc = await asyncio.create_subprocess_exec(
-                    "git", "clone", "--depth", "1", auth_url, tmp_dir,
+                    "git", "clone", "--depth", "1", clone_url, tmp_dir,
+                    stdin=asyncio.subprocess.DEVNULL,
                     stdout=asyncio.subprocess.DEVNULL,
                     stderr=asyncio.subprocess.DEVNULL,
+                    env=env,
                 )
                 try:
                     await asyncio.wait_for(proc.communicate(), timeout=25.0)
@@ -354,38 +382,71 @@ class GraphGithubAPI:
                             "package_count":len(pkg_dic),
                         })
                     return pkg_dic
+                if getattr(proc, "returncode", 0) not in (0, None):
+                    log.warning("  │  git clone failed for %s/%s (exit %s) — skipping cache", self.username, repo, proc.returncode)
+                    await self._emit_packages(repo, pkg_dic)
+                    if self.job_manager:
+                        await self.job_manager.emit("repo.scan.done", {
+                            "repo": repo,
+                            "index": index,
+                            "cache_hit": False,
+                            "ms": time.time() - start,
+                            "package_count": len(pkg_dic),
+                        })
+                    return pkg_dic
                 log.info("  │  clone done, scanning for: %s", TARGETS)
 
                 root = Path(tmp_dir)
-                ignore_parts = ("node_modules", ".venv", "venv", ".git", "target")
+                ignore_parts = {"node_modules", ".venv", "venv", ".git", "target"}
+                target_set = set(TARGETS)
+                docker_targets = {"dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yaml"}
+                found_by_target: dict[str, list[Path]] = defaultdict(list)
+                wf_files: list[Path] = []
+
+                for dirpath, dirnames, filenames in os.walk(root):
+                    dirnames[:] = sorted(d for d in dirnames if d not in ignore_parts)
+                    rel_dir = Path(dirpath).relative_to(root)
+                    is_workflow_dir = rel_dir.parts == (".github", "workflows")
+                    for fname in sorted(filenames):
+                        fpath = Path(dirpath) / fname
+                        if fname in target_set:
+                            found_by_target[fname].append(fpath)
+                        if is_workflow_dir and (fname.endswith(".yml") or fname.endswith(".yaml")):
+                            wf_files.append(fpath)
+
                 for target in TARGETS:
-                    found_files = [f for f in root.rglob(target) if not any(p in f.parts for p in ignore_parts)]
+                    found_files = found_by_target.get(target)
                     if not found_files:
                         continue
-                    if target.lower() in ("dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yaml"):
+                    if target.lower() in docker_targets:
                         pkg = pkg_dic["Docker"]
                         pkg.count += 1
                         pkg.dep_origin = "docker"
                         pkg.raw_names.add("docker")
                         log.info("  │  ✓ Docker detected from %s in %s", target, repo)
                         continue
-                    log.info("  │  found %d × %s", len(found_files), target)    
+                    log.info("  │  found %d × %s", len(found_files), target)
                     for pkgfile in found_files:
-                        self._ingest_manifest_file(pkgfile, target, pkg_dic, root)
+                        self._ingest_manifest_file(pkgfile, target, pkg_dic, root, repo=repo)
 
-                # Scan GitHub Actions workflows
-                wf_files = [
-                    f for f in root.glob(".github/workflows/*.y*ml")
-                    if f.is_file() and not any(p in f.parts for p in ignore_parts)
-                ]
                 if wf_files:
                     log.info("  │  found %d × workflow file(s)", len(wf_files))
                     for wffile in wf_files:
                         rel_path = str(wffile.relative_to(root))
-                        self._ingest_manifest_file(wffile, rel_path, pkg_dic, root)
+                        self._ingest_manifest_file(wffile, rel_path, pkg_dic, root, repo=repo)
 
             except Exception as e:
                 log.error("  │  clone failed for %s/%s: %s", self.username, repo, e)
+                await self._emit_packages(repo, pkg_dic)
+                if self.job_manager:
+                    await self.job_manager.emit("repo.scan.done", {
+                        "repo": repo,
+                        "index": index,
+                        "cache_hit": False,
+                        "ms": time.time() - start,
+                        "package_count": len(pkg_dic),
+                    })
+                return pkg_dic
 
         await self._emit_packages(repo, pkg_dic)
         if self.job_manager:

@@ -94,3 +94,49 @@ def test_match_names_go(raw, expected_subset):
         assert expected in names, f"{expected!r} not in {names} for {raw!r}"
     # no duplicates
     assert len(names) == len(set(names))
+
+
+@pytest.mark.anyio
+async def test_maven_pom_xml_is_parsed_once_for_deps_and_urls(monkeypatch):
+    import xml.etree.ElementTree as ET
+    import httpx
+    from app.imaging import ImageProcessor
+    from app.sources.registry import RegistryStrategy
+
+    pom_xml = """<project xmlns="http://maven.apache.org/POM/4.0.0">
+      <url>https://example.org/proj</url>
+      <scm><url>https://github.com/example/proj</url></scm>
+      <dependencies>
+        <dependency>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter</artifactId>
+        </dependency>
+      </dependencies>
+    </project>"""
+
+    calls = []
+    orig_fromstring = ET.fromstring
+
+    def counting_fromstring(text, *args, **kwargs):
+        calls.append(text)
+        return orig_fromstring(text, *args, **kwargs)
+
+    monkeypatch.setattr("app.parsers.jvm.ET.fromstring", counting_fromstring)
+
+    class DummyClient:
+        async def get(self, url, headers=None, follow_redirects=True):
+            if "search.maven.org" in str(url):
+                return httpx.Response(
+                    200,
+                    json={"response": {"docs": [{"g": "com.example", "a": "proj", "latestVersion": "1.0.0"}]}},
+                )
+            return httpx.Response(200, text=pom_xml)
+
+    strategy = RegistryStrategy(DummyClient(), ImageProcessor())
+    links = await strategy.get_links("com.example:proj", "java")
+
+    assert len(calls) == 1
+    assert links is not None
+    assert links.github_owner == "example"
+    assert links.github_repo == "proj"
+    assert links.custom_domain == "example.org"

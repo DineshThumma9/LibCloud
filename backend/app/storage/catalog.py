@@ -11,6 +11,8 @@ log = logging.getLogger(__name__)
 
 
 class CatalogStore(BaseStore):
+    MAX_MEM_ALIASES = 2000
+
     def __init__(self, db: AsyncIOMotorDatabase):
         super().__init__(db)
         self.collection = db["tech_catalog"]
@@ -23,7 +25,11 @@ class CatalogStore(BaseStore):
             return None
         key = alias.strip().lower().replace("_", "-")
         if key in self._mem_alias_cache:
-            return self._mem_alias_cache[key]
+            return self._lru_set(
+                self._mem_alias_cache, key, self._mem_alias_cache[key], self.MAX_MEM_ALIASES
+            )
+        if not self._db_available:
+            return None
 
         try:
             # Check multikey index on aliases array
@@ -43,7 +49,8 @@ class CatalogStore(BaseStore):
                 if not doc:
                     doc = await self.collection.find_one({"aliases": key.replace("dot", "")})
 
-            self._mem_alias_cache[key] = doc
+            self._mark_db_ok()
+            self._lru_set(self._mem_alias_cache, key, doc, self.MAX_MEM_ALIASES)
             return doc
         except Exception as e:
             self._warn_db(e)

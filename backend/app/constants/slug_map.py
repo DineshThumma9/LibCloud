@@ -34,6 +34,10 @@ SLUG_MAP = {
     "Gunicorn": "gunicorn",
     "Jinja": "jinja",
     "Git": "git",
+    "AG Charts": "ag-charts-community",
+    "LocatorJS": "@locator/runtime",
+    "ast-grep": "@ast-grep/napi",
+    "Automerge": "automerge",
     # Python — data / ML
     "SQLAlchemy": "sqlalchemy",
     "Tortoise ORM": "python",

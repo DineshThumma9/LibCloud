@@ -477,7 +477,7 @@ function DetailTable({
           {rows.map((row, index) => (
             <tr key={`${row.raw_name ?? row.cleaned_name}-${index}`} className="transition hover:bg-canvas/50">
               <Td className="font-medium text-ink">{rowName(row)}</Td>
-              <Td className="font-mono text-[11px] text-muted">{row.cleaned_name || "—"}</Td>
+              <Td className="font-mono text-[11px] text-muted">{row.raw_name || "—"}</Td>
               <Td className="text-xs text-muted">{humanizeLanguage(row.language)}</Td>
               <Td className="font-mono text-[11px] text-muted">{row.dep_origin || "—"}</Td>
               <Td className="max-w-[16rem] truncate font-mono text-[11px] text-muted" title={row.origin_path}>

@@ -62,6 +62,7 @@ query GetRepoDependencies($owner: String!, $repo: String!) {
 IMAGE_QUERY = """
 query GetLibImage($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
+    nameWithOwner
     homepageUrl
     usesCustomOpenGraphImage
     openGraphImageUrl

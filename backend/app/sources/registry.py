@@ -68,24 +68,11 @@ class RegistryStrategy(BaseStrategy):
                         try:
                             resp = await self.client.get(pom_url, follow_redirects=True)
                             if resp.status_code == 200:
-                                from app.parsers.jvm import parse_pom_xml
-                                model_instance.dependencies = parse_pom_xml(resp.text)
-                                try:
-                                    import xml.etree.ElementTree as ET
-                                    root = ET.fromstring(resp.text)
-                                    pom_urls = []
-                                    for child in root:
-                                        tag = child.tag.split("}")[-1]
-                                        if tag == "url" and child.text:
-                                            pom_urls.append(child.text.strip())
-                                        elif tag == "scm":
-                                            for scm_child in child:
-                                                if scm_child.tag.split("}")[-1] == "url" and scm_child.text:
-                                                    pom_urls.append(scm_child.text.strip())
-                                    if pom_urls:
-                                        model_instance.pom_urls = pom_urls
-                                except Exception:
-                                    pass
+                                from app.parsers.jvm import parse_pom_xml_with_urls
+                                deps, pom_urls = parse_pom_xml_with_urls(resp.text)
+                                model_instance.dependencies = deps
+                                if pom_urls:
+                                    model_instance.pom_urls = pom_urls
                         except Exception as e:
                             log.debug("Failed fetching Maven POM for %r: %s", pkg_name, e)
 

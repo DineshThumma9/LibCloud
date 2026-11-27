@@ -4,7 +4,7 @@ import re
 from typing import Optional
 from urllib.parse import quote_plus, urlparse
 import httpx
-from app.client import GraphGithubClient
+from app.client import GitHubAPIError, GraphGithubClient
 from app.constants import is_generic_host
 from app.queries import IMAGE_QUERY
 from app.imaging import ImageProcessor
@@ -55,6 +55,23 @@ class HeuristicStrategy(BaseStrategy):
         self.gh_cache: dict[str, str] = {}
         self._tree_cache: dict[str, Optional[tuple[str, str]]] = {}
         self._search_cache: dict[str, Optional[tuple[str, str, Optional[str]]]] = {}
+        self._resolved_repos: dict[tuple[str, str], tuple[str, str]] = {}
+
+    def _record_canonical_repo(self, orig_owner: str, orig_repo: str, full_name: str) -> tuple[str, str]:
+        if "/" in full_name:
+            new_owner, new_repo = full_name.split("/", 1)
+            new_owner, new_repo = new_owner.strip(), new_repo.strip()
+            if new_owner and new_repo:
+                pair = (new_owner, new_repo)
+                self._resolved_repos[(orig_owner.lower(), orig_repo.lower())] = pair
+                return pair
+        return (orig_owner, orig_repo)
+
+    def canonical_repo(self, owner: str, repo: str) -> tuple[str, str]:
+        return self._resolved_repos.get((owner.lower(), repo.lower()), (owner, repo))
+
+    def canonical_owner(self, owner: str, repo: str) -> str:
+        return self.canonical_repo(owner, repo)[0]
 
     def _get_github_headers(self, accept: str = "application/vnd.github.v3+json") -> dict:
         headers = {"User-Agent": "logo-ext/1.0", "Accept": accept}
@@ -68,7 +85,11 @@ class HeuristicStrategy(BaseStrategy):
             return self.gh_cache[cache_key] == "Organization"
         try:
             gh_headers = self._get_github_headers()
-            res = await self.client.get(f"https://api.github.com/users/{owner}", headers=gh_headers)
+            res = await self.client.get(
+                f"https://api.github.com/users/{owner}",
+                headers=gh_headers,
+                follow_redirects=True,
+            )
             if res.status_code == 200:
                 account_type = res.json().get("type", "")
                 self.gh_cache[cache_key] = account_type
@@ -77,24 +98,61 @@ class HeuristicStrategy(BaseStrategy):
             log.debug("Failed checking GitHub account type for %s: %s", owner, e)
         return False
 
+    async def _resolve_redirected_repo(
+        self,
+        orig_owner: str,
+        orig_repo: str,
+        final_url: str,
+        headers: dict,
+    ) -> tuple[str, str]:
+        """Extract canonical (owner, repo) after a GitHub 301/302 redirect."""
+        eff_owner, eff_repo = self.canonical_repo(orig_owner, orig_repo)
+        path = urlparse(str(final_url)).path
+
+        repos_match = re.search(r"/repos/([^/]+)/([^/]+)/git/trees/", path)
+        if repos_match:
+            new_owner, new_repo = repos_match.group(1), repos_match.group(2)
+            return self._record_canonical_repo(orig_owner, orig_repo, f"{new_owner}/{new_repo}")
+
+        id_match = re.search(r"/repositories/(\d+)/git/trees/", path)
+        if id_match and (eff_owner.lower(), eff_repo.lower()) == (orig_owner.lower(), orig_repo.lower()):
+            repo_id = id_match.group(1)
+            meta = await self.client.get(
+                f"https://api.github.com/repositories/{repo_id}",
+                headers=headers,
+                follow_redirects=True,
+            )
+            if meta.status_code == 200:
+                full_name = (meta.json() or {}).get("full_name") or ""
+                return self._record_canonical_repo(orig_owner, orig_repo, full_name)
+        return eff_owner, eff_repo
+
     async def fetch_logo_candidates(self, owner: str, repo: str) -> Optional[tuple[str, str]]:
         """Discovers repo logo assets recursively via Git Trees API and ranks candidates."""
-        cache_key = f"{owner.lower()}/{repo.lower()}"
+        eff_owner, eff_repo = self.canonical_repo(owner, repo)
+        cache_key = f"{eff_owner.lower()}/{eff_repo.lower()}"
         if cache_key in self._tree_cache:
             return self._tree_cache[cache_key]
 
-        url = f"https://api.github.com/repos/{owner}/{repo}/git/trees/HEAD?recursive=1"
+        url = f"https://api.github.com/repos/{eff_owner}/{eff_repo}/git/trees/HEAD?recursive=1"
         gh_headers = self._get_github_headers()
 
         try:
-            response = await self.client.get(url, headers=gh_headers)
+            response = await self.client.get(url, headers=gh_headers, follow_redirects=True)
             if response.status_code != 200:
                 self._tree_cache[cache_key] = None
                 return None
+            if getattr(response, "history", None) or (getattr(response, "url", None) and str(response.url) != url):
+                eff_owner, eff_repo = await self._resolve_redirected_repo(
+                    owner, repo, str(response.url), gh_headers
+                )
+                cache_key = f"{eff_owner.lower()}/{eff_repo.lower()}"
+                if cache_key in self._tree_cache:
+                    return self._tree_cache[cache_key]
             tree = response.json().get("tree", [])
             noise = {"tests", "test", "fixture", "fixtures", "vendor", "node_modules", "examples", "example"}
 
-            clean_repo = repo.lower().replace("-", "").replace("_", "")
+            clean_repo = eff_repo.lower().replace("-", "").replace("_", "")
             candidates: list[tuple[int, str]] = []
 
             for item in tree:
@@ -138,15 +196,15 @@ class HeuristicStrategy(BaseStrategy):
 
             candidates.sort(key=lambda x: (x[0], -len(x[1])), reverse=True)
             for _, image_path in candidates[:5]:
-                raw_url = f"https://raw.githubusercontent.com/{owner}/{repo}/HEAD/{image_path}"
+                raw_url = f"https://raw.githubusercontent.com/{eff_owner}/{eff_repo}/HEAD/{image_path}"
                 icon = await self._fetch_image(raw_url)
                 if icon:
-                    log.info("✓ Icon hit for %s/%s via repo tree asset (%s)", owner, repo, image_path)
+                    log.info("✓ Icon hit for %s/%s via repo tree asset (%s)", eff_owner, eff_repo, image_path)
                     res = (icon, raw_url)
                     self._tree_cache[cache_key] = res
                     return res
         except Exception as e:
-            log.debug("Failed fetching tree for %s/%s: %s", owner, repo, e)
+            log.debug("Failed fetching tree for %s/%s: %s", eff_owner, eff_repo, e)
         self._tree_cache[cache_key] = None
         return None
 
@@ -166,22 +224,29 @@ class HeuristicStrategy(BaseStrategy):
                 "name": repo,
             },
         }
-        result = await self.ghc.execute(payload)
+        try:
+            result = await self.ghc.execute(payload)
+        except GitHubAPIError as e:
+            log.debug("GraphQL image probe failed for %s/%s: %s", owner, repo, e)
+            return None
         data = (result or {}).get("repository") or {}
 
         if data:
+            eff_owner, eff_repo = self._record_canonical_repo(
+                owner, repo, data.get("nameWithOwner") or ""
+            )
             targets = ["logo_root", "logo_assets", "logo_docs", "logo_github"]
             for target in targets:
                 dest = data.get(target)
                 if dest and isinstance(dest, dict) and dest.get("text"):
-                    probe_url = f"https://github.com/{owner}/{repo}/blob/HEAD/{target}.svg"
+                    probe_url = f"https://github.com/{eff_owner}/{eff_repo}/blob/HEAD/{target}.svg"
                     data_uri = self.processor.to_data_uri(
                         dest["text"].encode("utf-8"),
                         "image/svg+xml",
-                        source=f"github:{owner}/{repo}:{target}",
+                        source=f"github:{eff_owner}/{eff_repo}:{target}",
                     )
                     if data_uri:
-                        log.info("✓ Icon hit for %r via repo GraphQL probe (%s)", pkg_name or repo, target)
+                        log.info("✓ Icon hit for %r via repo GraphQL probe (%s)", pkg_name or eff_repo, target)
                         return data_uri, "github_repo_probe", probe_url
 
             if data.get("usesCustomOpenGraphImage"):
@@ -281,8 +346,9 @@ class HeuristicStrategy(BaseStrategy):
         if res_gql:
             return res_gql
 
-        # 3. Git Tree scan
-        res_tree = await self.fetch_logo_candidates(owner, repo)
+        # 3. Git Tree scan (using canonical owner/repo if GraphQL reported a move)
+        eff_owner, eff_repo = self.canonical_repo(owner, repo)
+        res_tree = await self.fetch_logo_candidates(eff_owner, eff_repo)
         if res_tree:
             icon, url = res_tree
             return icon, "github_repo_tree", url

@@ -142,6 +142,43 @@ class TestFaviconStrategy:
             # Candidate image redirect was blocked, and google proxy returned 404 or None
             assert res is None
 
+    @pytest.mark.anyio
+    async def test_ssrf_blocks_cgnat_zoned_ipv6_and_unparseable_dns_and_allows_global(self, monkeypatch):
+        fav = FaviconStrategy(httpx.AsyncClient(), ImageProcessor())
+        try:
+            assert await fav._is_safe_host("fe80::1%eth0") is False
+            assert await fav._is_safe_host("[fe80::1%eth0]:8080") is False
+
+            # 100.64.0.1 (CGNAT) is non-global and must be blocked
+            monkeypatch.setattr(
+                "app.sources.favicon.socket.getaddrinfo",
+                lambda host, port: [(2, 1, 6, "", ("100.64.0.1", 0))],
+            )
+            assert await fav._is_safe_host("cgnat.example.com") is False
+
+            # Zoned IPv6 returned by DNS must be blocked (fe80::1%eth0)
+            monkeypatch.setattr(
+                "app.sources.favicon.socket.getaddrinfo",
+                lambda host, port: [(10, 1, 6, "", ("fe80::1%eth0", 0, 0, 2))],
+            )
+            assert await fav._is_safe_host("zoned.example.com") is False
+
+            # Malformed IP string from DNS must fail closed
+            monkeypatch.setattr(
+                "app.sources.favicon.socket.getaddrinfo",
+                lambda host, port: [(2, 1, 6, "", ("not-an-ip", 0))],
+            )
+            assert await fav._is_safe_host("badip.example.com") is False
+
+            # Public global IP passes
+            monkeypatch.setattr(
+                "app.sources.favicon.socket.getaddrinfo",
+                lambda host, port: [(2, 1, 6, "", ("93.184.216.34", 0))],
+            )
+            assert await fav._is_safe_host("public.example.com") is True
+        finally:
+            await fav.client.aclose()
+
 
 
 class TestGithubDefaultAvatar:

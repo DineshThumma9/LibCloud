@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
 
-from app.constants import NOISE, NORM, NORM_PATTERNS, clean_pkg, pkg_to_lang
+from app.constants import NOISE, NOISE_PATTERNS, NORM, NORM_PATTERNS, clean_pkg, pkg_to_lang
 
 
 def _dedupe(names: list[str]) -> list[str]:
@@ -191,9 +191,45 @@ def filter_reason(
     """Noise and language-specific rejection rules in one filter stage."""
     pack = LANG_PACKS[lang]
     noise = _NOISE_CASEFOLD.get(lang, set())
-    if any(name.lower() in noise for name in pack.noise_names(raw, cleaned, matched)):
+    noise_patterns = NOISE_PATTERNS.get(lang, ())
+    candidates = pack.noise_names(raw, cleaned, matched)
+    if any(
+        name.lower() in noise or any(p.search(name.lower()) for p in noise_patterns)
+        for name in candidates
+    ):
         return Rejection("noise_blocklist", cleaned)
     return pack.reject_reason(raw, cleaned)
+
+
+def is_workspace_pkg(raw: str, cleaned: str, owner: str = "", repo: str = "") -> bool:
+    """True when an unnormalized dependency is an internal/same-repo workspace package."""
+    repo_l = repo.strip().lower()
+    owner_l = owner.strip().lower()
+    if len(repo_l) < 3:
+        return False
+
+    candidates = [raw.strip().lower(), cleaned.strip().lower()]
+    if owner_l:
+        self_repo = f"{owner_l}/{repo_l}"
+        for cand in candidates:
+            if (
+                cand == self_repo
+                or cand.startswith(f"{self_repo}/")
+                or cand.startswith(f"@{self_repo}")
+                or f"/{self_repo}" in cand
+            ):
+                return True
+
+    for cand in candidates:
+        bare = cand.lstrip("@")
+        if (
+            bare == repo_l
+            or bare.startswith(f"{repo_l}-")
+            or bare.startswith(f"{repo_l}_")
+            or bare.startswith(f"{repo_l}/")
+        ):
+            return True
+    return False
 
 
 def lookup_norm(lang: str, names: list[str]) -> Optional[str]:

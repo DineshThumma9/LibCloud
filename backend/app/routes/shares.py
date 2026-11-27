@@ -1,14 +1,29 @@
 from app.config import settings
 import base64
+import binascii
 import uuid
 from typing import Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 from app.deps import get_db
 from app.storage import DepsDB
 
 router = APIRouter()
+
+_PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
+
+def _decode_png_base64(value: str) -> bytes:
+    payload = value.strip()
+    if payload.startswith("data:"):
+        if not payload.startswith("data:image/png;base64,"):
+            raise ValueError("png_base64 data URI must use image/png;base64")
+        payload = payload.split(",", 1)[1]
+    raw_bytes = base64.b64decode(payload, validate=True)
+    if not raw_bytes.startswith(_PNG_MAGIC):
+        raise ValueError("png_base64 must encode a valid PNG image")
+    return raw_bytes
 
 
 class CreateShareRequest(BaseModel):
@@ -17,6 +32,23 @@ class CreateShareRequest(BaseModel):
     png_base64: Optional[str] = Field(default="", max_length=5_000_000)
     title: Optional[str] = Field(default="", max_length=200)
 
+    @field_validator("svg_data")
+    @classmethod
+    def validate_svg_data(cls, svg: str) -> str:
+        if "<svg" not in svg.lower():
+            raise ValueError("svg_data must contain an <svg> element")
+        return svg
+
+    @field_validator("png_base64")
+    @classmethod
+    def validate_png_base64(cls, png_base64: Optional[str]) -> str:
+        if not png_base64:
+            return ""
+        try:
+            _decode_png_base64(png_base64)
+        except (ValueError, binascii.Error) as exc:
+            raise ValueError(f"Invalid PNG payload: {exc}") from exc
+        return png_base64
 
 class Share(BaseModel):
     share_id: str
@@ -90,19 +122,15 @@ async def share_cloud_png(share_id: str, db: DepsDB = Depends(get_db)):
     if not raw_b64:
         raise HTTPException(status_code=404, detail="PNG not available for this share")
 
-    # Clean data URL prefix if present
-    if "," in raw_b64:
-        raw_b64 = raw_b64.split(",", 1)[1]
-
     try:
-        png_bytes = base64.b64decode(raw_b64)
+        png_bytes = _decode_png_base64(raw_b64)
         return Response(
             content=png_bytes,
             media_type="image/png",
             headers={"Cache-Control": "public, max-age=86400"},
         )
-    except Exception:
-        raise HTTPException(status_code=500, detail="Failed to decode image")
+    except (ValueError, binascii.Error):
+        raise HTTPException(status_code=422, detail="Invalid PNG image data")
 
 
 @router.get("/s/{share_id}", response_class=HTMLResponse)

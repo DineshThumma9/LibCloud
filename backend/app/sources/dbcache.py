@@ -1,6 +1,7 @@
 import base64
 import logging
 from typing import Optional
+from app.deps import get_db
 from app.storage import DepsDB
 from app.imaging import ImageProcessor
 
@@ -9,7 +10,7 @@ log = logging.getLogger(__name__)
 
 class DBCache:
     def __init__(self, cache: Optional[DepsDB] = None, processor: Optional[ImageProcessor] = None):
-        self.cache = cache if cache is not None else DepsDB()
+        self.cache = cache if cache is not None else get_db()
         self.processor = processor
 
     async def resolve(self, slug: str) -> Optional[tuple[str, str, str]]:

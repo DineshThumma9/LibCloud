@@ -256,3 +256,17 @@ class TestPipelineRecording:
             "method": "cdn_catalog",
             "source_url": "https://cdn.simpleicons.org/react",
         }]
+
+    @pytest.mark.anyio
+    async def test_pipeline_emits_error_when_get_db_fails(self, monkeypatch):
+        monkeypatch.setattr(
+            "app.services.pipeline.get_db",
+            lambda: (_ for _ in ()).throw(RuntimeError("bad mongo uri")),
+        )
+        monkeypatch.setattr("app.services.pipeline.settings.persist_run_reports", False)
+
+        job_manager = RecordingJobManager()
+        await run_pipeline(job_manager, "OctoCat", token=None)
+
+        assert [t for t, _ in job_manager.events] == ["error"]
+        assert "bad mongo uri" in job_manager.events[0][1]["message"]

@@ -164,11 +164,15 @@ def _go_pkg(x: str) -> str:
     return clean_stem(leaf, "go")
 
 
+def _actions_pkg(x: str) -> str:
+    return re.sub(r"/\.github/workflows/.*$", "", x.split("@")[0].strip())
+
+
 clean_pkg = {
     "ts": _ts_pkg,
     "java": _split_colon,
     "kotlin": lambda x: _split_colon(x, "kotlin"),
-    "actions": lambda x: x.split("@")[0].strip(),
+    "actions": _actions_pkg,
     "py": lambda x: clean_stem(re.sub(r'\[.*\]', '', x).strip(), "py"),
     "go": _go_pkg,
     "rust": lambda x: clean_stem(x.strip(), "rust"),
@@ -209,6 +213,11 @@ _JAVA_PATTERNS: list[tuple[re.Pattern, str]] = [
     (re.compile(r"^software\.amazon\.awscdk($|[:.])"), "AWS CDK"),
     (re.compile(r"^aws-cdk($|[-_.])"), "AWS CDK"),
 ]
+
+_TREE_SITTER_PATTERN = (re.compile(r"^(?:web[-_])?tree[-_]sitter($|[-_])"), "Tree-sitter")
+_TIKTOKEN_PATTERN = (re.compile(r"^(?:@[^/]+/)?(?:.*[-_])?tiktoken($|[-_])"), "Tiktoken")
+_AST_GREP_PATTERN = (re.compile(r"^ast[-_]grep($|[-_])"), "ast-grep")
+_AUTOMERGE_PATTERN = (re.compile(r"^(?:@automerge/|automerge(?:$|[-_]))"), "Automerge")
 
 NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
     "actions": [
@@ -285,6 +294,13 @@ NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
         (re.compile(r"^sharp($|[-_])"), "Sharp"),
         (re.compile(r"^imagemin($|[-_])"), "Imagemin"),
         (re.compile(r"^gatsby($|[-_])"), "Gatsby"),
+        _TREE_SITTER_PATTERN,
+        _TIKTOKEN_PATTERN,
+        (re.compile(r"^@ast-grep/"), "ast-grep"),
+        _AST_GREP_PATTERN,
+        (re.compile(r"^ag-charts($|-)"), "AG Charts"),
+        (re.compile(r"^@locator/"), "LocatorJS"),
+        _AUTOMERGE_PATTERN,
     ],
     "rust": [
         (re.compile(r"^opentelemetry($|[-_])"), "OpenTelemetry"),
@@ -296,13 +312,22 @@ NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
         (re.compile(r"^actix[-_]"), "Actix"),
         (re.compile(r"^tauri[-_]"), "Tauri"),
         (re.compile(r"^serde[-_]?"), "Serde"),
+        (re.compile(r"^(?:wasm-bindgen(?:$|[-_])|web-sys$|js-sys$)"), "WebAssembly"),
+        _TREE_SITTER_PATTERN,
+        _TIKTOKEN_PATTERN,
+        _AST_GREP_PATTERN,
+        _AUTOMERGE_PATTERN,
     ],
     "py": [
         (re.compile(r"^aws[-_]cdk($|[-_.])"), "AWS CDK"),
         (re.compile(r"^opentelemetry($|[-_])"), "OpenTelemetry"),
-        (re.compile(r"^requests-"), "requests"),
+        (re.compile(r"^requests-"), "Requests"),
         (re.compile(r"^firebase($|-)"), "Firebase"),
         (re.compile(r"^django($|-)"), "Django"),
+        (re.compile(r"^pytest($|[-_])"), "Pytest"),
+        _TREE_SITTER_PATTERN,
+        _TIKTOKEN_PATTERN,
+        _AST_GREP_PATTERN,
     ],
     "ruby": [
         (re.compile(r"^opentelemetry($|[-_])"), "OpenTelemetry"),
@@ -373,6 +398,18 @@ NOISE = {
     "go": NOISE_GO,
     "rust": NOISE_RUST,
     "ruby": NOISE_RUBY,
+}
+
+_TEST_SUPPORT_RE = re.compile(r"[-_]test[-_]support$")
+
+NOISE_PATTERNS: dict[str, list[re.Pattern]] = {
+    "py": [
+        re.compile(r"^types[-_]"),
+        re.compile(r"[-_]stubs$"),
+        _TEST_SUPPORT_RE,
+    ],
+    "rust": [_TEST_SUPPORT_RE],
+    "ts": [_TEST_SUPPORT_RE],
 }
 
 ALL_NOISE: set[str] = {pkg.lower() for s in NOISE.values() for pkg in s}

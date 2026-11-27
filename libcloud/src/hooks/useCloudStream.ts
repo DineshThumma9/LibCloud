@@ -26,7 +26,8 @@ export function useCloudStream({ username, token }: UseCloudStreamArgs) {
     abortStream();
     resetStore();
 
-    abortControllerRef.current = new AbortController();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setIsLoading(true);
     setStatusText("Connecting to server...");
 
@@ -37,21 +38,28 @@ export function useCloudStream({ username, token }: UseCloudStreamArgs) {
           token: token.trim() || undefined,
         },
         {
-          signal: abortControllerRef.current.signal,
-          onStatusChange: (text) => setStatusText(text),
+          signal: controller.signal,
+          onStatusChange: (text) => {
+            if (abortControllerRef.current === controller) {
+              setStatusText(text);
+            }
+          },
           onEvent: (type, data) => useCloudStore.getState().handleEvent(type, data),
           onError: (err) => {
+            if (abortControllerRef.current !== controller) return;
             setIsLoading(false);
             toast.error("Stream Error", {
               description: err.message || "Pipeline error occurred",
             });
           },
           onDone: () => {
+            if (abortControllerRef.current !== controller) return;
             setIsLoading(false);
           },
         }
       );
     } catch (e: any) {
+      if (abortControllerRef.current !== controller) return;
       if (e?.name === "AbortError") {
         setStatusText("Stream cancelled");
       } else {
@@ -62,7 +70,10 @@ export function useCloudStream({ username, token }: UseCloudStreamArgs) {
         });
       }
     } finally {
-      setIsLoading(false);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        setIsLoading(false);
+      }
     }
   }, [abortStream, resetStore, token, username]);
 

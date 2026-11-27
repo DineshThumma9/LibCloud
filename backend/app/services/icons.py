@@ -1,4 +1,4 @@
-from app.services.ratelimit import RateLimitedClient
+from app.services.ratelimit import RateLimitedClient, get_shared_rate_limit_buckets
 from app.jobs import JobManager
 import asyncio
 import logging
@@ -10,6 +10,7 @@ import httpx
 from app.client import GraphGithubClient
 from app.config import settings
 from app.constants import ALL_NOISE, NORM, NOISE, SLUG_MAP, is_generic_host
+from app.deps import get_db
 from app.models import PKGInfo, ProjectLinks, is_wrapper_monorepo
 from app.reporting.ops import DepOpsLogger
 from app.imaging import ImageProcessor
@@ -67,7 +68,7 @@ class ImageResolver:
         client:Optional[httpx.AsyncClient] = None 
     ):
 
-        self.cache = cache or DepsDB()
+        self.cache = cache if cache is not None else get_db()
         self.url_cache: dict[str, str] = {}
         self.failed_icons: list[dict] = []
         self._seen_failed: set[str] = set()
@@ -83,7 +84,11 @@ class ImageResolver:
         repo_url = settings.app_repo_url or "https://github.com/DineshThumma9/LibCloud"
         default_ua = f"LibCloud-IconResolver/1.0 (contact: {contact}; {repo_url})"
         client_headers = headers or {"User-Agent": default_ua}
-        self.client = client or RateLimitedClient(timeout=timeout, headers=client_headers)
+        self.client = client or RateLimitedClient(
+            buckets=get_shared_rate_limit_buckets(),
+            timeout=timeout,
+            headers=client_headers,
+        )
         self.ghc = GraphGithubClient(token=github_token, client=self.client)
         self.github_token = self.ghc.token
 
@@ -136,7 +141,7 @@ class ImageResolver:
 
         # Check in-memory run-scoped miss cache
         slug = SLUG_MAP.get(norm_name, norm_name).lower()
-        if slug in self._miss_cache or pkg_name.lower() in self._miss_cache:
+        if slug in self._miss_cache:
             return None
 
         # Check DB cache first
@@ -153,8 +158,9 @@ class ImageResolver:
                 res_h = await self.github.resolve(owner, repo, pkg_name)
                 if res_h:
                     return res_h
-                
-                avatar = await self.github.resolve_avatar(owner, pkg_name)
+
+                avatar_owner = self.github.canonical_owner(owner, repo)
+                avatar = await self.github.resolve_avatar(avatar_owner, pkg_name)
                 if avatar:
                     return avatar
             return None
@@ -170,7 +176,8 @@ class ImageResolver:
                         return res_h
 
                     # Fall back to GitHub organization avatar
-                    avatar = await self.github.resolve_avatar(owner, pkg_name)
+                    avatar_owner = self.github.canonical_owner(owner, repo)
+                    avatar = await self.github.resolve_avatar(avatar_owner, pkg_name)
                     if avatar:
                         return avatar
                 return None
@@ -220,6 +227,7 @@ class ImageResolver:
                 res_h = await self.github.resolve(links.github_owner, links.github_repo, pkg_name)
                 if res_h:
                     return res_h
+                links.github_owner = self.github.canonical_owner(links.github_owner, links.github_repo)
 
             # 2. Custom domain favicon fallback
             if links.custom_domain:
@@ -255,9 +263,6 @@ class ImageResolver:
         # 1. Group and accumulate by canonical key before fetching
         grouped: dict[str, dict] = {}
         for norm_name, val in items:
-            canonical_name = all_norm.get(norm_name.lower(), norm_name)
-            slug = SLUG_MAP.get(canonical_name, canonical_name).lower()
-            key = slug
             if isinstance(val, PKGInfo):
                 count = val.count
                 dep_origin = val.dep_origin
@@ -267,7 +272,13 @@ class ImageResolver:
                 dep_origin = ""
                 raw_name = norm_name
 
-            if _is_noise(canonical_name, key, dep_origin):
+            # Skip cross-language all_norm remapping when dep_origin is already known
+            # (prevents e.g. Python's "mcp" -> "FastMCP" from overwriting "MCP").
+            canonical_name = norm_name if dep_origin else all_norm.get(norm_name.lower(), norm_name)
+            slug = SLUG_MAP.get(canonical_name, canonical_name).lower()
+            key = canonical_name
+
+            if _is_noise(canonical_name, slug, dep_origin):
                 continue
 
             if key in grouped:
@@ -297,7 +308,19 @@ class ImageResolver:
                 if not slug.startswith(("http://", "https://")):
                     slug = slug.lower()
 
-                if slug in self._miss_cache or raw_name.lower() in self._miss_cache or norm_name.lower() in self._miss_cache:
+                if slug in self._miss_cache:
+                    log.warning("✗ Missing icon for %r — skipped from cloud (cached miss)", norm_name)
+                    if norm_name not in self._seen_failed:
+                        self._seen_failed.add(norm_name)
+                        self.failed_icons.append({
+                            "norm_name": norm_name,
+                            "raw_name": raw_name,
+                            "dep_origin": dep_origin,
+                            "count": count,
+                            "slug_tried": slug,
+                            "reason": "no_icon_found",
+                        })
+                    await self._emit_failed(slug, norm_name, "no_icon_found")
                     return None
 
                 cached = await self.db_cache.resolve(slug)
@@ -338,8 +361,6 @@ class ImageResolver:
 
                 log.warning("✗ Missing icon for %r — skipped from cloud", norm_name)
                 self._miss_cache.add(slug)
-                self._miss_cache.add(raw_name.lower())
-                self._miss_cache.add(norm_name.lower())
                 if norm_name not in self._seen_failed:
                     self._seen_failed.add(norm_name)
                     self.failed_icons.append({

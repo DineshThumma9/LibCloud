@@ -17,6 +17,16 @@ log = logging.getLogger(__name__)
 # 429 is handled separately because it carries Retry-After semantics.
 RETRY_STATUSES = {500, 502, 503, 504}
 
+_SHARED_BUCKETS: Optional[dict[str, TokenBucket]] = None
+
+
+def get_shared_rate_limit_buckets() -> dict[str, TokenBucket]:
+    """One shared per-host TokenBucket map across outbound resolvers in this process."""
+    global _SHARED_BUCKETS
+    if _SHARED_BUCKETS is None:
+        _SHARED_BUCKETS = {}
+    return _SHARED_BUCKETS
+
 
 def parse_retry_after(value: Optional[str]) -> Optional[float]:
     """Parse Retry-After as seconds or an HTTP date. Returns None if invalid."""
@@ -47,6 +57,8 @@ class RateLimitedClient:
     All outbound HTTP should go through this wrapper. The host is derived from
     the URL, so callers do not need to pass a domain.
     """
+
+    MAX_BUCKETS = 512
 
     def __init__(
         self,
@@ -100,11 +112,13 @@ class RateLimitedClient:
 
     def _bucket(self, host: str) -> TokenBucket:
         key = (host or "").lower()
-        bucket = self._buckets.get(key)
+        bucket = self._buckets.pop(key, None)
         if bucket is None:
             rate, burst = self._limits.get(key, self._default_limit)
             bucket = TokenBucket(capacity=burst, fill_rate=rate)
-            self._buckets[key] = bucket
+        self._buckets[key] = bucket
+        while len(self._buckets) > self.MAX_BUCKETS:
+            self._buckets.pop(next(iter(self._buckets)), None)
         return bucket
 
     def _backoff(self, attempt: int) -> float:

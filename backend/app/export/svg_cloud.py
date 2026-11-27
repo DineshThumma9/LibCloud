@@ -122,10 +122,11 @@ def transform_wordcloud(
         "light" if bg_color and _is_light_color(bg_color) else "dark"
     )
     eff_bg_color = bg_color or (DEFAULT_LIGHT_BG if resolved_theme == "light" else DEFAULT_DARK_BG)
+    escaped_bg_color = escape(str(eff_bg_color), {'"': "&quot;"})
 
     empty_svg = (
         f'<svg width="{eff_width}" height="{eff_height}" viewBox="0 0 {eff_width} {eff_height}" xmlns="http://www.w3.org/2000/svg">'
-        f'<rect width="{eff_width}" height="{eff_height}" rx="16" fill="{eff_bg_color}" /></svg>'
+        f'<rect width="{eff_width}" height="{eff_height}" rx="16" fill="{escaped_bg_color}" /></svg>'
     )
 
     if not badge_dic:
@@ -183,6 +184,7 @@ def transform_wordcloud(
 
                 plate = ""
                 plate_color = _plate_color(uri, resolved_theme)
+                escaped_uri = escape(str(uri), {'"': "&quot;"})
                 if plate_color:
                     pad = max(2.0, size * 0.06)
                     radius = max(6.0, size * 0.16)
@@ -195,7 +197,7 @@ def transform_wordcloud(
                 svg_elements.append(
                     f'<g class="logo-item">\n'
                     f'{plate}'
-                    f'  <image href="{uri}" x="{cx:.1f}" y="{cy:.1f}" width="{size}" height="{size}" style="border-radius: 8px;" />\n'
+                    f'  <image href="{escaped_uri}" x="{cx:.1f}" y="{cy:.1f}" width="{size}" height="{size}" style="border-radius: 8px;" />\n'
                     f'  <g class="logo-tooltip">\n'
                     f'    <rect x="{pill_x:.1f}" y="{pill_y:.1f}" width="{pill_w}" height="22" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2" />\n'
                     f'    <text x="{text_x:.1f}" y="{text_y:.1f}" text-anchor="middle" fill="#f8fafc" font-size="11" font-family="system-ui, -apple-system, sans-serif" font-weight="600">{tooltip}</text>\n'
@@ -230,7 +232,7 @@ def transform_wordcloud(
         f'<svg width="{eff_width}" height="{eff_height}" viewBox="0 0 {eff_width} {eff_height}" '
         f'xmlns="http://www.w3.org/2000/svg" '
         f'style="display: block; margin: auto; max-width: 100%; height: auto;">\n'
-        f'  <rect width="{eff_width}" height="{eff_height}" rx="16" fill="{eff_bg_color}" />\n'
+        f'  <rect width="{eff_width}" height="{eff_height}" rx="16" fill="{escaped_bg_color}" />\n'
         f'{style_block}'
         f'  {"".join(svg_elements)}\n'
         f'</svg>'

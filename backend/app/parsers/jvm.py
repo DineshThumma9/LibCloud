@@ -5,10 +5,20 @@ import xml.etree.ElementTree as ET
 log = logging.getLogger(__name__)
 
 
-def parse_pom_xml(content: str) -> list[str]:
+def parse_pom_xml_with_urls(content: str) -> tuple[list[str], list[str]]:
+    """Parse Maven POM XML once, returning (dependencies, project_and_scm_urls)."""
     raws: list[str] = []
+    pom_urls: list[str] = []
     try:
         root = ET.fromstring(content)
+        for child in root:
+            tag = child.tag.split("}")[-1]
+            if tag == "url" and child.text:
+                pom_urls.append(child.text.strip())
+            elif tag == "scm":
+                for scm_child in child:
+                    if scm_child.tag.split("}")[-1] == "url" and scm_child.text:
+                        pom_urls.append(scm_child.text.strip())
         for dep in root.iter():
             if dep.tag.endswith("dependency"):
                 gid, aid = None, None
@@ -27,7 +37,11 @@ def parse_pom_xml(content: str) -> list[str]:
             re.DOTALL,
         ):
             raws.append(f"{m.group(1).strip()}:{m.group(2).strip()}")
-    return raws
+    return raws, pom_urls
+
+
+def parse_pom_xml(content: str) -> list[str]:
+    return parse_pom_xml_with_urls(content)[0]
 
 
 def parse_gradle(content: str) -> list[str]:

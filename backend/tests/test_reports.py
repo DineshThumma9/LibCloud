@@ -34,3 +34,61 @@ class TestRunReportWriter:
             "resolution_metrics.csv",
             "validation_failures.csv",
         }
+
+
+def test_sync_runs_casts_numeric_csv_columns_to_int(tmp_path, monkeypatch):
+    import json
+    from unittest.mock import MagicMock
+    from scripts import sync_runs_to_db
+
+    run_dir = tmp_path / "octocat" / "run-1"
+    run_dir.mkdir(parents=True)
+    (run_dir / "summary.json").write_text(
+        json.dumps({"run_id": "run-1", "username": "octocat", "started_at": "2026-11-27T05:00:00+00:00"}),
+        encoding="utf-8",
+    )
+    (run_dir / "resolved.csv").write_text(
+        "slug,norm_name,count,method,source_url\nreact,React,12,cdn_catalog,https://cdn.simpleicons.org/react\n",
+        encoding="utf-8",
+    )
+    (run_dir / "validation_failures.csv").write_text(
+        "url,reason,size_bytes\nhttps://x.test/a.png,bad,4096\n",
+        encoding="utf-8",
+    )
+
+    inserted = {}
+
+    class FakeCollection:
+        def __init__(self, name):
+            self.name = name
+
+        def create_index(self, *args, **kwargs):
+            return None
+
+        def replace_one(self, *args, **kwargs):
+            return None
+
+        def delete_many(self, *args, **kwargs):
+            return None
+
+        def insert_many(self, rows):
+            inserted[self.name] = rows
+
+        def count_documents(self, *args, **kwargs):
+            return 1
+
+    fake_db = MagicMock()
+    fake_db.name = "test_db"
+    fake_db.__getitem__.side_effect = lambda name: FakeCollection(name)
+    fake_client = MagicMock()
+    fake_client.__getitem__.return_value = fake_db
+
+    monkeypatch.setattr(sync_runs_to_db.pymongo, "MongoClient", lambda uri: fake_client)
+    monkeypatch.setattr(sync_runs_to_db.settings, "runs_dir", str(tmp_path))
+
+    sync_runs_to_db.sync_runs()
+
+    assert inserted["run_resolved"][0]["count"] == 12
+    assert isinstance(inserted["run_resolved"][0]["count"], int)
+    assert inserted["run_validation"][0]["size_bytes"] == 4096
+    assert isinstance(inserted["run_validation"][0]["size_bytes"], int)

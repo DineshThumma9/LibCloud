@@ -12,7 +12,7 @@ tmux has-session -t "$SESSION" 2>/dev/null
 if [ $? != 0 ]; then
   # Create a new detached session running the backend in the top pane
   tmux new-session -d -s "$SESSION" -n "services" -c "$PWD/backend" \
-    "uv run uvicorn app.main:app --reload; exec bash"
+    "ENV=dev uv run uvicorn app.main:app --reload; exec bash"
 
   # Split horizontally (-v) and run the frontend in the bottom pane
   tmux split-window -h -t "$SESSION:services" -c "$PWD/libcloud" \

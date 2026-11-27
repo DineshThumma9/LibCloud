@@ -794,3 +794,112 @@ class TestSuffixAndPrefixNormalization:
             norm, lang = parser.normalize_pkg(raw, fname)
             assert norm == expected, f"Expected {raw} -> {expected}, got {norm}"
             assert lang == expected_lang
+
+
+class TestExpandedNoiseAndPytest:
+    def test_pytest_family_grouped_by_regex_not_filtered(self):
+        parser = DependencyParser()
+        for raw in ("pytest", "pytest-cov", "pytest-repeat", "pytest-split", "pytest_asyncio"):
+            norm, lang = parser.normalize_pkg(raw, "pyproject.toml")
+            assert norm == "Pytest", f"Expected {raw} -> Pytest, got {norm}"
+            assert lang == "py"
+        assert parser.can_records == []
+
+    def test_stub_and_test_support_noise_patterns_filtered(self):
+        parser = DependencyParser()
+        cases = [
+            ("types-jsonschema", "pyproject.toml"),
+            ("types-networkx", "requirements.txt"),
+            ("pyarrow-stubs", "pyproject.toml"),
+            ("leantoken-test-support", "Cargo.toml"),
+            ("my-lib-test-support", "package.json"),
+        ]
+        for raw, fname in cases:
+            norm, lang = parser.normalize_pkg(raw, fname)
+            assert norm is None and lang is None, f"Expected {raw} to be filtered"
+        assert {r["reason"] for r in parser.can_records} == {"noise_blocklist"}
+
+    def test_reusable_workflow_path_stripped_from_actions(self):
+        parser = DependencyParser()
+        for raw in (
+            "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml",
+            "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v1.2.3",
+        ):
+            norm, lang = parser.normalize_pkg(raw, ".github/workflows/ci.yml")
+            assert norm == "google/osv-scanner-action"
+            assert lang == "actions"
+
+    def test_workspace_prefix_filtered_only_for_unnormalized_internal_packages(self):
+        parser = DependencyParser()
+        for raw in ("gbrain-sim", "gbrain-bakeoff", "gbrain-store"):
+            norm, lang = parser.normalize_pkg(
+                raw, "Cargo.toml", repo_owner="garrytan", repo_name="gbrain"
+            )
+            assert norm is None and lang is None
+        assert {r["reason"] for r in parser.can_records} == {"workspace_prefix"}
+
+        # A repo named after a known framework must still resolve that framework
+        norm, lang = parser.normalize_pkg(
+            "fastapi", "requirements.txt", repo_owner="someone", repo_name="fastapi"
+        )
+        assert norm == "FastAPI"
+        assert lang == "py"
+
+        # Same owner/repo Go module self-reference is filtered
+        norm, lang = parser.normalize_pkg(
+            "github.com/garrytan/gbrain/pkg/db",
+            "go.mod",
+            repo_owner="garrytan",
+            repo_name="gbrain",
+        )
+        assert norm is None and lang is None
+
+    def test_tree_sitter_ast_grep_tiktoken_ag_charts_and_locator_collapse(self):
+        parser = DependencyParser()
+        cases = [
+            ("tree-sitter", "Cargo.toml", "Tree-sitter", "rust"),
+            ("tree-sitter-c", "Cargo.toml", "Tree-sitter", "rust"),
+            ("web-tree-sitter", "package.json", "Tree-sitter", "ts"),
+            ("tree-sitter-cli", "package.json", "Tree-sitter", "ts"),
+            ("tree-sitter-wasms", "package.json", "Tree-sitter", "ts"),
+            ("tree-sitter-language-pack", "pyproject.toml", "Tree-sitter", "py"),
+            ("@ast-grep/napi", "package.json", "ast-grep", "ts"),
+            ("@ast-grep/lang-go", "package.json", "ast-grep", "ts"),
+            ("@ast-grep/lang-python", "package.json", "ast-grep", "ts"),
+            ("@ast-grep/lang-rust", "package.json", "ast-grep", "ts"),
+            ("tiktoken", "Cargo.toml", "Tiktoken", "rust"),
+            ("js-tiktoken", "package.json", "Tiktoken", "ts"),
+            ("@dqbd/tiktoken", "package.json", "Tiktoken", "ts"),
+            ("rust-tiktoken", "Cargo.toml", "Tiktoken", "rust"),
+            ("ag-charts-community", "package.json", "AG Charts", "ts"),
+            ("ag-charts-react", "package.json", "AG Charts", "ts"),
+            ("@locator/runtime", "package.json", "LocatorJS", "ts"),
+            ("@locator/babel-jsx", "package.json", "LocatorJS", "ts"),
+            ("wasm-bindgen", "Cargo.toml", "WebAssembly", "rust"),
+            ("wasm-bindgen-futures", "Cargo.toml", "WebAssembly", "rust"),
+            ("wasm-bindgen-test", "Cargo.toml", "WebAssembly", "rust"),
+            ("web-sys", "Cargo.toml", "WebAssembly", "rust"),
+            ("js-sys", "Cargo.toml", "WebAssembly", "rust"),
+            ("serde-wasm-bindgen", "Cargo.toml", "Serde", "rust"),
+            ("automerge", "Cargo.toml", "Automerge", "rust"),
+            ("automerge-protocol", "Cargo.toml", "Automerge", "rust"),
+            ("automerge-repo", "package.json", "Automerge", "ts"),
+            ("automerge-repo-react-hooks", "package.json", "Automerge", "ts"),
+            ("automerge-repo-network-broadcastchannel", "package.json", "Automerge", "ts"),
+            ("@automerge/automerge-repo", "package.json", "Automerge", "ts"),
+            ("requests-oauthlib", "requirements.txt", "Requests", "py"),
+            ("requests-toolbelt", "pyproject.toml", "Requests", "py"),
+            ("langchain-ollama", "pyproject.toml", "Ollama", "py"),
+            ("llama-index-llms-mistralai", "pyproject.toml", "Mistral", "py"),
+            ("llama-index-vector-stores-chroma", "pyproject.toml", "ChromaDB", "py"),
+            ("ktor-client-websockets", "build.gradle.kts", "Ktor", "kotlin"),
+            ("ktor-client-content-negotiation", "build.gradle.kts", "Ktor", "kotlin"),
+            ("ktor-client-content-okhttp", "build.gradle.kts", "Ktor", "kotlin"),
+            ("richtext-ui-material3", "build.gradle.kts", "RichText", "kotlin"),
+            ("richtext-commonmark", "build.gradle.kts", "RichText", "kotlin"),
+            ("dbus-java-transport-junixsocket", "build.gradle.kts", "dbus", "kotlin"),
+        ]
+        for raw, fname, expected, expected_lang in cases:
+            norm, lang = parser.normalize_pkg(raw, fname)
+            assert norm == expected, f"Expected {raw} ({fname}) -> {expected}, got {norm}"
+            assert lang == expected_lang

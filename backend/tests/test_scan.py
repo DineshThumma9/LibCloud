@@ -184,6 +184,8 @@ class TestCloneFallbackPackageEvents:
             return {"repository": {}}
 
         class FakeProcess:
+            returncode = 0
+
             async def communicate(self):
                 return b"", b""
 
@@ -226,18 +228,77 @@ class TestUserNotFound:
             await api.aclose()
 
     @pytest.mark.anyio
-    async def test_no_data_returned_raises_friendly_error(self):
-        api = GraphGithubAPI("non_existent_user_xyz")
+    async def test_api_error_is_not_masked_as_user_not_found(self):
+        from app.client import GitHubAPIError
+
+        api = GraphGithubAPI("octocat", token="bad-token")
 
         async def fake_execute(*args, **kwargs):
-            return None
+            raise GitHubAPIError("Invalid or expired GitHub token.", status_code=401)
 
         api.ghc.execute = fake_execute
         try:
-            with pytest.raises(ValueError, match="User 'non_existent_user_xyz' does not exist."):
+            with pytest.raises(GitHubAPIError, match="Invalid or expired GitHub token."):
                 await api.fetch_all_user_repos()
         finally:
             await api.aclose()
+
+    @pytest.mark.anyio
+    async def test_pipeline_marks_401_non_retryable_and_500_retryable(self, monkeypatch):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+        from app.client import GitHubAPIError
+        from tests.helpers import RecordingJobManager
+        from app.services.pipeline import run_pipeline
+
+        store = SimpleNamespace(start_run=AsyncMock(), finish_run=AsyncMock())
+        monkeypatch.setattr("app.services.pipeline.get_db", lambda: SimpleNamespace(run_store=store))
+        monkeypatch.setattr("app.services.pipeline.settings.persist_run_reports", False)
+
+        for status, msg, expected_retryable in (
+            (401, "Invalid or expired GitHub token.", "false"),
+            (503, "GitHub API error (HTTP 503).", "true"),
+        ):
+            class FailingAPI:
+                def __init__(self, *args, **kwargs):
+                    self.repo_count = 0
+                    self.parser = SimpleNamespace(unnormalized_rows=lambda: [], can_records=[])
+
+                async def __aenter__(self):
+                    return self
+
+                async def __aexit__(self, *args):
+                    return None
+
+                async def fetch_all_repos_deps(self):
+                    raise GitHubAPIError(msg, status_code=status)
+
+            class DummyResolver:
+                def __init__(self, *args, **kwargs):
+                    self.client = object()
+                    self.failed_icons = []
+                    self.validation_failures = []
+                    self.recovery_stats = {}
+                    self.resolved_methods = {}
+                    self.resolved_urls = {}
+
+                async def __aenter__(self):
+                    return self
+
+                async def __aexit__(self, *args):
+                    return None
+
+                async def resolve(self, pkg_dic):
+                    return []
+
+            monkeypatch.setattr("app.services.pipeline.GraphGithubAPI", FailingAPI)
+            monkeypatch.setattr("app.services.pipeline.ImageResolver", DummyResolver)
+
+            jm = RecordingJobManager()
+            await run_pipeline(jm, "octocat", token="tok")
+            err = [d for t, d in jm.events if t == "error"][0]
+            assert err["message"] == msg
+            assert err["retryable"] == expected_retryable
 
     @pytest.mark.anyio
     async def test_empty_username_in_pipeline_emits_error(self):
@@ -251,3 +312,250 @@ class TestUserNotFound:
         err = [d for t, d in jm.events if t == "error"][0]
         assert err["message"] == "User does not exist."
         assert err["retryable"] == "false"
+
+
+class TestDependencyGraphAndEmptyRepoCaching:
+    @pytest.mark.anyio
+    async def test_dependency_graph_scan_saves_to_repo_cache(self):
+        from unittest.mock import AsyncMock
+        from tests.helpers import RecordingJobManager, manifest_nodes
+
+        api = GraphGithubAPI("test_user", job_manager=RecordingJobManager())
+        saved = []
+
+        class RecordingDepDB:
+            async def get_repo_deps(self, **kwargs):
+                return None
+
+            async def save_repo_deps(self, **kwargs):
+                saved.append(kwargs)
+                return kwargs["pkg_dic"]
+
+        api.dep_db = RecordingDepDB()
+        api.ghc.execute = AsyncMock(return_value=manifest_nodes(("package.json", ["react"])))
+        try:
+            pkg_dic = await api.fetch_repo_deps("dg-repo", repo_sha="abc123")
+        finally:
+            await api.aclose()
+
+        assert "React" in pkg_dic
+        assert len(saved) == 1
+        assert saved[0]["username"] == "test_user"
+        assert saved[0]["repo"] == "dg-repo"
+        assert saved[0]["repo_sha"] == "abc123"
+        assert "React" in saved[0]["pkg_dic"]
+
+    @pytest.mark.anyio
+    async def test_cached_empty_repo_skips_graphql_and_clone(self, monkeypatch):
+        from unittest.mock import AsyncMock
+
+        api, job_manager = make_api(cached={})
+        api.ghc.execute = AsyncMock(side_effect=AssertionError("GraphQL should not be called on empty cache hit"))
+        monkeypatch.setattr(
+            "app.services.scanning.asyncio.create_subprocess_exec",
+            AsyncMock(side_effect=AssertionError("git clone should not run on empty cache hit")),
+        )
+        try:
+            pkg_dic = await api.fetch_repo_deps("empty-repo", repo_sha="sha0")
+        finally:
+            await api.aclose()
+
+        assert pkg_dic == {}
+        assert job_manager.events[-1][0] == "repo.scan.done"
+        assert job_manager.events[-1][1]["cache_hit"] is True
+        assert job_manager.events[-1][1]["package_count"] == 0
+
+    @pytest.mark.anyio
+    async def test_null_manifest_dependencies_do_not_crash_scan(self):
+        from unittest.mock import AsyncMock
+
+        api, _ = make_api()
+        api.ghc.execute = AsyncMock(
+            return_value={
+                "repository": {
+                    "dependencyGraphManifests": {
+                        "nodes": [
+                            {"filename": "broken.toml", "dependencies": None},
+                            {"filename": "package.json", "dependencies": {"nodes": [{"packageName": "react"}]}},
+                        ]
+                    }
+                }
+            }
+        )
+        try:
+            pkg_dic = await api.fetch_repo_deps("mixed-repo")
+        finally:
+            await api.aclose()
+
+        assert "React" in pkg_dic
+
+    @pytest.mark.anyio
+    async def test_git_clone_hides_token_from_args_and_skips_cache_on_nonzero_exit(self, monkeypatch):
+        import asyncio
+        import base64
+        from unittest.mock import AsyncMock
+        from tests.helpers import RecordingJobManager
+
+        api = GraphGithubAPI("test_user", token="secret-pat-123", job_manager=RecordingJobManager())
+        saved = []
+
+        class RecordingDepDB:
+            async def get_repo_deps(self, **kwargs):
+                return None
+
+            async def save_repo_deps(self, **kwargs):
+                saved.append(kwargs)
+                return kwargs["pkg_dic"]
+
+        api.dep_db = RecordingDepDB()
+        api.ghc.execute = AsyncMock(return_value={"repository": {}})
+        captured = {}
+
+        class FailedProcess:
+            returncode = 128
+
+            async def communicate(self):
+                return b"", b""
+
+        async def fake_subprocess(*args, **kwargs):
+            captured["args"] = args
+            captured["kwargs"] = kwargs
+            return FailedProcess()
+
+        monkeypatch.setattr("app.services.scanning.asyncio.create_subprocess_exec", fake_subprocess)
+        try:
+            pkg_dic = await api.fetch_repo_deps("private-repo", repo_sha="deadbeef")
+        finally:
+            await api.aclose()
+
+        assert pkg_dic == {}
+        assert saved == []  # failed clone must NOT cache {}
+        assert all("secret-pat-123" not in str(a) for a in captured["args"])
+        assert captured["kwargs"]["stdin"] is asyncio.subprocess.DEVNULL
+        env = captured["kwargs"]["env"]
+        assert env["GIT_TERMINAL_PROMPT"] == "0"
+        expected_creds = base64.b64encode(b"x-access-token:secret-pat-123").decode("ascii")
+        assert env["GIT_CONFIG_VALUE_0"] == f"AUTHORIZATION: basic {expected_creds}"
+
+
+class TestLibcloudHttpRoute:
+    def test_libcloud_extracts_bearer_token_and_streams_sse(self, monkeypatch):
+        import json
+        from fastapi.testclient import TestClient
+        from app.main import app
+
+        calls = []
+
+        async def fake_run_pipeline(job_manager, username: str, token: str = None):
+            calls.append((username, token))
+            await job_manager.emit("job.accepted", {"username": username, "run_id": "run-1"})
+            await job_manager.emit("done", {"job_id": job_manager.job_id, "run_id": "run-1"})
+
+        monkeypatch.setattr("app.routes.scan.run_pipeline", fake_run_pipeline)
+
+        client = TestClient(app)
+        # GET with Authorization: Bearer header
+        resp = client.get(
+            "/libcloud?username=%20octocat%20",
+            headers={"Authorization": "Bearer header-pat-999"},
+        )
+        assert resp.status_code == 200
+        assert resp.headers["content-type"].startswith("text/event-stream")
+        assert resp.headers["cache-control"] == "no-cache"
+        assert resp.headers["x-accel-buffering"] == "no"
+
+        events = [
+            json.loads(line[len("data: "):])
+            for line in resp.text.splitlines()
+            if line.startswith("data: ")
+        ]
+        assert [e["type"] for e in events] == ["job.accepted", "done"]
+        assert events[0]["data"]["username"] == "octocat"
+        assert calls[0] == ("octocat", "header-pat-999")
+
+        # POST with explicit query token takes precedence over Bearer header
+        resp2 = client.post(
+            "/libcloud?username=alice&token=query-pat-111",
+            headers={"Authorization": "Bearer header-pat-999"},
+        )
+        assert resp2.status_code == 200
+        assert calls[1] == ("alice", "query-pat-111")
+
+
+class TestEmptyRepoFilteringAndSingleWalk:
+    @pytest.mark.anyio
+    async def test_fetch_all_user_repos_skips_empty_repos_without_default_branch(self):
+        from unittest.mock import AsyncMock
+        from tests.helpers import RecordingJobManager
+
+        jm = RecordingJobManager()
+        api = GraphGithubAPI("octocat", job_manager=jm)
+        api.ghc.execute = AsyncMock(
+            return_value={
+                "user": {
+                    "repositories": {
+                        "totalCount": 2,
+                        "pageInfo": {"hasNextPage": False, "endCursor": None},
+                        "nodes": [
+                            {"name": "empty-repo", "isFork": False, "isPrivate": False, "defaultBranchRef": None},
+                            {
+                                "name": "real-repo",
+                                "isFork": False,
+                                "isPrivate": False,
+                                "defaultBranchRef": {"target": {"oid": "abc"}},
+                            },
+                        ],
+                    }
+                }
+            }
+        )
+        try:
+            repos = await api.fetch_all_user_repos()
+        finally:
+            await api.aclose()
+
+        assert [r["name"] for r in repos] == ["real-repo"]
+        listed = [d for t, d in jm.events if t == "repo.listed"][0]
+        assert listed["total"] == 1
+
+    @pytest.mark.anyio
+    async def test_clone_fallback_walks_once_and_prunes_ignored_dirs(self, tmp_path, monkeypatch):
+        import os
+
+        api, _ = make_api()
+        (tmp_path / "package.json").write_text('{"dependencies": {"react": "^18.0.0"}}', encoding="utf-8")
+        nm = tmp_path / "node_modules" / "pkg"
+        nm.mkdir(parents=True)
+        (nm / "package.json").write_text('{"dependencies": {"left-pad": "1.0.0"}}', encoding="utf-8")
+        wf_dir = tmp_path / ".github" / "workflows"
+        wf_dir.mkdir(parents=True)
+        (wf_dir / "ci.yml").write_text("jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n", encoding="utf-8")
+
+        class FakeProcess:
+            returncode = 0
+
+            async def communicate(self):
+                return b"", b""
+
+        visited_dirs = []
+        orig_walk = os.walk
+
+        def tracking_walk(top, *args, **kwargs):
+            for dirpath, dirnames, filenames in orig_walk(top, *args, **kwargs):
+                visited_dirs.append(dirpath)
+                yield dirpath, dirnames, filenames
+
+        api.ghc.execute = AsyncMock(return_value={"repository": {}})
+        monkeypatch.setattr("app.services.scanning.asyncio.create_subprocess_exec", AsyncMock(return_value=FakeProcess()))
+        monkeypatch.setattr("app.services.scanning.tempfile.TemporaryDirectory", lambda: contextlib.nullcontext(tmp_path))
+        monkeypatch.setattr("app.services.scanning.os.walk", tracking_walk)
+
+        try:
+            pkg_dic = await api.fetch_repo_deps("walk-repo")
+        finally:
+            await api.aclose()
+
+        assert "React" in pkg_dic
+        assert "GitHub Actions" in pkg_dic
+        assert "left-pad" not in pkg_dic
+        assert not any("node_modules" in d for d in visited_dirs)

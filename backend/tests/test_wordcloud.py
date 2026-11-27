@@ -59,3 +59,19 @@ class TestWordcloudSvg:
         root = ET.fromstring(svg)
         assert root.tag.endswith("svg")
 
+    def test_uri_and_bg_color_are_xml_escaped(self):
+        import xml.etree.ElementTree as ET
+
+        uri = 'https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&url=https://example.com&q="1"&size=128'
+        bg = '#ffffff" onload="evil()'
+        svg = transform_wordcloud([("React", uri, 3)], preset="web", bg_color=bg)
+        root = ET.fromstring(svg)
+        assert root.tag.endswith("svg")
+        assert "&amp;type=FAVICON" in svg
+        assert "&quot;1&quot;" in svg
+        assert "&quot; onload=&quot;evil()" in svg
+
+        empty_svg = transform_wordcloud({}, preset="readme", bg_color=bg)
+        empty_root = ET.fromstring(empty_svg)
+        assert empty_root.tag.endswith("svg")
+

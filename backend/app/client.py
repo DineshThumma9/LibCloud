@@ -5,6 +5,22 @@ from app.services.ratelimit import RateLimitedClient
 
 log = logging.getLogger(__name__)
 
+_HTTP_ERROR_MESSAGES = {
+    401: "Invalid or expired GitHub token.",
+    403: "GitHub API rate limit exceeded.",
+    429: "GitHub API rate limit exceeded.",
+}
+
+
+class GitHubAPIError(RuntimeError):
+    """Raised when the GitHub GraphQL API fails or returns an HTTP/API error."""
+
+    def __init__(self, message: str, status_code: Optional[int] = None):
+        self.status_code = status_code
+        self.message = message
+        super().__init__(message)
+
+
 class GraphGithubClient:
     def __init__(
         self,
@@ -41,17 +57,32 @@ class GraphGithubClient:
             request_headers.update(headers)
         try:
             response = await self.client.post(self.url, json=variables or {}, headers=request_headers)
-            if response.status_code == 200:
-                body = response.json() or {}
-                if "errors" in body and body["errors"]:
-                    log.warning("GraphQL errors: %s", body["errors"])
-                return body.get("data")
-            log.error("HTTP error: %s", response.status_code)
-            return None 
-            
         except Exception as e:
-            log.error("Error has occurred with code Error: %s", str(e))
-            return None 
+            log.error("GitHub GraphQL request failed: %s", e)
+            raise GitHubAPIError(f"GitHub API request failed: {e}") from e
+
+        if response.status_code != 200:
+            msg = _HTTP_ERROR_MESSAGES.get(
+                response.status_code,
+                f"GitHub API error (HTTP {response.status_code}).",
+            )
+            log.error("GitHub GraphQL HTTP %s: %s", response.status_code, msg)
+            raise GitHubAPIError(msg, status_code=response.status_code)
+
+        body = response.json() or {}
+        errors = body.get("errors") or []
+        if errors:
+            log.warning("GraphQL errors: %s", errors)
+            # Only NOT_FOUND errors are expected when probing missing users/repos.
+            if body.get("data") is None and not any(
+                isinstance(err, dict) and err.get("type") == "NOT_FOUND" for err in errors
+            ):
+                first_msg = (
+                    errors[0].get("message") if isinstance(errors[0], dict) else str(errors[0])
+                ) or "GitHub GraphQL error."
+                raise GitHubAPIError(first_msg, status_code=200)
+        return body.get("data")
+        
     async def close(self):
         if self._owns_client:
             await self.client.aclose()

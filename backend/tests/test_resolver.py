@@ -92,3 +92,67 @@ def test_icon_resolve_semaphore_is_shared():
     sem1 = get_icon_resolve_semaphore()
     sem2 = get_icon_resolve_semaphore()
     assert sem1 is sem2
+
+
+@pytest.mark.anyio
+async def test_resolve_skips_cross_language_all_norm_remap_when_origin_set():
+    from app.models import PKGInfo
+
+    resolver = ImageResolver(github_token=None)
+    resolver.db_cache.resolve = AsyncMock(return_value=None)
+    seen_slugs = []
+
+    async def fake_iconlib(slug, theme=None):
+        seen_slugs.append(slug)
+        return ("data:image/svg+xml;base64,MCP", "cdn_catalog", "https://cdn.simpleicons.org/modelcontextprotocol")
+
+    resolver.iconlib.resolve = fake_iconlib
+    try:
+        items = await resolver.resolve(
+            {"MCP": PKGInfo(count=2, dep_origin="ts", raw_names={"@modelcontextprotocol/sdk"})},
+            export_csv=False,
+        )
+    finally:
+        await resolver.aclose()
+
+    assert seen_slugs == ["modelcontextprotocol"]
+    assert len(items) == 1
+    assert items[0][0] == "MCP"
+
+
+@pytest.mark.anyio
+async def test_resolve_groups_by_canonical_name_and_miss_cache_by_slug():
+    from app.models import PKGInfo
+    from tests.helpers import RecordingJobManager
+
+    jm = RecordingJobManager()
+    resolver = ImageResolver(github_token=None, job_manager=jm)
+    resolver.db_cache.resolve = AsyncMock(return_value=None)
+    resolver.resolve_package = AsyncMock(return_value=None)
+
+    async def fake_iconlib(slug, theme=None):
+        if slug == "python":
+            return ("data:image/svg+xml;base64,PY", "cdn_catalog", "https://cdn.simpleicons.org/python")
+        return None
+
+    resolver.iconlib.resolve = fake_iconlib
+    try:
+        await resolver.resolve(
+            {
+                "Black": PKGInfo(count=2, dep_origin="py", raw_names={"black"}),
+                "Beautiful Soup": PKGInfo(count=3, dep_origin="py", raw_names={"beautifulsoup4"}),
+                "MissingA": PKGInfo(count=1, dep_origin="py", raw_names={"shared-raw"}),
+                "MissingB": PKGInfo(count=1, dep_origin="py", raw_names={"shared-raw"}),
+            },
+            export_csv=False,
+        )
+    finally:
+        await resolver.aclose()
+
+    resolved_names = {d["name"] for t, d in jm.events if t == "icon.resolved"}
+    failed_names = {d["name"] for t, d in jm.events if t == "icon.failed"}
+    assert resolved_names == {"Black", "Beautiful Soup"}
+    assert failed_names == {"MissingA", "MissingB"}
+    assert {f["norm_name"] for f in resolver.failed_icons} == {"MissingA", "MissingB"}
+    assert "shared-raw" not in resolver._miss_cache
+    assert resolver._miss_cache == {"missinga", "missingb"}

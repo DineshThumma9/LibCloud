@@ -106,19 +106,11 @@ class RunStore(BaseStore):
 
     def _remember_run(self, run_id: str, doc: dict) -> dict:
         """Store a run doc in the bounded in-memory LRU cache."""
-        self._mem_runs.pop(run_id, None)
-        self._mem_runs[run_id] = doc
-        while len(self._mem_runs) > self.MAX_MEM_RUNS:
-            self._mem_runs.pop(next(iter(self._mem_runs)), None)
-        return doc
+        return self._lru_set(self._mem_runs, run_id, doc, self.MAX_MEM_RUNS)
 
     def _remember_details(self, run_id: str, details: dict[str, list[dict]]) -> dict[str, list[dict]]:
         """Store run details in the bounded in-memory LRU cache."""
-        self._mem_details.pop(run_id, None)
-        self._mem_details[run_id] = details
-        while len(self._mem_details) > self.MAX_MEM_DETAILS:
-            self._mem_details.pop(next(iter(self._mem_details)), None)
-        return details
+        return self._lru_set(self._mem_details, run_id, details, self.MAX_MEM_DETAILS)
 
     async def ensure_indexes(self):
         if self._indexes_ready or not self._db_available:
@@ -133,10 +125,10 @@ class RunStore(BaseStore):
             await self.resolved.create_index("run_id")
             await self.filtered.create_index("run_id")
             await self.validation.create_index("run_id")
+            self._mark_db_ok()
+            self._indexes_ready = True
         except Exception as e:
             self._warn_db(e)
-        finally:
-            self._indexes_ready = True
 
     async def start_run(self, run: RunContext, params: Optional[dict] = None):
         doc = {
@@ -457,6 +449,7 @@ class RunStore(BaseStore):
                 {"$set": doc},
                 upsert=True,
             )
+            self._mark_db_ok()
         except Exception as e:
             self._warn_db(e)
 
@@ -470,5 +463,6 @@ class RunStore(BaseStore):
         ]
         try:
             await collection.insert_many(docs)
+            self._mark_db_ok()
         except Exception as e:
             self._warn_db(e)
