@@ -6,14 +6,14 @@ LibCloud scans repositories you own, extracts dependencies from manifests, norma
 
 ## Highlights
 
-- **Manifest coverage**: GitHub dependency graph plus clone fallback for `package.json`, `pyproject.toml`, `requirements.txt`, `Pipfile`, `pom.xml`, Gradle, `go.mod`, `Cargo.toml`, `Gemfile`, Docker files, and GitHub Actions workflows.
-- **Noise filtering**: Drops test runners, linters, type stubs, and low-level transport shims.
-- **Normalization**: Groups aliases and SDKs (`boto3` → AWS SDK, `google-api-python-client` → Google, `axois` → Axios).
-- **Icon resolution**: Cache → Devicon/SimpleIcons/Iconify → registry metadata → GitHub assets → website favicons → GitHub avatar.
+- **Manifest coverage**: GitHub dependency graph plus clone fallback for `package.json`, `pyproject.toml`, `requirements*.txt`, `Pipfile`, `pom.xml`, Gradle (`build.gradle`, `build.gradle.kts`), `go.mod`, `Cargo.toml`, `Gemfile`, Docker files, and GitHub Actions workflows.
+- **Noise & workspace filtering**: Drops test runners, linters, type stubs, low-level transport shims, and same-repo workspace packages while keeping branded tools like Pytest.
+- **Normalization & wrapper introspection**: Groups aliases and family regexes (`boto3` → AWS SDK, `google-api-python-client` → Google, `axois` → Axios) and resolves wrapper packages (`langchain-nomic`, `@chat-adapter/slack`, `tokio-postgres`) to their target SDK via registry manifests with monorepo collision checks.
+- **Icon resolution**: Cache → `tech_catalog` / icon CDNs (Devicon, SimpleIcons, Iconify) → registry metadata → GitHub assets (following moved-repo 301 redirects) → SSRF-hardened website favicons → GitHub org avatar, paced by per-host token-bucket rate limits.
 - **Placeholder rejection**: Rejects the Sphinx/Read the Docs default "building" favicon and default GitHub identicons instead of caching them as real logos.
 - **Presets**: Paper (default), Ink, Graph, Techy, and Space, with matching SVG/PNG export.
 - **Sizes**: Web (1400×900), README card (920×540), and Social (1200×630).
-- **Share snapshots**: Stores an SVG/PNG snapshot and generates a public page plus README Markdown.
+- **Share snapshots**: Stores a validated SVG/PNG snapshot and generates a public page plus README Markdown.
 - **Ops dashboard**: Protected run history with failure, unnormalized, filtered, and validation views plus CSV exports.
 
 ## Stack
@@ -64,53 +64,63 @@ npm run dev
 
 Open `http://localhost:5173`. Vite proxies `/libcloud`, `/api`, and `/s/` to the backend on port 8000.
 
+> Locally, you can also run `./start.sh` from the repo root to start the `my-mongodb` container and open both servers in a `tmux` session (`ENV=dev`).
+
 ### 3. Generate a cloud
 
 1. Enter a GitHub username.
 2. Optionally paste a GitHub PAT.
-3. Click **Generate**.
+3. Click **Generate cloud**.
 4. Pick a preset, size, sort order, and logo limit.
 5. Export SVG/PNG or create a share link/README snippet.
 
 ## Configuration
 
-Copy `backend/.env.example` to `backend/.env`. Only `backend/.env` is loaded by the backend; do not create `backend/app/.env`.
+Copy `backend/.env.example` to `backend/.env` (do not create `backend/app/.env`). When `ENV=dev`, the backend loads `backend/.env.dev` if present; otherwise it prefers `backend/.env` and falls back to `backend/.env.dev`, without overriding real process environment variables.
 
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
+| `ENV` | empty | Set to `dev` to prefer `backend/.env.dev` over `backend/.env`. |
 | `GITHUB_TOKEN` | empty | GitHub PAT used by the CLI and as the server default for web scans. Strongly recommended. |
 | `GITHUB_USERNAME` | empty | Default username for `scripts/pipeline_demo.py`; the web UI asks for the username. |
-| `MONGO_URI` | built from `MONGO_HOST`/`MONGO_PORT` | MongoDB connection string. If unreachable, caches fall back to memory and shares/runs do not survive restarts. |
+| `MONGO_URI` | built from `MONGO_HOST`/`MONGO_PORT` | MongoDB connection string. If unreachable, stores fall back to memory with a 30s retry cooldown. |
 | `MONGO_DB_NAME` | `my_mongodb` | Database name. |
 | `OPS_USER` / `OPS_PASSWORD` | empty | Enable the `/ops` dashboard. If either is empty, `/api/ops/*` returns `503`. |
 | `FRONTEND_URL` | empty | Extra allowed CORS origin. Only needed for split frontend/backend origins. |
+| `APP_PUBLIC_URL` | empty | Public base URL used in generated share links and README Markdown (no trailing slash). |
 | `MAX_CONCURRENT_REPO_SCANS` | `5` | Parallel repository scans. |
 | `MAX_CONCURRENT_ICON_RESOLVES` | `10` | Parallel icon lookups. |
 | `REQUEST_TIMEOUT_SECONDS` | `10.0` | HTTP timeout for icon/registry requests. |
-| `RUNS_DIR` | `backend/data/runs` | CLI artifact directory. |
-| `PERSIST_RUN_REPORTS` | `false` | When true, web runs also write the `/ops` detail CSVs plus `summary.json` under `RUNS_DIR/<username>/<run_id>/`. |
+| `CRATES_CONTACT_EMAIL` / `APP_REPO_URL` | author / repo defaults | Identity strings sent in `User-Agent` (required by Crates.io crawler policy). |
+| `RATE_LIMITS` / `RATE_LIMIT_OVERRIDES` | built-in host map | JSON map of `host -> [requests_per_second, burst]`; overrides merge into defaults. |
+| `RATE_LIMIT_DEFAULT_RPS` / `RATE_LIMIT_DEFAULT_BURST` | `10.0` / `10` | Fallback per-host token-bucket limits for hosts not in `RATE_LIMITS`. |
+| `RATE_LIMIT_MAX_RETRIES` / `RATE_LIMIT_BACKOFF_*` | `3` / `1.0s`–`30.0s` | Retry count and exponential backoff caps for `429`/`403` rate limits and `5xx` errors. |
+| `RUNS_DIR` | `backend/data/runs` | Run report and CLI artifact directory. |
+| `PERSIST_RUN_REPORTS` | `true` | When true, web runs also write the `/ops` detail CSVs plus `summary.json` under `RUNS_DIR/<username>/<run_id>/`. |
+| `LOG_FILE` | `backend/run.log` | Log file destination alongside stdout. |
 
-The frontend uses relative paths, so the simplest production setup serves it from the same origin as the API. `FRONTEND_URL` only opens CORS; it does not rewrite API requests.
+The frontend uses relative paths, so the simplest production setup serves it from the same origin as the API (or rewrites `/libcloud`, `/api`, and `/s/` via `libcloud/vercel.json`). `FRONTEND_URL` only opens CORS; it does not rewrite API requests.
 
-## Docker (backend + MongoDB)
+## Docker (full stack + MongoDB)
 
-The included `docker-compose.yml` runs the FastAPI backend and MongoDB. It does **not** build the frontend.
+The included `docker-compose.yml` starts three services: `backend` (FastAPI), `frontend` (Vite dev server proxying to `backend:8000`), and `db` (MongoDB).
 
 ```bash
 cp backend/.env.example backend/.env
-# Edit backend/.env
+# Edit backend/.env (or backend/.env.dev, which Compose passes to the backend service)
 docker compose --env-file backend/.env up --build
 ```
 
-- Backend: `http://localhost:8000`
+- Frontend: `http://127.0.0.1:5173`
+- Backend: `http://127.0.0.1:8000`
 - MongoDB: `127.0.0.1:27017` (loopback only)
 - Compose overrides `MONGO_URI` so the backend talks to the `db` service.
 - `--env-file backend/.env` keeps the Compose interpolation and container credentials in sync.
-- `backend/.env` is loaded via `env_file`; it is excluded from the Docker image by `backend/.dockerignore`.
+- `backend/.env` and `backend/.env.*` are excluded from the backend Docker image by `backend/.dockerignore`.
 
-For a production deployment, put Caddy or Nginx in front and keep ports 8000 and 27017 private. If you use MongoDB Atlas instead of the local `db` service, point `MONGO_URI` at Atlas and remove the `db` dependency/override.
+For a production deployment, build the frontend (`npm run build` in `libcloud/`), put Caddy or Nginx in front, and keep ports 8000 and 27017 private. If you use MongoDB Atlas instead of the local `db` service, point `MONGO_URI` at Atlas and remove the `db` dependency/override.
 
-## CLI pipeline
+## CLI & scripts
 
 The CLI runs the full scan, resolves icons, writes SVGs, and exports audit CSVs:
 
@@ -132,14 +142,20 @@ Artifacts are written to `backend/data/runs/<username>/<run_id>/`:
 | `filtered.csv` | Noise/unsupported manifest records |
 | `unnormalized.csv` | Packages that could not be normalized |
 
-Web runs do not write files by default. Their summaries and detail rows are stored in MongoDB (`runs`, `run_resolved`, `run_failures`, `run_unnormalized`, `run_filtered`, `run_validation`). Set `PERSIST_RUN_REPORTS=true` to also write the same rows as CSVs plus `summary.json` under `RUNS_DIR/<username>/<run_id>/`.
+Web runs store summaries and detail rows in MongoDB (`runs`, `run_resolved`, `run_failures`, `run_unnormalized`, `run_filtered`, `run_validation`) and—while `PERSIST_RUN_REPORTS=true` (the default)—also write the detail CSVs plus `summary.json` under `RUNS_DIR/<username>/<run_id>/`. Set `PERSIST_RUN_REPORTS=false` to keep web reports in MongoDB only.
+
+Local maintenance scripts in `backend/scripts/` (ignored by `.gitignore` except `pipeline_demo.py`):
+- `uv run python scripts/seed_catalog.py`: compiles `app/catalog/*.json` (Devicon, SimpleIcons, Iconify) into MongoDB `tech_catalog`.
+- `uv run python scripts/sync_runs_to_db.py`: imports historical `RUNS_DIR` reports into MongoDB.
+- `uv run python scripts/compare_runs.py [username...]`: benchmarks pipeline metrics against the latest saved run.
+- `uv run python scripts/delete_target_icons.py`: clears cached Go/Kotlin/Rust icons and repos from MongoDB.
 
 ## API
 
 | Method | Path | Description |
 | :--- | :--- | :--- |
 | `GET` / `POST` | `/libcloud?username=<user>` | Starts a scan and streams progress as Server-Sent Events (`text/event-stream`). |
-| `POST` | `/api/shares` | Creates a share snapshot from `username`, `svg_data`, optional `png_base64`, and `title`. |
+| `POST` | `/api/shares` | Creates a share snapshot from `username`, `svg_data` (`<svg>`, max 2 MB), optional `png_base64` (valid PNG, max 5 MB), and `title`. |
 | `GET` | `/s/{share_id}` | Public share page. |
 | `GET` | `/s/{share_id}/cloud.svg` | Shared SVG. |
 | `GET` | `/s/{share_id}/cloud.png` | Shared PNG, when one was uploaded. |
@@ -153,7 +169,7 @@ Web runs do not write files by default. Their summaries and detail rows are stor
 
 For `/libcloud`, pass the token as `Authorization: Bearer <token>`. The `token` query parameter is also accepted, but headers are safer because URLs can leak through logs and browser history.
 
-SSE events include `job.accepted`, `repo.page`, `repo.listed`, `repo.scan.start`, `repo.scan.done`, `package.found`, `icon.resolved`, `icon.failed`, `done`, and `error`. Each event is a JSON envelope with `job_id`, `type`, `ts`, `seq`, and `data`.
+SSE events include `job.accepted`, `repo.discovered`, `repo.page`, `repo.listed`, `repo.scan.start`, `repo.scan.done`, `package.found`, `icon.resolved`, `icon.failed`, `done`, and `error`. Each event is a JSON envelope with `job_id`, `type`, `ts`, `seq`, and `data`.
 
 ## Architecture
 
@@ -174,15 +190,23 @@ Data flow: GitHub → dependency parser → normalization/noise filter → icon 
 ```text
 backend/
   app/
+    catalog/         # Devicon, SimpleIcons, Iconify JSON catalogs
+    constants/       # Per-ecosystem NORM/NOISE maps, regex rules, SLUG_MAP
+    export/          # Standalone wordcloud SVG generator
+    imaging/         # Image validation, placeholder checks, PNG pixel diff
+    parsers/         # Manifest parsers and normalization coordinator
+    reporting/       # Run context, CSV/JSON report persistence
     routes/          # /libcloud, shares, health, ops
-    services/        # scanning, icon resolution, pipeline, rendering
-    sources/         # icon libraries, registries, favicons, GitHub
-    storage/         # MongoDB stores and in-memory fallbacks
-  scripts/           # CLI pipeline demo
+    services/        # Scanning, icon resolution, pipeline, rate limiter
+    sources/         # DB cache, icon libraries, registries, favicons, GitHub
+    storage/         # MongoDB stores with cooldown recovery and LRU fallbacks
+  scripts/           # CLI pipeline, catalog seeding, run sync & benchmarks
   tests/
 libcloud/
-  src/               # React app, presets, canvas, ops dashboard
-docker-compose.yml   # backend + MongoDB
+  src/               # React app, presets, D3/GSAP canvas, ops dashboard
+  tests/             # Frontend unit tests
+docker-compose.yml   # backend + frontend + MongoDB
+start.sh             # Local tmux dev launcher
 ```
 
 ## Development
@@ -192,9 +216,11 @@ docker-compose.yml   # backend + MongoDB
 cd backend
 uv run pytest
 
-# Frontend lint and production build
+# Frontend lint, typecheck, tests, and production build
 cd ../libcloud
 npm run lint
+npx tsc --noEmit
+npm test
 npm run build
 ```
 

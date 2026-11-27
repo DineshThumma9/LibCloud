@@ -2,7 +2,7 @@ import base64
 import logging
 import math
 import re
-from typing import Iterable, Optional, Union
+from typing import Iterable, Optional, Sequence, Union
 from xml.sax.saxutils import escape
 
 log = logging.getLogger(__name__)
@@ -93,7 +93,7 @@ CLOUD_PRESETS = {
 
 
 def transform_wordcloud(
-    badge_dic: Union[dict, Iterable[tuple]],
+    badge_dic: Union[Sequence[tuple[str, str, int]], Iterable[tuple[str, str, int]]],
     preset: str = "web",
     width: Optional[int] = None,
     height: Optional[int] = None,
@@ -132,7 +132,7 @@ def transform_wordcloud(
     if not badge_dic:
         return empty_svg
 
-    items = list(badge_dic.items()) if hasattr(badge_dic, "items") else list(badge_dic)
+    items = list(badge_dic)
     sorted_items = sorted(items, key=lambda x: x[2], reverse=True)[:eff_max_logos]
 
     if not sorted_items:
