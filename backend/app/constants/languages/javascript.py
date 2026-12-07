@@ -51,6 +51,12 @@ NOISE_TS = {
     "aashutoshrathi", "word-wrap", "@aashutoshrathi/word-wrap",
     "reflect-metadata", "source-map-support", "better-sqlite3",
     "repo", "@repo/typescript-config", "typescript-config",
+    # Brandless plumbing, polyfills & type stubs (from Dec 7 scan audit)
+    "idb", "fake-indexeddb", "adm-zip", "debug", "simple-git-hooks",
+    "co", "function-bind", "opn", "whatwg-fetch", "uri-templates",
+    "connect-history-api-fallback", "friendly-errors-webpack-plugin",
+    "node-sass", "@webbtc/webln-types", "@nostrify/types",
+    "vue-component-type-helpers", "@docusaurus/module-type-aliases",
 }
 
 
@@ -266,5 +272,12 @@ NORM_TS = {
     "tabler": "Tabler Icons",
     "resvg": "Resvg",
     "heroicons": "Heroicons",
+    # --- UI, charts, motion & AI SDKs (from Dec 7 scan audit) ---
+    "d3": "D3",
+    "recharts": "Recharts",
+    "embla-carousel-react": "Embla Carousel",
+    "motion": "Framer",
+    "framer-motion": "Framer",
+    "openai": "OpenAI",
 }
 

@@ -45,7 +45,7 @@ _SPRING_ROLE_TOKENS = frozenset({
     "batch", "quartz", "mail", "jdbc", "r2dbc", "rest",
     "test", "devtools", "parent", "autoconfigure",
     "stream", "bus", "discovery", "config", "circuitbreaker", "reactor",
-    "function", "task", "contract", "verifier",
+    "function", "task", "contract", "verifier", "bom", "dependencies",
 })
 
 _SPRING_SUBJECTS = {
@@ -77,6 +77,7 @@ _SPRING_SUBJECTS = {
     "vault": "Vault",
     "kubernetes": "Kubernetes",
     "aws": "AWS SDK",
+    "thymeleaf": "Thymeleaf",
 }
 
 # Canonical names clean_pkg can produce; registered as Java/Kotlin NORM entries.
@@ -124,7 +125,13 @@ def clean_stem(stem: str, lang: str) -> str:
 
 
 def _split_colon(x: str, lang: str = "java") -> str:
-    artifact = x.split(":")[-1].strip()
+    raw = x.strip()
+    if ":" in raw:
+        group_id, artifact = raw.split(":", 1)
+        group_id = group_id.strip()
+        artifact = artifact.strip()
+    else:
+        group_id, artifact = "", raw
 
     for prefix in _SPRING_PREFIXES:
         if not artifact.startswith(prefix):
@@ -132,11 +139,19 @@ def _split_colon(x: str, lang: str = "java") -> str:
 
         remainder = artifact[len(prefix):]
         if not remainder:
+            if prefix.startswith("spring-boot"):
+                return "Spring Boot"
+            if prefix.startswith("spring-"):
+                return "Spring"
             return artifact
 
         tokens = [t for t in remainder.split("-") if t]
         subject = "-".join(t for t in tokens if t not in _SPRING_ROLE_TOKENS)
-        return _SPRING_SUBJECTS.get(subject, subject or remainder)
+        if subject in _SPRING_SUBJECTS:
+            return _SPRING_SUBJECTS[subject]
+        if not subject and (group_id.startswith("org.springframework") or prefix.startswith("spring-")):
+            return "Spring Boot" if prefix.startswith("spring-boot") else "Spring"
+        return subject or remainder
 
     return clean_stem(artifact, lang)
 
@@ -212,6 +227,12 @@ _JAVA_PATTERNS: list[tuple[re.Pattern, str]] = [
     (re.compile(r"^software\.amazon\.awssdk($|[:.])"), "AWS SDK"),
     (re.compile(r"^software\.amazon\.awscdk($|[:.])"), "AWS CDK"),
     (re.compile(r"^aws-cdk($|[-_.])"), "AWS CDK"),
+    (re.compile(r"^org\.thymeleaf($|[:.])"), "Thymeleaf"),
+    (re.compile(r"^thymeleaf(?:$|[-_])"), "Thymeleaf"),
+    (re.compile(r"^io\.jsonwebtoken($|:)"), "JWT"),
+    (re.compile(r"^org\.springframework:spring-(?:context|tx|jdbc|aop|beans|orm|web|webmvc|webflux|core|expression|aspects|instrument|messaging|oxm|websocket)$"), "Spring"),
+    (re.compile(r"^org\.hibernate(?:\.orm)?:hibernate-(?:core|entitymanager)$"), "JPA / Hibernate"),
+    (re.compile(r"^org\.jooq(?:\.pro)?:jooq$"), "jOOQ"),
 ]
 
 _TREE_SITTER_PATTERN = (re.compile(r"^(?:web[-_])?tree[-_]sitter($|[-_])"), "Tree-sitter")
@@ -301,6 +322,17 @@ NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
         (re.compile(r"^ag-charts($|-)"), "AG Charts"),
         (re.compile(r"^@locator/"), "LocatorJS"),
         _AUTOMERGE_PATTERN,
+        (re.compile(r"^@xterm/"), "Xterm.js"),
+        (re.compile(r"^@vueuse/"), "VueUse"),
+        (re.compile(r"^@unocss/"), "UnoCSS"),
+        (re.compile(r"^@sqlite\.org/sqlite-wasm$"), "SQLite"),
+        (re.compile(r"^(?:vue-i18n$|@intlify/)"), "Vue I18n"),
+        (re.compile(r"^lodash\."), "Lodash"),
+        (re.compile(r"^@(?:material-ui|base-ui)/"), "Material UI"),
+        (re.compile(r"^livekit(?:$|-)"), "LiveKit"),
+        (re.compile(r"-webpack-plugin$"), "Webpack"),
+        (re.compile(r"^(?:vue-loader|vue-style-loader)$"), "Vue.js"),
+        (re.compile(r"^(?:sass|sass-loader)$"), "Sass"),
     ],
     "rust": [
         (re.compile(r"^opentelemetry($|[-_])"), "OpenTelemetry"),
@@ -328,6 +360,9 @@ NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
         _TREE_SITTER_PATTERN,
         _TIKTOKEN_PATTERN,
         _AST_GREP_PATTERN,
+        (re.compile(r"^graphql(?:$|[-_])"), "GraphQL"),
+        (re.compile(r"^graphene(?:$|[-_])"), "GraphQL"),
+        (re.compile(r"^livekit(?:$|[-_])"), "LiveKit"),
     ],
     "ruby": [
         (re.compile(r"^opentelemetry($|[-_])"), "OpenTelemetry"),
@@ -349,6 +384,7 @@ NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
         (re.compile(r"^sigs\.k8s\.io/"), "Kubernetes"),
         (re.compile(r"^github\.com/aws/aws-sdk-go"), "AWS SDK"),
         (re.compile(r"^go\.mongodb\.org/"), "MongoDB"),
+        (re.compile(r"^github\.com/modelcontextprotocol/"), "MCP"),
     ],
 }
 
@@ -452,10 +488,10 @@ TARGETS = [
 
 HOSTING_BLOCKLIST = {
     "github.com", "gitlab.com", "bitbucket.org",
-    "npmjs.com", "npmjs.org", "pypi.org", "pypi.python.org",
+    "npmjs.com", "npmjs.org", "npm.im", "pypi.org", "pypi.python.org",
     "crates.io", "maven.org", "apache.org", "rubygems.org", "proxy.golang.org",
     "readthedocs.io", "readthedocs.org", "rtfd.io", "github.io", "gitbook.io", "pages.dev", "vercel.app",
-    "youtube.com", "youtu.be",
+    "deepwiki.com", "youtube.com", "youtu.be",
     # Go/Rust registry and documentation hosts. Their favicons are language
     # logos, not package logos.
     "docs.rs", "pkg.go.dev", "go.dev", "golang.org", "godoc.org", "gopkg.in",

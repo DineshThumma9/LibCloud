@@ -112,6 +112,8 @@ def _java_reject(raw: str, cleaned: str) -> Optional[Rejection]:
     artifact = raw.split(":")[-1].strip()
     if re.search(r"(^|[-_.])tests?$", artifact):
         return Rejection("test_suffix", artifact)
+    if artifact.endswith("-maven-plugin"):
+        return Rejection("maven_build_plumbing", artifact)
     return None
 
 

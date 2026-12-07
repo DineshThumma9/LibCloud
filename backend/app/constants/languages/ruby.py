@@ -15,6 +15,11 @@ NOISE_RUBY = {
     "shoulda-matchers", "parallel_tests", "pry", "pry-byebug",
     "byebug", "listen", "spring", "standard", "brakeman",
     "bundler-audit",
+    # Brandless Ruby plumbing & legacy utilities (from Dec 7 scan audit)
+    "erubis", "eventmachine", "tilt", "addressable", "multi_json",
+    "thin", "tzinfo", "connection_pool", "daemons", "debug_inspector",
+    "domain_name", "unf", "unf_ext", "loofah", "binding_of_caller",
+    "better_errors", "after_commit_action", "ast", "http_parser.rb", "moped",
 }
 
 

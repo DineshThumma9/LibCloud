@@ -218,6 +218,21 @@ NOISE_GO = {
     "github.com/go-openapi/validate",
     # Brandless terminal utilities from earlier scans
     "liner", "go-runewidth",
+    # Brandless plumbing & config/parsing helpers (from Dec 7 scan audit)
+    "httpsnoop", "github.com/felixge/httpsnoop",
+    "gotenv", "github.com/subosito/gotenv",
+    "ini.v1", "gopkg.in/ini.v1",
+    "goautoneg", "github.com/munnerz/goautoneg",
+    "displaywidth", "github.com/clipperhouse/displaywidth",
+    "github.com/zeebo/errs", "github.com/gobwas/glob",
+    "ciinfo", "github.com/gkampitakis/ciinfo",
+    "interpolate", "github.com/mfridman/interpolate",
+    "jwalterweatherman", "github.com/spf13/jwalterweatherman",
+    "locafero", "github.com/sagikazarmark/locafero",
+    "md2man", "github.com/cpuguy83/go-md2man/v2",
+    "natural", "github.com/maruel/natural",
+    "asm", "github.com/segmentio/asm",
+    "properties", "github.com/magiconair/properties",
 }
 
 
@@ -249,7 +264,7 @@ NORM_GO = {
     "redis": "Redis",
     "go-redis": "Redis",
     "mongo-go-driver": "MongoDB",
-    "kafka-go": "Kafka",
-    "sarama": "Kafka",
+    "kafka-go": "Apache Kafka",
+    "sarama": "Apache Kafka",
 }
 

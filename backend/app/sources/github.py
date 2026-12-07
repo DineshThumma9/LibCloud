@@ -150,7 +150,11 @@ class HeuristicStrategy(BaseStrategy):
                 if cache_key in self._tree_cache:
                     return self._tree_cache[cache_key]
             tree = response.json().get("tree", [])
-            noise = {"tests", "test", "fixture", "fixtures", "vendor", "node_modules", "examples", "example"}
+            noise = {
+                "tests", "test", "__test__", "__tests__", "fixture", "fixtures",
+                "vendor", "node_modules", "examples", "example", "example-app",
+                "demos", "demo", "fonts", "font",
+            }
 
             clean_repo = eff_repo.lower().replace("-", "").replace("_", "")
             candidates: list[tuple[int, str]] = []
@@ -168,7 +172,8 @@ class HeuristicStrategy(BaseStrategy):
                 diagram_noise = (
                     "diagram", "flowchart", "request", "architecture", "screenshot",
                     "preview", "workflow", "overview", "schema", "banner", "header",
-                    "benchmark", "anchor", "sample", "sponsor", "sponsors", "sponsorkit"
+                    "benchmark", "anchor", "sample", "sponsor", "sponsors", "sponsorkit",
+                    "glyphicons", "backicon", "mapboxgl-ctrl-logo", "logout", "logon",
                 )
                 if any(term in path_lower for term in diagram_noise):
                     continue

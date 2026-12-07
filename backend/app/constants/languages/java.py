@@ -39,6 +39,17 @@ NOISE_JAVA = {
     "commons-text", "commons-math3", "commons-cli", "commons-net",
     "commons-pool2", "commons-dbcp2", "httpcore",
     "httpcore5", "okio",
+    # XML/BOM/generic artifact plumbing (from Spring Boot scan audit)
+    "jaxb-api", "jaxb-impl", "jaxb-runtime", "javax.activation:activation", "activation",
+    "jersey-bom", "org.glassfish.jersey:jersey-bom",
+    "de.flapdoodle.embed.mongo", "de.flapdoodle.embed:de.flapdoodle.embed.mongo",
+    "com.google.zxing:core", "com.packt:lib",
+    # Kotlin stdlib/test leaks & JVM/Jakarta/AspectJ plumbing (from JVM 7-dev audit)
+    "kotlin-stdlib", "kotlin-stdlib-jdk8", "kotlin-stdlib-jdk7", "kotlin-stdlib-common",
+    "kotlin-reflect", "robolectric", "mockito-kotlin", "com.nhaarman.mockitokotlin2:mockito-kotlin",
+    "hibernate-testing", "org.hibernate:hibernate-testing", "org.hibernate.orm:hibernate-testing",
+    "aspectjweaver", "aspectjrt", "jakarta.activation-api", "jakarta.xml.bind-api",
+    "jboss-transaction-api_1.1_spec", "javassist", "jooq-codegen-maven",
 }
 
 
@@ -65,8 +76,11 @@ NORM_JAVA = {
     # OpenAPI / Swagger
     "springdoc-openapi-starter-webmvc-ui": "OpenAPI / Swagger",
     "springdoc-openapi-starter-webflux-ui": "OpenAPI / Swagger",
+    "springdoc-openapi-ui": "OpenAPI / Swagger",
     "springfox-swagger2": "OpenAPI / Swagger",
+    "springfox-boot-starter": "OpenAPI / Swagger",
     # JWT
+    "jjwt": "JWT",
     "jjwt-api": "JWT",
     "jjwt-impl": "JWT",
     "jjwt-jackson": "JWT",
@@ -111,5 +125,9 @@ NORM_JAVA = {
     "osmbonuspack": "OpenStreetMap",
     "osmdroid-android": "OpenStreetMap",
     "osmdroid": "OpenStreetMap",
+    # Spring / R2DBC / Auth0 (from Spring Boot scan audit)
+    "r2dbc-postgresql": "PostgreSQL",
+    "auth0-spring-security-mvc": "Auth0",
+    "jooq-core": "jOOQ",
 }
 

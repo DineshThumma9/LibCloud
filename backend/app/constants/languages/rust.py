@@ -87,6 +87,10 @@ NOISE_RUST = {
     # Brandless low-level crates from earlier scans
     "extractor", "pdf_core", "serialize_macro", "serialize_macro_traits",
     "simple_asn1", "zkpdf-lib",
+    # Brandless plumbing crates (from Dec 7 scan audit)
+    "regex", "wait-timeout", "urlencoding", "rpassword", "include_dir",
+    "diffy", "grep-matcher", "grep-regex", "pollster", "self_update",
+    "ab_glyph",
 }
 
 

@@ -45,7 +45,12 @@ NOISE_PYTHON = {
     # Low-level primitives & runtime utilities
     "hiredis", "more-itertools",
     "aiofiles", "pathspec", "rank-bm25", "rank_bm25",
-    "psutil","mss","keyboard","uiautomation"
+    "psutil","mss","keyboard","uiautomation",
+    # Brandless utilities & plumbing (from Dec 7 scan audit)
+    "chardet", "sqlparse", "regex", "promise", "inflection",
+    "singledispatch", "unidecode", "text-unidecode", "kiwisolver",
+    "polib", "tomli-w", "vulture", "pipreqs", "nose", "grapheme",
+    "asgiref",
 }
 
 
@@ -305,5 +310,8 @@ NORM_PY = {
     "osmdroid-android": "OpenStreetMap",
     "osmdroid": "OpenStreetMap",
     "volley": "Android",
+    "pillow": "Pillow",
+    "pyyaml": "PyYAML",
+    "py-spy": "py-spy",
 }
 

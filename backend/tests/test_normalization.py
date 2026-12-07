@@ -373,13 +373,9 @@ class TestSpringBootNormalization:
         parser = DependencyParser()
         cases = [
             ("spring-boot-starter-data-unknown", "unknown"),
-            ("spring-boot-starter-web", "web"),
-            ("spring-boot-starter-websocket", "websocket"),
-            ("spring-boot-starter", "starter"),
             ("spring-cloud-starter-gateway", "gateway"),
             ("spring-cloud-starter-gateway-server-webflux", "gateway"),
             ("spring-cloud-starter-circuitbreaker-reactor-resilience4j", "resilience4j"),
-            ("spring-cloud-dependencies", "dependencies"),
         ]
 
         for raw, expected_clean in cases:
@@ -390,6 +386,15 @@ class TestSpringBootNormalization:
 
         cleaned = {row["cleaned_name"] for row in parser.unnormalized_rows()}
         assert cleaned == {expected for _, expected in cases}
+
+        for raw, expected_group in (
+            ("spring-boot-starter-web", "Spring Boot"),
+            ("spring-boot-starter", "Spring Boot"),
+            ("spring-cloud-dependencies", "Spring"),
+        ):
+            norm, lang = parser.normalize_pkg(raw, "pom.xml")
+            assert norm == expected_group
+            assert lang == "java"
 
     def test_java_test_artifacts_are_filtered(self):
         parser = DependencyParser()
@@ -413,6 +418,10 @@ class TestSpringBootNormalization:
         assert reasons[cases[2]] == "test_suffix"
         assert reasons[cases[3]] == "test_suffix"
         assert reasons[cases[4]] == "test_suffix"
+
+        norm, lang = parser.normalize_pkg("org.apache.maven.plugins:maven-checkstyle-maven-plugin", "pom.xml")
+        assert norm is None and lang is None
+        assert parser.can_records[-1]["reason"] == "maven_build_plumbing"
 
     def test_java_noise_matches_full_maven_coordinates(self):
         parser = DependencyParser()
