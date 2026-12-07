@@ -29,6 +29,28 @@ function downloadUrl(url: string, filename: string) {
   a.click();
 }
 
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
 export function useShare({
   graphRef,
   username,
@@ -96,8 +118,20 @@ export function useShare({
           sizeId: size.id,
         });
 
-        if (action === "readme") {
-          await navigator.clipboard.writeText(res.markdown);
+        const copied = await copyText(
+          action === "readme" ? res.markdown : res.page_url
+        );
+
+        if (!copied) {
+          toast.info("Share created", {
+            id: "share-toast",
+            description:
+              action === "readme"
+                ? "Browser blocked auto-copy — copy the README Markdown from the panel."
+                : `Share ready: ${res.page_url}`,
+            duration: 5000,
+          });
+        } else if (action === "readme") {
           const isLocal = !res.svg_url?.startsWith("https://");
 
           if (isLocal) {
@@ -114,7 +148,6 @@ export function useShare({
             });
           }
         } else {
-          await navigator.clipboard.writeText(res.page_url);
           toast.success("Link copied", {
             id: "share-toast",
             description: res.page_url,
