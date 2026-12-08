@@ -107,31 +107,6 @@ export function ExportPopover({
           </button>
         </div>
 
-        <div className="rounded-md border border-line bg-canvas/60 px-2.5 py-2">
-          <div className="mb-1 flex items-center justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-              {shareMarkdown ? "README Markdown" : "README Markdown (Example)"}
-            </p>
-            {shareMarkdown ? (
-              <span className="text-[9px] font-medium text-emerald-500">
-                Live link
-              </span>
-            ) : (
-              <span className="text-[9px] text-muted italic">
-                Example placeholder
-              </span>
-            )}
-          </div>
-          <code className="block break-all font-mono text-[10px] leading-snug text-ink/80 select-all">
-            {shareMarkdown ||
-              `[![${exampleTitle}](${origin}/s/<share_id>/cloud.svg?theme=${preset.id}&size=${size.id})](${origin}/s/<share_id>)`}
-          </code>
-          {!shareMarkdown && (
-            <p className="mt-1 text-[9px] leading-tight text-muted/70">
-              Click &ldquo;Copy README Markdown&rdquo; to generate a live share URL.
-            </p>
-          )}
-        </div>
 
         <p className="text-[10px] leading-snug text-muted">
           Share links snapshot this layout once. Switch themes or sizes by
