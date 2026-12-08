@@ -7,7 +7,7 @@ import { useCloudStream } from './hooks/useCloudStream'
 import { useShare } from './hooks/useShare'
 import { getChipFill, normalizeIcon } from './lib/color'
 import { measureIconAppearance, setsEqual } from './lib/icon'
-import { PRESETS, SIZES, presetCssVars, type PresetId, type SizeId, type SortId } from './lib/presets'
+import { PRESETS, SIZES, presetCssVars, type ChipShape, type PresetId, type SizeId, type SortId } from './lib/presets'
 import { useCloudStore } from './state'
 
 function App() {
@@ -16,6 +16,7 @@ function App() {
   const [sort, setSort] = useState<SortId>('most-used')
   const [presetId, setPresetId] = useState<PresetId>('paper')
   const [sizeId, setSizeId] = useState<SizeId>('web')
+  const [chipShape, setChipShape] = useState<ChipShape>('circle')
   const [showMissingLogos, setShowMissingLogos] = useState<boolean>(false)
   const [transparentChips, setTransparentChips] = useState<boolean>(false)
   const [token, setToken] = useState<string>('')
@@ -120,6 +121,7 @@ function App() {
     size,
     sort,
     maxLogos,
+    chipShape,
     seed: username || 'libcloud',
     logos: visibleLogos,
     blankIconIds,
@@ -151,6 +153,7 @@ function App() {
         presetId={presetId}
         sizeId={sizeId}
         sort={sort}
+        chipShape={chipShape}
         isLoading={isLoading}
         showMissingLogos={showMissingLogos}
         transparentChips={transparentChips}
@@ -161,6 +164,7 @@ function App() {
         onPresetChange={setPresetId}
         onSizeChange={setSizeId}
         onSortChange={setSort}
+        onChipShapeChange={setChipShape}
         onShare={share}
         onToggleMissingLogos={() => setShowMissingLogos(!showMissingLogos)}
         onToggleTransparentChips={() => setTransparentChips(!transparentChips)}
@@ -177,6 +181,7 @@ function App() {
         size={size}
         sort={sort}
         transparentChips={transparentChips}
+        chipShape={chipShape}
         isLoading={isLoading}
         statusText={statusText}
         seed={username || 'libcloud'}

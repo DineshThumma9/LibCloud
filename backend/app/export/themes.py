@@ -76,9 +76,13 @@ SIZES: dict[str, tuple[int, int]] = {
     "social": (1200, 630),
 }
 
+# Chip shape is a display choice, independent of the theme.
+CHIP_SHAPES = ("circle", "square", "hexagon")
+
 DEFAULT_THEME = "paper"
 DEFAULT_SIZE = "web"
 DEFAULT_SORT = "most-used"
+DEFAULT_SHAPE = "circle"
 
 # Plate colours mirrored from ``libcloud/src/lib/color.ts``.
 PLATE_ON_DARK = "#f1f5f9"
@@ -98,3 +102,7 @@ def resolve_sort(sort: str | None) -> str:
     if sort in ("most-used", "least-used", "balanced"):
         return sort
     return DEFAULT_SORT
+
+
+def resolve_shape(shape: str | None) -> str:
+    return shape if shape in CHIP_SHAPES else DEFAULT_SHAPE

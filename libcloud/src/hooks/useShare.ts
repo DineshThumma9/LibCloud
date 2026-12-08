@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { RefObject } from "react";
 import { toast } from "sonner";
 import { createShare, shareImageUrl, sharePageUrl } from "../api";
-import type { CanvasSize, Preset, SortId } from "../lib/presets";
+import type { CanvasSize, ChipShape, Preset, SortId } from "../lib/presets";
 import {
   buildScene,
   buildSvgString,
@@ -20,6 +20,7 @@ type UseShareArgs = {
   size: CanvasSize;
   sort: SortId;
   maxLogos: number;
+  chipShape: ChipShape;
   seed: string;
   logos: Logo[];
   blankIconIds: Set<string>;
@@ -83,7 +84,7 @@ function buildMarkdown(
   title: string,
   base: string,
   shareId: string,
-  options: { theme: string; size: string; sort_by: string; max: number }
+  options: { theme: string; size: string; sort_by: string; max: number; shape: string }
 ): string {
   const image = shareImageUrl(base, shareId, options);
   const page = sharePageUrl(base, shareId, options.theme);
@@ -97,6 +98,7 @@ export function useShare({
   size,
   sort,
   maxLogos,
+  chipShape,
   seed,
   logos,
   blankIconIds,
@@ -171,6 +173,7 @@ export function useShare({
               size: size.id,
               sort_by: sort,
               max_logos: maxLogos,
+              shape: chipShape,
             },
             scene,
           });
@@ -189,8 +192,14 @@ export function useShare({
           size: size.id,
           sort_by: sort,
           max: maxLogos,
+          shape: chipShape,
         };
-        const markdown = buildMarkdown(title, current.base, current.shareId, options);
+        // README embeds are always the README card, regardless of the
+        // currently selected canvas size.
+        const markdown = buildMarkdown(title, current.base, current.shareId, {
+          ...options,
+          size: "readme",
+        });
         const pageUrl = sharePageUrl(current.base, current.shareId, preset.id);
 
         const copied = await copyText(action === "readme" ? markdown : pageUrl);
@@ -239,6 +248,7 @@ export function useShare({
       size,
       sort,
       maxLogos,
+      chipShape,
       seed,
       logos,
       blankIconIds,
@@ -253,11 +263,12 @@ export function useShare({
     }
     return buildMarkdown(`@${username.trim() || "user"}'s Tech Stack`, saved.base, saved.shareId, {
       theme: preset.id,
-      size: size.id,
+      size: "readme",
       sort_by: sort,
       max: maxLogos,
+      shape: chipShape,
     });
-  }, [saved, username, signature, preset.id, size.id, sort, maxLogos]);
+  }, [saved, username, signature, preset.id, size.id, sort, maxLogos, chipShape]);
 
   return { share, shareMarkdown };
 }

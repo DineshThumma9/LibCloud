@@ -5,6 +5,7 @@ import { PLATE_ON_DARK, PLATE_ON_LIGHT } from "../lib/color";
 import {
   presetCssVars,
   type CanvasSize,
+  type ChipShape,
   type Preset,
   type SortId,
 } from "../lib/presets";
@@ -27,6 +28,7 @@ type CloudCanvasProps = {
   size: CanvasSize;
   sort: SortId;
   transparentChips: boolean;
+  chipShape: ChipShape;
   isLoading: boolean;
   statusText: string;
   seed: string;
@@ -42,6 +44,7 @@ export function CloudCanvas({
   size,
   sort,
   transparentChips,
+  chipShape,
   isLoading,
   statusText,
   seed,
@@ -233,8 +236,8 @@ export function CloudCanvas({
                     }}
                     fill="none"
                     stroke="var(--muted)"
-                    strokeWidth={1}
-                    opacity={0.32}
+                    strokeWidth={1.2}
+                    opacity={0.5}
                   />
                 ))}
               </g>
@@ -256,6 +259,7 @@ export function CloudCanvas({
                   icon={icon}
                   iconIsBlank={blankIconIds.has(item.id)}
                   chipFill={chipFill}
+                  chipShape={chipShape}
                   transparentChips={transparentChips}
                   setNodeRef={setNodeRef}
                   setMotionRef={setMotionRef}

@@ -39,6 +39,7 @@ from app.export.themes import (
     PLATE_ON_LIGHT,
     SIZES,
     THEMES,
+    resolve_shape,
     resolve_size,
     resolve_sort,
     resolve_theme,
@@ -163,7 +164,49 @@ def _icon_for(node: Node, theme: dict[str, Any]) -> str:
     return str(node.get("icon_dark") or node.get("icon_light") or node.get("icon") or "")
 
 
-def _render_node(node: Node, theme: dict[str, Any], px: float, py: float, radius: float) -> str:
+def _chip_svg(
+    shape: str,
+    radius: float,
+    fill: str,
+    stroke: str,
+    stroke_width: float,
+) -> str:
+    common = (
+        f'fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}" '
+        f'filter="url(#logo-shadow)"'
+    )
+    if shape == "square":
+        side = radius * 2
+        rx = radius * 0.22
+        return (
+            f'    <rect x="{-radius:.2f}" y="{-radius:.2f}" '
+            f'width="{side:.2f}" height="{side:.2f}" rx="{rx:.2f}" {common} />\n'
+        )
+    if shape == "hexagon":
+        outer = radius * 1.05
+        height = outer * math.sqrt(3) / 2
+        points = " ".join(
+            [
+                f"{outer:.2f},0",
+                f"{outer / 2:.2f},{height:.2f}",
+                f"{-outer / 2:.2f},{height:.2f}",
+                f"{-outer:.2f},0",
+                f"{-outer / 2:.2f},{-height:.2f}",
+                f"{outer / 2:.2f},{-height:.2f}",
+            ]
+        )
+        return f'    <polygon points="{points}" {common} />\n'
+    return f'    <circle cx="0" cy="0" r="{radius:.2f}" {common} />\n'
+
+
+def _render_node(
+    node: Node,
+    theme: dict[str, Any],
+    px: float,
+    py: float,
+    radius: float,
+    shape: str = "circle",
+) -> str:
     name = _text(node.get("name", ""))
     chip = str(node.get("chip", "auto"))
     fill, stroke, stroke_width = _chip_fill(chip, theme)
@@ -171,11 +214,7 @@ def _render_node(node: Node, theme: dict[str, Any], px: float, py: float, radius
 
     parts = [
         f'  <g class="logo-item" transform="translate({px:.1f}, {py:.1f})">\n',
-        (
-            f'    <circle cx="0" cy="0" r="{radius:.2f}" fill="{fill}" '
-            f'stroke="{stroke}" stroke-width="{stroke_width}" '
-            f'filter="url(#logo-shadow)" />\n'
-        ),
+        _chip_svg(shape, radius, fill, stroke, stroke_width),
     ]
 
     if icon:
@@ -345,7 +384,7 @@ def _edges_svg(geoms: dict[str, tuple[float, float]], muted: str) -> str:
         )
         parts.append(
             f'    <path d="{path}" fill="none" stroke="{muted}" '
-            f'stroke-width="1" opacity="0.32" />\n'
+            f'stroke-width="1.2" opacity="0.5" />\n'
         )
     parts.append("  </g>\n")
     return "".join(parts)
@@ -362,11 +401,13 @@ def render_scene(
     size_id: str | None = None,
     sort_by: str | None = None,
     max_logos: int | None = None,
+    shape: str | None = None,
 ) -> str:
     """Render ``scene`` as a standalone SVG for the requested variant."""
     theme_key = resolve_theme(theme_id)
     size_key = resolve_size(size_id)
     sort_key = resolve_sort(sort_by)
+    shape_key = resolve_shape(shape)
     theme = THEMES[theme_key]
     width, height = SIZES[size_key]
 
@@ -407,7 +448,7 @@ def render_scene(
         if node_id in geoms:
             node_id = f"{node_id}#{index}"
         geoms[node_id] = (px, py)
-        rendered_nodes.append(_render_node(node, theme, px, py, radius))
+        rendered_nodes.append(_render_node(node, theme, px, py, radius, shape_key))
 
     decorations = theme["decorations"]
     if decorations == "dots":

@@ -33,7 +33,15 @@ from pydantic import BaseModel, Field, model_validator
 from app.config import settings
 from app.deps import get_db
 from app.export.scene_render import render_scene
-from app.export.themes import SIZES, THEMES, resolve_size, resolve_sort, resolve_theme
+from app.export.themes import (
+    CHIP_SHAPES,
+    SIZES,
+    THEMES,
+    resolve_shape,
+    resolve_size,
+    resolve_sort,
+    resolve_theme,
+)
 from app.storage import DepsDB
 from app.storage.render_cache import render_cache
 
@@ -47,6 +55,7 @@ MAX_SCENE_BYTES = 8_000_000
 ThemeId = Literal["paper", "ink", "graph", "techy", "space"]
 SizeId = Literal["web", "readme", "social"]
 SortId = Literal["most-used", "least-used", "balanced"]
+ShapeId = Literal["circle", "square", "hexagon"]
 ChipId = Literal["auto", "dark", "transparent"]
 
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9_.-]+")
@@ -87,6 +96,7 @@ class SceneDefaults(BaseModel):
     size: SizeId = "web"
     sort_by: SortId = "most-used"
     max_logos: int = Field(default=100, ge=1, le=500)
+    shape: ShapeId = "circle"
 
 
 class CreateShareRequest(BaseModel):
@@ -137,7 +147,7 @@ def _layout_id(req: CreateShareRequest) -> str:
     renditions.
     """
     nodes = []
-    for node in sorted(req.scene.nodes, key=lambda item: (item.slug, item.name)):
+    for node in req.scene.nodes:
         nodes.append(
             {
                 "slug": node.slug,
@@ -185,17 +195,27 @@ def _build_doc(req: CreateShareRequest, share_id: str) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def _cache_key(doc: dict, kind: str, theme: str, size: str, sort_by: str, max_logos: int) -> str:
+def _cache_key(
+    doc: dict,
+    kind: str,
+    theme: str,
+    size: str,
+    sort_by: str,
+    max_logos: int,
+    shape: str,
+) -> str:
     version = doc.get("render_version", RENDER_VERSION)
-    return f'{doc["share_id"]}:{version}:{kind}:{theme}:{size}:{sort_by}:{max_logos}'
+    return f'{doc["share_id"]}:{version}:{kind}:{theme}:{size}:{sort_by}:{max_logos}:{shape}'
 
 
-def _render_svg(doc: dict, theme: str, size: str, sort_by: str, max_logos: int) -> bytes:
-    key = _cache_key(doc, "svg", theme, size, sort_by, max_logos)
+def _render_svg(
+    doc: dict, theme: str, size: str, sort_by: str, max_logos: int, shape: str
+) -> bytes:
+    key = _cache_key(doc, "svg", theme, size, sort_by, max_logos, shape)
     cached = render_cache.get(key)
     if cached is not None:
         return cached
-    svg = render_scene(doc["scene"], theme, size, sort_by, max_logos).encode("utf-8")
+    svg = render_scene(doc["scene"], theme, size, sort_by, max_logos, shape).encode("utf-8")
     render_cache.set(key, svg)
     return svg
 
@@ -219,21 +239,23 @@ def _rasterize(svg: bytes) -> bytes:
 
 
 async def _render_png(
-    doc: dict, kind: str, theme: str, size: str, sort_by: str, max_logos: int
+    doc: dict, kind: str, theme: str, size: str, sort_by: str, max_logos: int, shape: str
 ) -> bytes:
-    key = _cache_key(doc, kind, theme, size, sort_by, max_logos)
+    key = _cache_key(doc, kind, theme, size, sort_by, max_logos, shape)
     cached = render_cache.get(key)
     if cached is not None:
         return cached
-    svg = _render_svg(doc, theme, size, sort_by, max_logos)
+    svg = _render_svg(doc, theme, size, sort_by, max_logos, shape)
     png = await asyncio.to_thread(_rasterize, svg)
     render_cache.set(key, png)
     return png
 
 
-def _etag(doc: dict, kind: str, theme: str, size: str, sort_by: str, max_logos: int) -> str:
+def _etag(
+    doc: dict, kind: str, theme: str, size: str, sort_by: str, max_logos: int, shape: str
+) -> str:
     version = doc.get("render_version", RENDER_VERSION)
-    raw = f"{kind}:{theme}:{size}:{sort_by}:{max_logos}"
+    raw = f"{kind}:{theme}:{size}:{sort_by}:{max_logos}:{shape}"
     digest = hashlib.sha256(raw.encode()).hexdigest()[:16]
     return f'"{version}-{digest}-{doc["share_id"]}"'
 
@@ -257,9 +279,17 @@ def _image_response(
 async def _warm(doc: dict) -> None:
     """Warm every theme for the default size, plus the OG image."""
     defaults = doc["defaults"]
+    shape = defaults.get("shape", "circle")
     for theme in THEMES:
         try:
-            _render_svg(doc, theme, defaults["size"], defaults["sort_by"], defaults["max_logos"])
+            _render_svg(
+                doc,
+                theme,
+                defaults["size"],
+                defaults["sort_by"],
+                defaults["max_logos"],
+                shape,
+            )
         except Exception:  # pragma: no cover - defensive
             log.exception("Failed to warm SVG for %s", doc["share_id"])
     try:
@@ -270,6 +300,7 @@ async def _warm(doc: dict) -> None:
             "social",
             defaults["sort_by"],
             defaults["max_logos"],
+            shape,
         )
     except Exception:  # pragma: no cover - rsvg may be unavailable
         log.warning("OG warm skipped for %s (rsvg-convert unavailable?)", doc["share_id"])
@@ -287,10 +318,22 @@ def _base_url(request: Request) -> str:
 
 
 def _urls(
-    base: str, share_id: str, theme: str, size: str, sort_by: str, max_logos: int
+    base: str,
+    share_id: str,
+    theme: str,
+    size: str,
+    sort_by: str,
+    max_logos: int,
+    shape: str,
 ) -> dict[str, str]:
     query = urlencode(
-        {"theme": theme, "size": size, "sort_by": sort_by, "max": max_logos}
+        {
+            "theme": theme,
+            "size": size,
+            "sort_by": sort_by,
+            "max": max_logos,
+            "shape": shape,
+        }
     )
     return {
         "page_url": f"{base}/s/{share_id}",
@@ -329,6 +372,7 @@ async def create_share_endpoint(
         defaults.size,
         defaults.sort_by,
         defaults.max_logos,
+        defaults.shape,
     )
     variants = {
         theme: _urls(
@@ -338,6 +382,7 @@ async def create_share_endpoint(
             defaults.size,
             defaults.sort_by,
             defaults.max_logos,
+            defaults.shape,
         )["svg_url"]
         for theme in THEMES
     }
@@ -359,6 +404,7 @@ async def share_cloud_svg(
     size: SizeId | None = None,
     sort_by: SortId | None = None,
     max: int | None = Query(default=None, ge=1, le=500),
+    shape: ShapeId | None = None,
     db: DepsDB = Depends(get_db),
 ):
     doc = await db.get_share(share_id)
@@ -369,14 +415,25 @@ async def share_cloud_svg(
     resolved_theme = resolve_theme(theme or defaults.get("theme"))
     resolved_size = resolve_size(size or defaults.get("size"))
     resolved_sort = resolve_sort(sort_by or defaults.get("sort_by"))
+    resolved_shape = resolve_shape(shape or defaults.get("shape"))
     resolved_max = max or int(defaults.get("max_logos", 100))
 
-    data = _render_svg(doc, resolved_theme, resolved_size, resolved_sort, resolved_max)
+    data = _render_svg(
+        doc, resolved_theme, resolved_size, resolved_sort, resolved_max, resolved_shape
+    )
     return _image_response(
         request,
         data,
         "image/svg+xml",
-        _etag(doc, "svg", resolved_theme, resolved_size, resolved_sort, resolved_max),
+        _etag(
+            doc,
+            "svg",
+            resolved_theme,
+            resolved_size,
+            resolved_sort,
+            resolved_max,
+            resolved_shape,
+        ),
     )
 
 
@@ -388,6 +445,7 @@ async def share_cloud_png(
     size: SizeId | None = None,
     sort_by: SortId | None = None,
     max: int | None = Query(default=None, ge=1, le=500),
+    shape: ShapeId | None = None,
     db: DepsDB = Depends(get_db),
 ):
     doc = await db.get_share(share_id)
@@ -398,11 +456,18 @@ async def share_cloud_png(
     resolved_theme = resolve_theme(theme or defaults.get("theme"))
     resolved_size = resolve_size(size or defaults.get("size"))
     resolved_sort = resolve_sort(sort_by or defaults.get("sort_by"))
+    resolved_shape = resolve_shape(shape or defaults.get("shape"))
     resolved_max = max or int(defaults.get("max_logos", 100))
 
     try:
         data = await _render_png(
-            doc, "png", resolved_theme, resolved_size, resolved_sort, resolved_max
+            doc,
+            "png",
+            resolved_theme,
+            resolved_size,
+            resolved_sort,
+            resolved_max,
+            resolved_shape,
         )
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -411,7 +476,15 @@ async def share_cloud_png(
         request,
         data,
         "image/png",
-        _etag(doc, "png", resolved_theme, resolved_size, resolved_sort, resolved_max),
+        _etag(
+            doc,
+            "png",
+            resolved_theme,
+            resolved_size,
+            resolved_sort,
+            resolved_max,
+            resolved_shape,
+        ),
     )
 
 
@@ -428,11 +501,18 @@ async def share_og_png(
     defaults = doc.get("defaults", {})
     resolved_theme = resolve_theme(defaults.get("theme"))
     resolved_sort = resolve_sort(defaults.get("sort_by"))
+    resolved_shape = resolve_shape(defaults.get("shape"))
     resolved_max = int(defaults.get("max_logos", 100))
 
     try:
         data = await _render_png(
-            doc, "og", resolved_theme, "social", resolved_sort, resolved_max
+            doc,
+            "og",
+            resolved_theme,
+            "social",
+            resolved_sort,
+            resolved_max,
+            resolved_shape,
         )
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -441,7 +521,15 @@ async def share_og_png(
         request,
         data,
         "image/png",
-        _etag(doc, "og", resolved_theme, "social", resolved_sort, resolved_max),
+        _etag(
+            doc,
+            "og",
+            resolved_theme,
+            "social",
+            resolved_sort,
+            resolved_max,
+            resolved_shape,
+        ),
     )
 
 
@@ -452,6 +540,7 @@ async def public_share_page(
     theme: ThemeId | None = None,
     size: SizeId | None = None,
     sort_by: SortId | None = None,
+    shape: ShapeId | None = None,
     db: DepsDB = Depends(get_db),
 ):
     doc = await db.get_share(share_id)
@@ -462,6 +551,7 @@ async def public_share_page(
     resolved_theme = resolve_theme(theme or defaults.get("theme"))
     resolved_size = resolve_size(size or defaults.get("size"))
     resolved_sort = resolve_sort(sort_by or defaults.get("sort_by"))
+    resolved_shape = resolve_shape(shape or defaults.get("shape"))
 
     return HTMLResponse(
         _page_html(
@@ -471,6 +561,7 @@ async def public_share_page(
             resolved_theme,
             resolved_size,
             resolved_sort,
+            resolved_shape,
         )
     )
 
@@ -527,6 +618,7 @@ const BASE = __BASE__;
 const img = document.getElementById('cloud');
 const size = document.getElementById('size');
 const sort = document.getElementById('sort');
+const shape = document.getElementById('shape');
 
 function currentTheme() {
   const active = document.querySelector('[data-theme].active');
@@ -538,6 +630,7 @@ function refresh() {
     theme: currentTheme(),
     size: size.value,
     sort_by: sort.value,
+    shape: shape.value,
   });
   img.src = `${BASE}?${params.toString()}`;
   history.replaceState(null, '', `?${params.toString()}`);
@@ -553,17 +646,26 @@ document.querySelectorAll('[data-theme]').forEach((button) => {
 });
 size.addEventListener('change', refresh);
 sort.addEventListener('change', refresh);
+shape.addEventListener('change', refresh);
 """
 
 
 def _page_html(
-    doc: dict, base: str, share_id: str, theme: str, size: str, sort_by: str
+    doc: dict,
+    base: str,
+    share_id: str,
+    theme: str,
+    size: str,
+    sort_by: str,
+    shape: str,
 ) -> str:
     title = html_lib.escape(str(doc.get("title") or "Tech Stack Cloud"))
     svg_url = f"{base}/s/{share_id}/cloud.svg"
     og_url = f"{base}/s/{share_id}/og.png"
 
-    initial_query = urlencode({"theme": theme, "size": size, "sort_by": sort_by})
+    initial_query = urlencode(
+        {"theme": theme, "size": size, "sort_by": sort_by, "shape": shape}
+    )
     initial_img = f"{svg_url}?{initial_query}"
 
     theme_buttons = "".join(
@@ -579,9 +681,13 @@ def _page_html(
         f'<option value="{name}"{" selected" if name == sort_by else ""}>{name.title()}</option>'
         for name in ("most-used", "least-used", "balanced")
     )
+    shape_options = "".join(
+        f'<option value="{name}"{" selected" if name == shape else ""}>{name.title()}</option>'
+        for name in CHIP_SHAPES
+    )
     prefetch = "".join(
         f'<link rel="prefetch" as="image" href="{svg_url}?'
-        f'{urlencode({"theme": name, "size": size, "sort_by": sort_by})}">'
+        f'{urlencode({"theme": name, "size": size, "sort_by": sort_by, "shape": shape})}">'
         for name in THEMES
         if name != theme
     )
@@ -607,7 +713,7 @@ def _page_html(
         "</head>\n<body>\n"
         '  <div class="container">\n'
         f"    <h1>{title}</h1>\n"
-        '    <p class="sub">Theme, size and sort are query parameters — edit the URL to pin a variant.</p>\n'
+        '    <p class="sub">Theme, size, sort and shape are query parameters — edit the URL to pin a variant.</p>\n'
         '    <div class="cloud-box">\n'
         f'      <img id="cloud" src="{html_lib.escape(initial_img)}" alt="{title}" />\n'
         "    </div>\n"
@@ -615,6 +721,7 @@ def _page_html(
         f"      {theme_buttons}\n"
         f'      <select id="size" aria-label="Size">{size_options}</select>\n'
         f'      <select id="sort" aria-label="Sort">{sort_options}</select>\n'
+        f'      <select id="shape" aria-label="Shape">{shape_options}</select>\n'
         "    </div>\n"
         '    <a class="btn" href="/">Generate Your Own Cloud →</a>\n'
         "  </div>\n"

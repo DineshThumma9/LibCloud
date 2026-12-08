@@ -7,6 +7,7 @@ type LogoNodeProps = {
   icon?: string;
   iconIsBlank: boolean;
   chipFill: string;
+  chipShape: "circle" | "square" | "hexagon";
   transparentChips: boolean;
   setNodeRef: (id: string, el: SVGGElement | null) => void;
   setMotionRef: (id: string, el: SVGGElement | null) => void;
@@ -14,12 +15,26 @@ type LogoNodeProps = {
   onPointerLeave: () => void;
 };
 
+function chipPoints(radius: number): string {
+  const outer = radius * 1.05;
+  const height = (outer * Math.sqrt(3)) / 2;
+  return [
+    `${outer},0`,
+    `${outer / 2},${height}`,
+    `${-outer / 2},${height}`,
+    `${-outer},0`,
+    `${-outer / 2},${-height}`,
+    `${outer / 2},${-height}`,
+  ].join(" ");
+}
+
 export function LogoNode({
   item,
   radius,
   icon,
   iconIsBlank,
   chipFill,
+  chipShape,
   transparentChips,
   setNodeRef,
   setMotionRef,
@@ -36,6 +51,13 @@ export function LogoNode({
       ? "dark"
       : "auto";
 
+  const chipProps = {
+    fill: chipFill,
+    stroke: transparentChips ? "transparent" : "var(--line)",
+    strokeWidth: transparentChips ? 0 : 1,
+    filter: "url(#logo-shadow)",
+  };
+
   return (
     /* OUTER GROUP: D3 owns translate(x, y) */
     <g
@@ -44,6 +66,7 @@ export function LogoNode({
       data-slug={item.slug}
       data-name={item.name}
       data-count={item.count}
+      data-radius={radius}
       data-chip={chipKind}
       data-letter={item.name[0]?.toUpperCase() || "?"}
       onPointerEnter={(event) => onPointerEnter(event.currentTarget)}
@@ -55,16 +78,21 @@ export function LogoNode({
         className="logo-motion"
         style={{ transformOrigin: "0 0" }}
       >
-        {/* Circular Badge Centered at (0, 0) */}
-        <circle
-          cx={0}
-          cy={0}
-          r={radius}
-          fill={chipFill}
-          stroke={transparentChips ? "transparent" : "var(--line)"}
-          strokeWidth={transparentChips ? 0 : 1}
-          filter="url(#logo-shadow)"
-        />
+        {/* Configurable chip shape */}
+        {chipShape === "square" ? (
+          <rect
+            x={-radius}
+            y={-radius}
+            width={radius * 2}
+            height={radius * 2}
+            rx={radius * 0.22}
+            {...chipProps}
+          />
+        ) : chipShape === "hexagon" ? (
+          <polygon points={chipPoints(radius)} {...chipProps} />
+        ) : (
+          <circle cx={0} cy={0} r={radius} {...chipProps} />
+        )}
 
         {/* Logo Image or Fallback Letter */}
         {icon && !iconIsBlank ? (

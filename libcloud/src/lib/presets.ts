@@ -1,6 +1,7 @@
 export type PresetId = "paper" | "ink" | "graph" | "techy" | "space";
 export type SizeId = "web" | "readme" | "social";
 export type SortId = "most-used" | "least-used" | "balanced";
+export type ChipShape = "circle" | "square" | "hexagon";
 
 export type ThemeTokens = {
   canvas: string;
@@ -142,6 +143,28 @@ export const SIZES: Record<SizeId, CanvasSize> = {
 };
 
 export const SIZE_LIST = Object.values(SIZES);
+
+export const CHIP_SHAPES: {
+  id: ChipShape;
+  label: string;
+  description: string;
+}[] = [
+  {
+    id: "circle",
+    label: "Circle",
+    description: "Classic round logo plates.",
+  },
+  {
+    id: "square",
+    label: "Square",
+    description: "Rounded square tiles.",
+  },
+  {
+    id: "hexagon",
+    label: "Hexagon",
+    description: "Six-sided tech plates.",
+  },
+];
 
 export const SORTS: { id: SortId; label: string; description: string }[] = [
   {

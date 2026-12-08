@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.deps import get_db
+from app.export.themes import THEMES
 from app.main import app
 
 _ICON = "data:image/svg+xml;base64,PHN2Zy8+"
@@ -95,7 +96,7 @@ def test_create_share_response_shape(client_and_db):
     assert "/s/" in body["svg_url"] and "/cloud.svg?" in body["svg_url"]
     assert "/s/" in body["page_url"]
     assert body["og_url"].endswith("/og.png")
-    assert len(body["variants"]) == 5
+    assert len(body["variants"]) == len(THEMES)
     assert body["svg_url"] in body["markdown"]
 
 

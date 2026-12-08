@@ -3,6 +3,7 @@ import type { ShareAction } from "../hooks/useShare";
 import {
   PRESETS,
   SIZES,
+  type ChipShape,
   type PresetId,
   type SizeId,
   type SortId,
@@ -11,6 +12,7 @@ import { ExportPopover } from "./toolbar/ExportPopover";
 import { PresetDropdown } from "./toolbar/PresetDropdown";
 import { ScanControls } from "./toolbar/ScanControls";
 import { SettingsPopover } from "./toolbar/SettingsPopover";
+import { ShapeDropdown } from "./toolbar/ShapeDropdown";
 import { SizeDropdown } from "./toolbar/SizeDropdown";
 import { SortDropdown } from "./toolbar/SortDropdown";
 
@@ -21,6 +23,7 @@ type ToolbarProps = {
   presetId: PresetId;
   sizeId: SizeId;
   sort: SortId;
+  chipShape: ChipShape;
   isLoading: boolean;
   showMissingLogos: boolean;
   transparentChips: boolean;
@@ -31,6 +34,7 @@ type ToolbarProps = {
   onPresetChange: (value: PresetId) => void;
   onSizeChange: (value: SizeId) => void;
   onSortChange: (value: SortId) => void;
+  onChipShapeChange: (value: ChipShape) => void;
   onToggleMissingLogos: () => void;
   onToggleTransparentChips: () => void;
   onGenerate: () => void;
@@ -45,6 +49,7 @@ export function Toolbar({
   presetId,
   sizeId,
   sort,
+  chipShape,
   isLoading,
   showMissingLogos,
   transparentChips,
@@ -55,6 +60,7 @@ export function Toolbar({
   onPresetChange,
   onSizeChange,
   onSortChange,
+  onChipShapeChange,
   onToggleMissingLogos,
   onToggleTransparentChips,
   onGenerate,
@@ -97,6 +103,7 @@ export function Toolbar({
 
         <PresetDropdown value={presetId} onChange={onPresetChange} />
         <SizeDropdown value={sizeId} onChange={onSizeChange} />
+        <ShapeDropdown value={chipShape} onChange={onChipShapeChange} />
         <SortDropdown value={sort} onChange={onSortChange} />
 
         <div className="flex items-center gap-2">

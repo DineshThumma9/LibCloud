@@ -112,7 +112,11 @@ export function buildScene(
     );
     const x = match ? Number(match[1]) : 0;
     const y = match ? Number(match[2]) : 0;
-    const radius = Number(group.querySelector("circle")?.getAttribute("r") || 0);
+    const radius = Number(
+      group.dataset.radius ||
+        group.querySelector("circle")?.getAttribute("r") ||
+        0
+    );
 
     const slug = group.dataset.slug || "";
     const logo = bySlug.get(slug);

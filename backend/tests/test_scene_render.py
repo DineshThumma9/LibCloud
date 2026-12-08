@@ -92,3 +92,13 @@ def test_output_size_follows_size_preset():
     assert 'width="920"' in svg
     assert 'height="540"' in svg
     assert 'viewBox="0 0 920 540"' in svg
+
+
+def test_chip_shape_is_independent_of_theme():
+    scene = _scene()
+    circle = render_scene(scene, "paper", "readme", "most-used", 100, "circle")
+    square = render_scene(scene, "paper", "readme", "most-used", 100, "square")
+    hexagon = render_scene(scene, "paper", "readme", "most-used", 100, "hexagon")
+    assert square.count("<rect") > circle.count("<rect")
+    assert hexagon.count("<polygon") > circle.count("<polygon")
+    assert circle.count("<circle") > square.count("<circle")

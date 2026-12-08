@@ -57,6 +57,7 @@ interface ShareWindowParams {
   size?: string;
   sort_by?: string;
   max?: number;
+  shape?: string;
 }
 
 export interface SceneDefaults {
@@ -64,6 +65,7 @@ export interface SceneDefaults {
   size: string;
   sort_by: string;
   max_logos: number;
+  shape: string;
 }
 
 export interface ShareResponse {
@@ -119,6 +121,7 @@ export function shareImageUrl(
   if (params.size) query.set("size", params.size);
   if (params.sort_by) query.set("sort_by", params.sort_by);
   if (params.max) query.set("max", String(params.max));
+  if (params.shape) query.set("shape", params.shape);
   return `${base}/s/${shareId}/cloud.svg?${query.toString()}`;
 }
 
