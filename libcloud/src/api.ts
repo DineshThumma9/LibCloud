@@ -1,4 +1,5 @@
 import { readSSEStream, type StreamOptions } from "./streaming";
+import type { ScenePayload } from "./lib/svgExport";
 
 type LibCloudParams = {
   username: string;
@@ -51,20 +52,35 @@ export async function startLibCloudStream(
   await readSSEStream(response, options);
 }
 
-interface ShareResponse {
+interface ShareWindowParams {
+  theme?: string;
+  size?: string;
+  sort_by?: string;
+  max?: number;
+}
+
+export interface SceneDefaults {
+  theme: string;
+  size: string;
+  sort_by: string;
+  max_logos: number;
+}
+
+export interface ShareResponse {
   share_id: string;
   page_url: string;
   svg_url: string;
   png_url: string;
   og_url: string;
   markdown: string;
+  variants: Record<string, string>;
 }
 
 export async function createShare(payload: {
   username: string;
-  svg_data: string;
-  png_base64?: string;
   title?: string;
+  defaults: SceneDefaults;
+  scene: ScenePayload;
 }): Promise<ShareResponse> {
   const response = await fetch('/api/shares', {
     method: 'POST',
@@ -73,8 +89,47 @@ export async function createShare(payload: {
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to create share: ${response.statusText}`);
+    let detail = response.statusText || `HTTP ${response.status}`;
+    try {
+      const data = await response.json();
+      if (typeof data?.detail === "string") {
+        detail = data.detail;
+      } else if (Array.isArray(data?.detail)) {
+        detail = data.detail.map((item: any) => item.msg || item.message).join(", ");
+      } else if (data?.message) {
+        detail = data.message;
+      }
+    } catch {
+      // Keep the status text.
+    }
+    throw new Error(detail || "Could not save share");
   }
 
   return response.json();
 }
+
+/** Build a themed image URL for an existing immutable share. */
+export function shareImageUrl(
+  base: string,
+  shareId: string,
+  params: ShareWindowParams
+): string {
+  const query = new URLSearchParams();
+  if (params.theme) query.set("theme", params.theme);
+  if (params.size) query.set("size", params.size);
+  if (params.sort_by) query.set("sort_by", params.sort_by);
+  if (params.max) query.set("max", String(params.max));
+  return `${base}/s/${shareId}/cloud.svg?${query.toString()}`;
+}
+
+/** Build the public page URL for an existing immutable share. */
+export function sharePageUrl(
+  base: string,
+  shareId: string,
+  theme?: string
+): string {
+  return theme
+    ? `${base}/s/${shareId}?theme=${encodeURIComponent(theme)}`
+    : `${base}/s/${shareId}`;
+}
+

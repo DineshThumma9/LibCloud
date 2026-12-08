@@ -31,6 +31,14 @@ export function ExportPopover({
     onShare(action);
   };
 
+  const origin =
+    typeof window !== "undefined" && window.location.origin
+      ? window.location.origin
+      : "https://<your-domain>";
+  const exampleTitle = username.trim()
+    ? `@${username.trim()}'s Tech Stack`
+    : "My Tech Stack";
+
   return (
     <Popover
       title="Export & share"
@@ -116,15 +124,7 @@ export function ExportPopover({
           </div>
           <code className="block break-all font-mono text-[10px] leading-snug text-ink/80 select-all">
             {shareMarkdown ||
-              `[![${username.trim() ? `@${username.trim()}'s Tech Stack` : "My Tech Stack"}](${
-                typeof window !== "undefined" && window.location.origin
-                  ? window.location.origin
-                  : "https://<your-domain>"
-              }/s/<share_id>/cloud.svg)](${
-                typeof window !== "undefined" && window.location.origin
-                  ? window.location.origin
-                  : "https://<your-domain>"
-              }/s/<share_id>)`}
+              `[![${exampleTitle}](${origin}/s/<share_id>/cloud.svg?theme=${preset.id}&size=${size.id})](${origin}/s/<share_id>)`}
           </code>
           {!shareMarkdown && (
             <p className="mt-1 text-[9px] leading-tight text-muted/70">
@@ -134,8 +134,9 @@ export function ExportPopover({
         </div>
 
         <p className="text-[10px] leading-snug text-muted">
-          Copy link and README create a snapshot of this cloud. Downloads use the
-          selected preset and size.
+          Share links snapshot this layout once. Switch themes or sizes by
+          editing the <span className="font-mono">theme</span>/
+          <span className="font-mono">size</span> query parameters.
         </p>
       </div>
     </Popover>

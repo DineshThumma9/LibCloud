@@ -42,11 +42,11 @@ class DepsDB:
     async def save_repo_deps(self, username: str, repo: str, repo_sha: str, pkg_dic: dict):
         return await self.repo_store.save_repo_deps(username, repo, repo_sha, pkg_dic)
 
-    async def create_share(self, username: str, base64: str, svg_data: str, share_id: str):
-        return await self.share_store.create_share(username, base64, svg_data, share_id)
+    async def upsert_share(self, doc: dict):
+        return await self.share_store.upsert_share(doc)
 
-    async def fetch_png(self, share_id: str):
-        return await self.share_store.fetch_png(share_id)
+    async def get_share(self, share_id: str):
+        return await self.share_store.get_share(share_id)
 
-    async def fetch_svg(self, share_id: str):
-        return await self.share_store.fetch_svg(share_id)
+    async def delete_share(self, share_id: str):
+        return await self.share_store.delete_share(share_id)

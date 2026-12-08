@@ -1,9 +1,15 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { RefObject } from "react";
 import { toast } from "sonner";
-import { createShare } from "../api";
-import type { CanvasSize, Preset } from "../lib/presets";
-import { buildSvgString, svgToPngDataUrl } from "../lib/svgExport";
+import { createShare, shareImageUrl, sharePageUrl } from "../api";
+import type { CanvasSize, Preset, SortId } from "../lib/presets";
+import {
+  buildScene,
+  buildSvgString,
+  svgToPngDataUrl,
+  type ScenePayload,
+} from "../lib/svgExport";
+import type { Logo } from "../schemas";
 
 export type ShareAction = "link" | "readme" | "svg" | "png";
 
@@ -12,14 +18,21 @@ type UseShareArgs = {
   username: string;
   preset: Preset;
   size: CanvasSize;
+  sort: SortId;
+  maxLogos: number;
+  seed: string;
+  logos: Logo[];
+  blankIconIds: Set<string>;
   hasLogos: boolean;
 };
 
-type LastShare = {
-  markdown: string;
+type SavedShare = {
+  shareId: string;
+  /** JSON of the layout-only scene. Display options stay out of the ID. */
+  layoutKey: string;
+  base: string;
   username: string;
-  presetId: string;
-  sizeId: string;
+  logoSignature: string;
 };
 
 function downloadUrl(url: string, filename: string) {
@@ -51,14 +64,47 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
+function logoSignature(logos: Logo[]): string {
+  return logos.map((logo) => `${logo.slug}:${logo.count}`).join("|");
+}
+
+function layoutKey(scene: ScenePayload): string {
+  return JSON.stringify(scene);
+}
+
+/** Derive the deployment base URL from the server-generated page URL. */
+function baseFromPageUrl(pageUrl: string): string {
+  const index = pageUrl.lastIndexOf("/s/");
+  if (index >= 0) return pageUrl.slice(0, index);
+  return typeof window !== "undefined" ? window.location.origin : "";
+}
+
+function buildMarkdown(
+  title: string,
+  base: string,
+  shareId: string,
+  options: { theme: string; size: string; sort_by: string; max: number }
+): string {
+  const image = shareImageUrl(base, shareId, options);
+  const page = sharePageUrl(base, shareId, options.theme);
+  return `[![${title}](${image})](${page})`;
+}
+
 export function useShare({
   graphRef,
   username,
   preset,
   size,
+  sort,
+  maxLogos,
+  seed,
+  logos,
+  blankIconIds,
   hasLogos,
 }: UseShareArgs) {
-  const [lastShare, setLastShare] = useState<LastShare | null>(null);
+  const [saved, setSaved] = useState<SavedShare | null>(null);
+
+  const signature = useMemo(() => logoSignature(logos), [logos]);
 
   const share = useCallback(
     async (action: ShareAction) => {
@@ -69,11 +115,12 @@ export function useShare({
         return;
       }
 
-      const svg = buildSvgString(graphRef.current, preset, size);
       const displayName = username.trim() || "user";
+      const title = `@${displayName}'s Tech Stack`;
       const baseName = `libcloud-${username.trim() || "stack"}-${preset.id}-${size.id}`;
 
       if (action === "svg") {
+        const svg = buildSvgString(graphRef.current, preset, size);
         const blob = new Blob([svg], { type: "image/svg+xml" });
         const url = URL.createObjectURL(blob);
         downloadUrl(url, `${baseName}.svg`);
@@ -84,6 +131,7 @@ export function useShare({
 
       if (action === "png") {
         try {
+          const svg = buildSvgString(graphRef.current, preset, size);
           const png = await svgToPngDataUrl(svg, size.width, size.height);
           downloadUrl(png, `${baseName}.png`);
           toast.success("PNG downloaded");
@@ -96,31 +144,56 @@ export function useShare({
       }
 
       try {
-        toast.loading("Creating share link...", { id: "share-toast" });
-        let pngBase64 = "";
-        try {
-          pngBase64 = await svgToPngDataUrl(svg, size.width, size.height);
-        } catch (e) {
-          console.warn("Could not rasterize cloud image for social preview:", e);
+        const scene = buildScene(graphRef.current, {
+          logos,
+          blankIconIds,
+          size,
+          seed,
+        });
+        const key = layoutKey(scene);
+
+        const reusable =
+          saved &&
+          saved.username === username &&
+          saved.logoSignature === signature &&
+          saved.layoutKey === key
+            ? saved
+            : null;
+
+        let current = reusable;
+        if (!current) {
+          toast.loading("Creating share link...", { id: "share-toast" });
+          const res = await createShare({
+            username: displayName,
+            title,
+            defaults: {
+              theme: preset.id,
+              size: size.id,
+              sort_by: sort,
+              max_logos: maxLogos,
+            },
+            scene,
+          });
+          current = {
+            shareId: res.share_id,
+            layoutKey: key,
+            base: baseFromPageUrl(res.page_url),
+            username,
+            logoSignature: signature,
+          };
+          setSaved(current);
         }
 
-        const res = await createShare({
-          username: displayName,
-          svg_data: svg,
-          png_base64: pngBase64,
-          title: `@${displayName}'s Tech Stack`,
-        });
+        const options = {
+          theme: preset.id,
+          size: size.id,
+          sort_by: sort,
+          max: maxLogos,
+        };
+        const markdown = buildMarkdown(title, current.base, current.shareId, options);
+        const pageUrl = sharePageUrl(current.base, current.shareId, preset.id);
 
-        setLastShare({
-          markdown: res.markdown,
-          username,
-          presetId: preset.id,
-          sizeId: size.id,
-        });
-
-        const copied = await copyText(
-          action === "readme" ? res.markdown : res.page_url
-        );
+        const copied = await copyText(action === "readme" ? markdown : pageUrl);
 
         if (!copied) {
           toast.info("Share created", {
@@ -128,13 +201,11 @@ export function useShare({
             description:
               action === "readme"
                 ? "Browser blocked auto-copy — copy the README Markdown from the panel."
-                : `Share ready: ${res.page_url}`,
+                : `Share ready: ${pageUrl}`,
             duration: 5000,
           });
         } else if (action === "readme") {
-          const isLocal = !res.svg_url?.startsWith("https://");
-
-          if (isLocal) {
+          if (!current.base.startsWith("https://")) {
             toast.warning("README Markdown copied", {
               id: "share-toast",
               description:
@@ -150,27 +221,43 @@ export function useShare({
         } else {
           toast.success("Link copied", {
             id: "share-toast",
-            description: res.page_url,
+            description: pageUrl,
           });
         }
       } catch (e: any) {
         toast.error("Failed to create share", {
           id: "share-toast",
-          description: e.message || "Could not save share",
+          description: e?.message || "Could not save share",
         });
       }
     },
-    [graphRef, hasLogos, preset, size, username]
+    [
+      graphRef,
+      hasLogos,
+      username,
+      preset,
+      size,
+      sort,
+      maxLogos,
+      seed,
+      logos,
+      blankIconIds,
+      signature,
+      saved,
+    ]
   );
 
-  const shareMarkdown =
-    lastShare &&
-    lastShare.username === username &&
-    lastShare.presetId === preset.id &&
-    lastShare.sizeId === size.id &&
-    hasLogos
-      ? lastShare.markdown
-      : null;
+  const shareMarkdown = useMemo(() => {
+    if (!saved || saved.username !== username || saved.logoSignature !== signature) {
+      return null;
+    }
+    return buildMarkdown(`@${username.trim() || "user"}'s Tech Stack`, saved.base, saved.shareId, {
+      theme: preset.id,
+      size: size.id,
+      sort_by: sort,
+      max: maxLogos,
+    });
+  }, [saved, username, signature, preset.id, size.id, sort, maxLogos]);
 
   return { share, shareMarkdown };
 }

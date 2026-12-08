@@ -1,10 +1,22 @@
+import logging
+from typing import Optional
+
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.storage.base import BaseStore
 
+log = logging.getLogger(__name__)
+
 
 class ShareStore(BaseStore):
-    MAX_MEM_SHARES = 200
+    """Stores immutable share scenes.
+
+    A share is a layout snapshot produced by the browser. Rendered SVG/PNG
+    renditions are derived on demand and cached separately; Mongo only holds
+    the scene, so documents stay small and writes stay fast.
+    """
+
+    MAX_MEM_SHARES = 500
 
     def __init__(self, db: AsyncIOMotorDatabase):
         super().__init__(db)
@@ -15,13 +27,8 @@ class ShareStore(BaseStore):
         """Store a share in the bounded in-memory LRU cache."""
         return self._lru_set(self._mem_shares, share_id, doc, self.MAX_MEM_SHARES)
 
-    async def create_share(self, username: str, base64: str, svg_data: str, share_id: str):
-        doc = {
-            "username": username,
-            "png_base64": base64,
-            "share_id": share_id,
-            "svg_data": svg_data,
-        }
+    async def upsert_share(self, doc: dict) -> str:
+        share_id = doc["share_id"]
         self._remember(share_id, doc)
         if not self._db_available:
             return share_id
@@ -36,32 +43,38 @@ class ShareStore(BaseStore):
             self._warn_db(e)
         return share_id
 
-    async def fetch_png(self, share_id: str):
+    async def get_share(self, share_id: str) -> Optional[dict]:
         if share_id in self._mem_shares:
-            return self._remember(share_id, self._mem_shares[share_id]).get("png_base64")
+            return self._remember(share_id, self._mem_shares[share_id])
         if not self._db_available:
             return None
         try:
-            obj = await self.collection.find_one({"share_id": share_id})
+            doc = await self.collection.find_one({"share_id": share_id})
             self._mark_db_ok()
-            if obj:
-                self._remember(share_id, obj)
-                return obj.get("png_base64")
+            if doc:
+                doc.pop("_id", None)
+                self._remember(share_id, doc)
+                return doc
         except Exception as e:
             self._warn_db(e)
         return None
 
-    async def fetch_svg(self, share_id: str):
-        if share_id in self._mem_shares:
-            return self._remember(share_id, self._mem_shares[share_id]).get("svg_data")
+    async def delete_share(self, share_id: str) -> None:
+        self._mem_shares.pop(share_id, None)
         if not self._db_available:
-            return None
+            return
         try:
-            obj = await self.collection.find_one({"share_id": share_id})
+            await self.collection.delete_one({"share_id": share_id})
             self._mark_db_ok()
-            if obj:
-                self._remember(share_id, obj)
-                return obj.get("svg_data")
         except Exception as e:
             self._warn_db(e)
-        return None
+
+    async def clear(self) -> None:
+        self._mem_shares.clear()
+        if not self._db_available:
+            return
+        try:
+            await self.collection.drop()
+            self._mark_db_ok()
+        except Exception as e:
+            self._warn_db(e)

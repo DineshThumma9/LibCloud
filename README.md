@@ -13,7 +13,7 @@ LibCloud scans repositories you own, extracts dependencies from manifests, norma
 - **Placeholder rejection**: Rejects the Sphinx/Read the Docs default "building" favicon and default GitHub identicons instead of caching them as real logos.
 - **Presets**: Paper (default), Ink, Graph, Techy, and Space, with matching SVG/PNG export.
 - **Sizes**: Web (1400×900), README card (920×540), and Social (1200×630).
-- **Share snapshots**: Stores a validated SVG/PNG snapshot and generates a public page plus README Markdown.
+- **Share snapshots**: Stores a theme-agnostic layout scene and renders any preset/size/sort on demand, with public pages, README Markdown, and cached SVG/PNG/OG images.
 - **Ops dashboard**: Protected run history with failure, unnormalized, filtered, and validation views plus CSV exports.
 
 ## Stack
@@ -155,10 +155,11 @@ Local maintenance scripts in `backend/scripts/` (ignored by `.gitignore` except 
 | Method | Path | Description |
 | :--- | :--- | :--- |
 | `GET` / `POST` | `/libcloud?username=<user>` | Starts a scan and streams progress as Server-Sent Events (`text/event-stream`). |
-| `POST` | `/api/shares` | Creates a share snapshot from `username`, `svg_data` (`<svg>`, max 2 MB), optional `png_base64` (valid PNG, max 5 MB), and `title`. |
-| `GET` | `/s/{share_id}` | Public share page. |
-| `GET` | `/s/{share_id}/cloud.svg` | Shared SVG. |
-| `GET` | `/s/{share_id}/cloud.png` | Shared PNG, when one was uploaded. |
+| `POST` | `/api/shares` | Stores an immutable layout scene (`username`, optional `title`, `defaults`, `scene`). Returns the share id, page/image URLs, README Markdown, and one URL per theme. |
+| `GET` | `/s/{share_id}` | Public share page with theme/size/sort switcher. |
+| `GET` | `/s/{share_id}/cloud.svg?theme=&size=&sort_by=&max=` | Themed SVG, cached and ETagged. |
+| `GET` | `/s/{share_id}/cloud.png?theme=&size=&sort_by=&max=` | Themed PNG, rasterized on demand and cached. |
+| `GET` | `/s/{share_id}/og.png` | Fixed social-size OpenGraph image. |
 | `GET` | `/health` | Health check. |
 | `GET` | `/api/ops/summary` | Ops overview. |
 | `GET` | `/api/ops/runs` | Run history (`username`, `limit`). |

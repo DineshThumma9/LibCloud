@@ -28,12 +28,24 @@ export function LogoNode({
 }: LogoNodeProps) {
   const imgSize = radius * 1.35;
   const darkChip = !transparentChips && chipFill === PLATE_DARK;
+  // Semantic chip kind so a stored scene can adapt to any theme. The actual
+  // fill colour is decided again at render time.
+  const chipKind = transparentChips
+    ? "transparent"
+    : chipFill === PLATE_DARK
+      ? "dark"
+      : "auto";
 
   return (
     /* OUTER GROUP: D3 owns translate(x, y) */
     <g
       ref={(el) => setNodeRef(item.id, el)}
       className="logo-node"
+      data-slug={item.slug}
+      data-name={item.name}
+      data-count={item.count}
+      data-chip={chipKind}
+      data-letter={item.name[0]?.toUpperCase() || "?"}
       onPointerEnter={(event) => onPointerEnter(event.currentTarget)}
       onPointerLeave={onPointerLeave}
     >

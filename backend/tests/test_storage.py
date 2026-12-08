@@ -154,7 +154,7 @@ class TestMongoCooldownRecovery:
             (IconStore, lambda s: s.get_icon_entry("react")),
             (RepoStore, lambda s: s.get_repo_deps("u", "r", "sha")),
             (CatalogStore, lambda s: s.find_by_alias("react")),
-            (ShareStore, lambda s: s.fetch_svg("id1")),
+            (ShareStore, lambda s: s.get_share("id1")),
         ):
             mock_col.find_one.reset_mock()
             mock_col.find_one.side_effect = RuntimeError("db down")

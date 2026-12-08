@@ -118,6 +118,11 @@ function App() {
     username,
     preset,
     size,
+    sort,
+    maxLogos,
+    seed: username || 'libcloud',
+    logos: visibleLogos,
+    blankIconIds,
     hasLogos: visibleLogos.length > 0,
   })
 

@@ -1,166 +1,233 @@
-import base64
+import copy
+import shutil
+
 import pytest
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
 
 from app.deps import get_db
 from app.main import app
-from app.routes.shares import CreateShareRequest
-from tests.helpers import make_png
+
+_ICON = "data:image/svg+xml;base64,PHN2Zy8+"
 
 
-def _valid_png_b64() -> str:
-    png_bytes = make_png(1, 1, [[255, 0, 0]])
-    return "data:image/png;base64," + base64.b64encode(png_bytes).decode("ascii")
+def _payload(**overrides) -> dict:
+    payload = {
+        "username": "octocat",
+        "title": "Octo Stack",
+        "defaults": {
+            "theme": "paper",
+            "size": "readme",
+            "sort_by": "most-used",
+            "max_logos": 100,
+        },
+        "scene": {
+            "canvas": {"width": 1400, "height": 900},
+            "seed": "octocat",
+            "nodes": [
+                {
+                    "slug": "react",
+                    "name": "React",
+                    "count": 10,
+                    "x": 0.4,
+                    "y": 0.5,
+                    "r": 0.03,
+                    "chip": "auto",
+                    "letter": "R",
+                    "icon": _ICON,
+                    "icon_light": "",
+                    "icon_dark": "",
+                },
+                {
+                    "slug": "python",
+                    "name": "Python",
+                    "count": 5,
+                    "x": 0.6,
+                    "y": 0.4,
+                    "r": 0.025,
+                    "chip": "dark",
+                    "letter": "P",
+                    "icon": "",
+                    "icon_light": _ICON,
+                    "icon_dark": _ICON,
+                },
+            ],
+        },
+    }
+    payload.update(copy.deepcopy(overrides))
+    return payload
 
 
-def test_create_share_valid_payload():
-    req = CreateShareRequest(
-        username="octocat",
-        svg_data="<svg></svg>",
-        png_base64=_valid_png_b64(),
-        title="My Cloud",
-    )
-    assert req.username == "octocat"
-    assert req.svg_data == "<svg></svg>"
+class MemoryShareDB:
+    def __init__(self):
+        self.saved: dict[str, dict] = {}
+
+    async def upsert_share(self, doc: dict) -> str:
+        self.saved[doc["share_id"]] = doc
+        return doc["share_id"]
+
+    async def get_share(self, share_id: str):
+        return self.saved.get(share_id)
 
 
-def test_create_share_rejects_invalid_svg_and_png():
-    with pytest.raises(ValidationError):
-        CreateShareRequest(svg_data="<div>not svg</div>", png_base64="")
-
-    with pytest.raises(ValidationError):
-        CreateShareRequest(svg_data="<svg></svg>", png_base64="not-valid-base64!!!")
-
-    non_png_b64 = base64.b64encode(b"not-a-png-header").decode("ascii")
-    with pytest.raises(ValidationError):
-        CreateShareRequest(svg_data="<svg></svg>", png_base64=non_png_b64)
-
-    with pytest.raises(ValidationError):
-        CreateShareRequest(
-            svg_data="<svg></svg>",
-            png_base64="data:image/jpeg;base64," + base64.b64encode(b"jpg").decode("ascii"),
-        )
-
-
-def test_share_cloud_png_returns_422_on_corrupt_stored_data():
-    class CorruptDB:
-        async def fetch_png(self, share_id: str):
-            return "not-valid-base64!!!"
-
-    app.dependency_overrides[get_db] = lambda: CorruptDB()
+@pytest.fixture()
+def client_and_db():
+    db = MemoryShareDB()
+    app.dependency_overrides[get_db] = lambda: db
     try:
-        client = TestClient(app)
-        resp = client.get("/s/s_bad123/cloud.png")
-        assert resp.status_code == 422
+        yield TestClient(app), db
     finally:
         app.dependency_overrides.clear()
 
 
-class TestShareRoutes:
-    def _memory_db(self):
-        saved = {}
-
-        class MemoryShareDB:
-            async def create_share(self, username: str, base64: str, svg_data: str, share_id: str):
-                saved[share_id] = {
-                    "username": username,
-                    "png_base64": base64,
-                    "svg_data": svg_data,
-                }
-                return share_id
-
-            async def fetch_svg(self, share_id: str):
-                doc = saved.get(share_id)
-                return doc["svg_data"] if doc else None
-
-            async def fetch_png(self, share_id: str):
-                doc = saved.get(share_id)
-                return doc["png_base64"] if doc else None
-
-        return MemoryShareDB()
-
-    def test_post_and_get_share_routes_end_to_end(self):
-        db = self._memory_db()
-        app.dependency_overrides[get_db] = lambda: db
-        try:
-            client = TestClient(app)
-            png_b64 = _valid_png_b64()
-            create_resp = client.post(
-                "/api/shares",
-                json={
-                    "username": "octocat",
-                    "svg_data": '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
-                    "png_base64": png_b64,
-                    "title": "Octocat Stack",
-                },
-            )
-            assert create_resp.status_code == 200
-            payload = create_resp.json()
-            share_id = payload["share_id"]
-            assert share_id.startswith("s_")
-            assert payload["svg_url"].endswith(f"/s/{share_id}/cloud.svg")
-            assert payload["png_url"].endswith(f"/s/{share_id}/cloud.png")
-
-            svg_resp = client.get(f"/s/{share_id}/cloud.svg")
-            assert svg_resp.status_code == 200
-            assert svg_resp.headers["content-type"].startswith("image/svg+xml")
-            assert (
-                svg_resp.headers["content-security-policy"]
-                == "default-src 'none'; style-src 'unsafe-inline'"
-            )
-            assert svg_resp.headers["content-disposition"] == "inline"
-            assert "<svg" in svg_resp.text
-
-            png_resp = client.get(f"/s/{share_id}/cloud.png")
-            assert png_resp.status_code == 200
-            assert png_resp.headers["content-type"].startswith("image/png")
-            assert png_resp.content.startswith(b"\x89PNG\r\n\x1a\n")
-
-            page_resp = client.get(f"/s/{share_id}")
-            assert page_resp.status_code == 200
-            assert f"/s/{share_id}/cloud.svg" in page_resp.text
-            assert 'property="og:image"' in page_resp.text
-        finally:
-            app.dependency_overrides.clear()
-
-    def test_post_shares_rejects_invalid_payloads_with_422(self):
-        app.dependency_overrides[get_db] = self._memory_db
-        try:
-            client = TestClient(app)
-            bad_svg = client.post("/api/shares", json={"svg_data": "<div>nope</div>"})
-            assert bad_svg.status_code == 422
-
-            bad_png = client.post(
-                "/api/shares",
-                json={"svg_data": "<svg></svg>", "png_base64": "not-base64!!!"},
-            )
-            assert bad_png.status_code == 422
-        finally:
-            app.dependency_overrides.clear()
-
-    def test_missing_share_returns_404(self):
-        app.dependency_overrides[get_db] = self._memory_db
-        try:
-            client = TestClient(app)
-            assert client.get("/s/s_missing").status_code == 404
-            assert client.get("/s/s_missing/cloud.svg").status_code == 404
-            assert client.get("/s/s_missing/cloud.png").status_code == 404
-        finally:
-            app.dependency_overrides.clear()
+def _create(client: TestClient, payload: dict) -> dict:
+    response = client.post("/api/shares", json=payload)
+    assert response.status_code == 200, response.text
+    return response.json()
 
 
-def test_create_share_svg_data_too_large():
-    too_large_svg = "x" * 2_000_001
-    with pytest.raises(ValidationError) as exc_info:
-        CreateShareRequest(svg_data=too_large_svg)
-    errors = exc_info.value.errors()
-    assert any("svg_data" in err["loc"] for err in errors)
+def test_create_share_response_shape(client_and_db):
+    client, _ = client_and_db
+    body = _create(client, _payload())
+
+    share_id = body["share_id"]
+    assert share_id.startswith("s_")
+    assert body["svg_url"].startswith(f"https://") or "/s/" in body["svg_url"]
+    assert "/s/" in body["svg_url"] and "/cloud.svg?" in body["svg_url"]
+    assert "/s/" in body["page_url"]
+    assert body["og_url"].endswith("/og.png")
+    assert len(body["variants"]) == 5
+    assert body["svg_url"] in body["markdown"]
 
 
-def test_create_share_png_base64_too_large():
-    too_large_png = "x" * 5_000_001
-    with pytest.raises(ValidationError) as exc_info:
-        CreateShareRequest(svg_data="<svg></svg>", png_base64=too_large_png)
-    errors = exc_info.value.errors()
-    assert any("png_base64" in err["loc"] for err in errors)
+def test_layout_id_is_deterministic(client_and_db):
+    client, _ = client_and_db
+    first = _create(client, _payload())
+    second = _create(client, _payload())
+    assert first["share_id"] == second["share_id"]
+
+
+def test_layout_changes_create_a_new_id(client_and_db):
+    client, _ = client_and_db
+    first = _create(client, _payload())
+
+    changed = _payload()
+    changed["scene"]["nodes"][0]["count"] = 99
+    second = _create(client, changed)
+
+    assert first["share_id"] != second["share_id"]
+
+
+def test_display_defaults_do_not_change_the_id(client_and_db):
+    client, _ = client_and_db
+    first = _create(client, _payload())
+
+    restyled = _payload()
+    restyled["defaults"]["theme"] = "ink"
+    restyled["defaults"]["size"] = "web"
+    restyled["defaults"]["sort_by"] = "least-used"
+    second = _create(client, restyled)
+
+    assert first["share_id"] == second["share_id"]
+
+
+def test_svg_route_headers(client_and_db):
+    client, _ = client_and_db
+    share_id = _create(client, _payload())["share_id"]
+
+    response = client.get(f"/s/{share_id}/cloud.svg")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("image/svg+xml")
+    assert (
+        response.headers["content-security-policy"]
+        == "default-src 'none'; style-src 'unsafe-inline'"
+    )
+    assert response.headers["content-disposition"] == "inline"
+    assert response.headers["cache-control"].startswith("public")
+    assert "<svg" in response.text
+
+
+def test_query_params_change_the_rendering(client_and_db):
+    client, _ = client_and_db
+    share_id = _create(client, _payload())["share_id"]
+
+    paper = client.get(f"/s/{share_id}/cloud.svg?theme=paper&size=web").text
+    ink = client.get(f"/s/{share_id}/cloud.svg?theme=ink&size=web").text
+    assert paper != ink
+    assert "#f7f3ea" in paper
+    assert "#0c0d0f" in ink
+
+    readme = client.get(f"/s/{share_id}/cloud.svg?size=readme").text
+    assert 'width="920"' in readme
+    assert 'height="540"' in readme
+
+    most = client.get(f"/s/{share_id}/cloud.svg?sort_by=most-used").text
+    least = client.get(f"/s/{share_id}/cloud.svg?sort_by=least-used").text
+    assert most != least
+
+    limited = client.get(f"/s/{share_id}/cloud.svg?max=1").text
+    assert limited.count('class="logo-item"') == 1
+
+
+def test_etag_returns_304(client_and_db):
+    client, _ = client_and_db
+    share_id = _create(client, _payload())["share_id"]
+
+    first = client.get(f"/s/{share_id}/cloud.svg")
+    etag = first.headers["etag"]
+    second = client.get(f"/s/{share_id}/cloud.svg", headers={"If-None-Match": etag})
+    assert second.status_code == 304
+
+
+def test_invalid_query_params_are_rejected(client_and_db):
+    client, _ = client_and_db
+    share_id = _create(client, _payload())["share_id"]
+
+    assert client.get(f"/s/{share_id}/cloud.svg?theme=nope").status_code == 422
+    assert client.get(f"/s/{share_id}/cloud.svg?size=huge").status_code == 422
+    assert client.get(f"/s/{share_id}/cloud.svg?max=0").status_code == 422
+
+
+def test_missing_share_returns_404(client_and_db):
+    client, _ = client_and_db
+    assert client.get("/s/s_missing").status_code == 404
+    assert client.get("/s/s_missing/cloud.svg").status_code == 404
+    assert client.get("/s/s_missing/cloud.png").status_code == 404
+    assert client.get("/s/s_missing/og.png").status_code == 404
+
+
+def test_share_page_contains_switcher(client_and_db):
+    client, _ = client_and_db
+    share_id = _create(client, _payload())["share_id"]
+
+    response = client.get(f"/s/{share_id}")
+    assert response.status_code == 200
+    assert 'id="cloud"' in response.text
+    assert f"/s/{share_id}/cloud.svg" in response.text
+    assert 'property="og:image"' in response.text
+    assert 'data-theme="ink"' in response.text
+
+
+def test_invalid_scene_payload_is_rejected(client_and_db):
+    client, _ = client_and_db
+    bad = _payload()
+    bad["scene"]["nodes"][0]["icon"] = "https://example.com/logo.svg"
+    assert client.post("/api/shares", json=bad).status_code == 422
+
+    too_many = _payload()
+    too_many["scene"]["nodes"] = too_many["scene"]["nodes"] * 251  # 502 nodes
+    assert client.post("/api/shares", json=too_many).status_code == 422
+
+
+@pytest.mark.skipif(shutil.which("rsvg-convert") is None, reason="rsvg-convert missing")
+def test_png_and_og_routes(client_and_db):
+    client, _ = client_and_db
+    share_id = _create(client, _payload())["share_id"]
+
+    png = client.get(f"/s/{share_id}/cloud.png?theme=ink&size=social")
+    assert png.status_code == 200
+    assert png.headers["content-type"].startswith("image/png")
+    assert png.content.startswith(b"\x89PNG\r\n\x1a\n")
+
+    og = client.get(f"/s/{share_id}/og.png")
+    assert og.status_code == 200
+    assert og.content.startswith(b"\x89PNG\r\n\x1a\n")

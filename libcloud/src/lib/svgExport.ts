@@ -1,4 +1,32 @@
+import type { Logo } from "../schemas";
+import { normalizeIcon } from "./color";
 import { presetCssVars, type CanvasSize, type Preset } from "./presets";
+
+export type SceneChip = "auto" | "dark" | "transparent";
+
+export interface SceneNodePayload {
+  slug: string;
+  name: string;
+  count: number;
+  /** Normalised against canvas width. */
+  x: number;
+  /** Normalised against canvas height. */
+  y: number;
+  /** Normalised against min(canvas width, canvas height). */
+  r: number;
+  chip: SceneChip;
+  letter: string;
+  /** Shared icon when light and dark variants are identical. */
+  icon: string;
+  icon_light: string;
+  icon_dark: string;
+}
+
+export interface ScenePayload {
+  canvas: { width: number; height: number };
+  seed: string;
+  nodes: SceneNodePayload[];
+}
 
 export async function svgToPngDataUrl(
   svg: string,
@@ -41,4 +69,73 @@ export function buildSvgString(
     clone.style.setProperty(name, value);
   }
   return new XMLSerializer().serializeToString(clone);
+}
+
+const round4 = (value: number) => Math.round(value * 10000) / 10000;
+
+function iconVariants(logo: Logo | undefined, blank: boolean) {
+  if (!logo || blank) {
+    return { icon: "", icon_light: "", icon_dark: "" };
+  }
+  const light = normalizeIcon(logo.icon_light || logo.icon) ?? logo.icon_light ?? logo.icon ?? "";
+  const dark = normalizeIcon(logo.icon_dark || logo.icon) ?? logo.icon_dark ?? logo.icon ?? "";
+  if (light && light === dark) {
+    return { icon: light, icon_light: "", icon_dark: "" };
+  }
+  return { icon: "", icon_light: light, icon_dark: dark };
+}
+
+/**
+ * Serialise the settled SVG canvas into a theme-agnostic layout snapshot.
+ *
+ * Positions come from the D3 transforms and the chip kind from the semantic
+ * data attributes on each node, so the backend can re-render the exact same
+ * cloud under any theme, size or sort order.
+ */
+export function buildScene(
+  source: SVGSVGElement,
+  options: {
+    logos: Logo[];
+    blankIconIds: Set<string>;
+    size: CanvasSize;
+    seed: string;
+  }
+): ScenePayload {
+  const { logos, blankIconIds, size, seed } = options;
+  const bySlug = new Map(logos.map((logo) => [logo.slug, logo]));
+  const minDimension = Math.min(size.width, size.height);
+
+  const nodes: SceneNodePayload[] = [];
+  for (const group of source.querySelectorAll<SVGGElement>("g.logo-node")) {
+    const match = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(
+      group.getAttribute("transform") || ""
+    );
+    const x = match ? Number(match[1]) : 0;
+    const y = match ? Number(match[2]) : 0;
+    const radius = Number(group.querySelector("circle")?.getAttribute("r") || 0);
+
+    const slug = group.dataset.slug || "";
+    const logo = bySlug.get(slug);
+    const blank = blankIconIds.has(logo?.id ?? "") || !logo?.icon;
+    const name = group.dataset.name || slug;
+    const chip = (group.dataset.chip as SceneChip | undefined) || "auto";
+
+    nodes.push({
+      slug,
+      name,
+      count: Number(group.dataset.count || 0),
+      x: round4(x / size.width),
+      y: round4(y / size.height),
+      r: round4(radius / minDimension),
+      chip,
+      letter: group.dataset.letter || name[0]?.toUpperCase() || "?",
+      ...iconVariants(logo, blank),
+    });
+  }
+
+  return {
+    canvas: { width: size.width, height: size.height },
+    seed,
+    nodes,
+  };
 }
