@@ -1,22 +1,27 @@
-from app.jobs import JobManager
-import base64
-import logging
-from app.client import GitHubAPIError, GraphGithubClient
-from collections import defaultdict
 import asyncio
-import tempfile
-from app.constants import SLUG_MAP, TARGETS
-from app.queries import REPO_DEP_QUERY, REPOS_QUERY
-from app.parsers import DependencyParser
-from app.models import PKGInfo, merge_pkg_dicts
+import base64
+from collections import defaultdict
+import io
+import logging
+import os
 from pathlib import Path
-from app.deps import get_db
-from app.storage import DepsDB 
-from app.config import settings
-import time 
+import shutil
+import tarfile
+import tempfile
+import time
 from typing import Optional
-import os 
-import httpx 
+
+import httpx
+
+from app.client import GitHubAPIError, GraphGithubClient
+from app.config import settings
+from app.constants import SLUG_MAP, TARGETS
+from app.deps import get_db
+from app.jobs import JobManager
+from app.models import PKGInfo, merge_pkg_dicts
+from app.parsers import DependencyParser
+from app.queries import REPO_DEP_QUERY, REPOS_QUERY
+from app.storage import DepsDB
 
 
 log = logging.getLogger(__name__)
@@ -31,11 +36,15 @@ def get_scan_semaphore() -> asyncio.Semaphore:
     return _SCAN_SEMAPHORE
 
 
-def _read_file_text(path: Path) -> str:
+def _decode_bytes(raw: bytes) -> str:
     try:
-        return path.read_text(encoding="utf-8-sig")
+        return raw.decode("utf-8-sig")
     except UnicodeDecodeError:
-        return path.read_text(encoding="utf-16")
+        return raw.decode("utf-16")
+
+
+def _read_file_text(path: Path) -> str:
+    return _decode_bytes(path.read_bytes())
 
 
 class GraphGithubAPI:
@@ -74,16 +83,92 @@ class GraphGithubAPI:
     async def __aexit__(self, *args):
         await self.aclose()
 
+    def _ingest_manifest_text(self, content: str, origin: str, rel_path: str, pkg_dic: dict[str, PKGInfo], repo: str = ""):
+        before = len(pkg_dic)
+        sub_dic = self.parser.parser(content, origin, repo_owner=self.username, repo_name=repo)
+        merge_pkg_dicts(pkg_dic, sub_dic)
+        extracted = len(pkg_dic) - before
+        log.info("  │    %-50s → %d package(s)", rel_path, extracted)
+
     def _ingest_manifest_file(self, file_path: Path, origin: str, pkg_dic: dict[str, PKGInfo], root: Path, repo: str = ""):
         try:
-            before = len(pkg_dic)
             content = _read_file_text(file_path)
-            sub_dic = self.parser.parser(content, origin, repo_owner=self.username, repo_name=repo)
-            merge_pkg_dicts(pkg_dic, sub_dic)
-            extracted = len(pkg_dic) - before
-            log.info("  │    %-50s → %d package(s)", str(file_path.relative_to(root)), extracted)
+            self._ingest_manifest_text(content, origin, str(file_path.relative_to(root)), pkg_dic, repo=repo)
         except Exception as e:
             log.warning("  │    failed to parse %s: %s", file_path, e)
+
+    async def _fetch_tarball_bytes(self, repo: str) -> Optional[bytes]:
+        archive_url = f"https://github.com/{self.username}/{repo}/archive/HEAD.tar.gz"
+        try:
+            res = await self.ghc.client.get(archive_url, follow_redirects=True, timeout=25.0)
+            if res.status_code == 200:
+                return res.content
+            if res.status_code in (401, 403, 404) and self.token:
+                api_url = f"https://api.github.com/repos/{self.username}/{repo}/tarball"
+                headers = {"Authorization": f"Bearer {self.token}"}
+                res = await self.ghc.client.get(api_url, headers=headers, follow_redirects=True, timeout=25.0)
+                if res.status_code == 200:
+                    return res.content
+        except Exception as e:
+            log.warning("  │  tarball fetch failed for %s/%s: %s", self.username, repo, e)
+        return None
+
+    def _scan_tarball_bytes(self, raw_bytes: bytes, pkg_dic: dict[str, PKGInfo], repo: str = "") -> None:
+        ignore_parts = {"node_modules", ".venv", "venv", ".git", "target"}
+        target_set = set(TARGETS)
+        docker_targets = {"dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yaml"}
+        found_by_target: dict[str, list[tuple[str, tarfile.TarInfo]]] = defaultdict(list)
+        wf_members: list[tuple[str, tarfile.TarInfo]] = []
+
+        with tarfile.open(fileobj=io.BytesIO(raw_bytes), mode="r:gz") as tf:
+            for member in tf.getmembers():
+                if not member.isfile() or "/" not in member.name:
+                    continue
+                rel_path = member.name.split("/", 1)[1]
+                parts = Path(rel_path).parts
+                if not parts or any(p in ignore_parts for p in parts[:-1]):
+                    continue
+                fname = parts[-1]
+                if fname in target_set:
+                    found_by_target[fname].append((rel_path, member))
+                if parts[:-1] == (".github", "workflows") and fname.endswith((".yml", ".yaml")):
+                    wf_members.append((rel_path, member))
+
+            for target in TARGETS:
+                matches = found_by_target.get(target)
+                if not matches:
+                    continue
+                if target.lower() in docker_targets:
+                    pkg = pkg_dic["Docker"]
+                    pkg.count += 1
+                    pkg.dep_origin = "docker"
+                    pkg.raw_names.add("docker")
+                    log.info("  │  ✓ Docker detected from %s in %s", target, repo)
+                    continue
+                matches.sort(key=lambda item: item[0])
+                log.info("  │  found %d × %s", len(matches), target)
+                for rel_path, member in matches:
+                    extracted = tf.extractfile(member)
+                    if extracted is None:
+                        continue
+                    try:
+                        content = _decode_bytes(extracted.read())
+                        self._ingest_manifest_text(content, target, rel_path, pkg_dic, repo=repo)
+                    except Exception as e:
+                        log.warning("  │    failed to parse %s: %s", rel_path, e)
+
+            if wf_members:
+                wf_members.sort(key=lambda item: item[0])
+                log.info("  │  found %d × workflow file(s)", len(wf_members))
+                for rel_path, member in wf_members:
+                    extracted = tf.extractfile(member)
+                    if extracted is None:
+                        continue
+                    try:
+                        content = _decode_bytes(extracted.read())
+                        self._ingest_manifest_text(content, rel_path, rel_path, pkg_dic, repo=repo)
+                    except Exception as e:
+                        log.warning("  │    failed to parse %s: %s", rel_path, e)
 
     async def _emit_packages(self, repo: str, packages: dict[str, PKGInfo]):
         if not packages or not self.job_manager:
@@ -345,7 +430,41 @@ class GraphGithubAPI:
                     })
                 return pkg_dic
 
-        log.info("  │  path: git-clone fallback (no dependency graph)")
+        log.info("  │  path: tarball fallback (no dependency graph)")
+        tar_bytes = await self._fetch_tarball_bytes(repo)
+        if tar_bytes is not None:
+            try:
+                self._scan_tarball_bytes(tar_bytes, pkg_dic, repo=repo)
+                await self._emit_packages(repo, pkg_dic)
+                if self.job_manager:
+                    await self.job_manager.emit("repo.scan.done", {
+                        "repo": repo,
+                        "index": index,
+                        "cache_hit": False,
+                        "ms": time.time() - start,
+                        "package_count": len(pkg_dic),
+                    })
+                await self.dep_db.save_repo_deps(username=self.username, repo=repo, repo_sha=repo_sha, pkg_dic=pkg_dic)
+                log.info("  └─ total: %d unique packages", len(pkg_dic))
+                return pkg_dic
+            except Exception as e:
+                log.warning("  │  tarball parse failed for %s/%s: %s — falling back to git clone", self.username, repo, e)
+                pkg_dic.clear()
+
+        if not shutil.which("git"):
+            log.warning("  │  tarball unavailable and git is not installed for %s/%s — skipping", self.username, repo)
+            await self._emit_packages(repo, pkg_dic)
+            if self.job_manager:
+                await self.job_manager.emit("repo.scan.done", {
+                    "repo": repo,
+                    "index": index,
+                    "cache_hit": False,
+                    "ms": time.time() - start,
+                    "package_count": len(pkg_dic),
+                })
+            return pkg_dic
+
+        log.info("  │  path: git-clone fallback (tarball unavailable)")
         clone_url = f"https://github.com/{self.username}/{repo}.git"
 
         with tempfile.TemporaryDirectory() as tmp_dir:

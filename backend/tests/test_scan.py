@@ -193,6 +193,7 @@ class TestCloneFallbackPackageEvents:
             return FakeProcess()
 
         monkeypatch.setattr(api.ghc, "execute", fake_execute)
+        monkeypatch.setattr(api, "_fetch_tarball_bytes", AsyncMock(return_value=None))
         monkeypatch.setattr("app.services.scanning.asyncio.create_subprocess_exec", fake_subprocess)
         monkeypatch.setattr("app.services.scanning.tempfile.TemporaryDirectory", lambda: contextlib.nullcontext(tmp_path))
 
@@ -409,6 +410,7 @@ class TestDependencyGraphAndEmptyRepoCaching:
 
         api.dep_db = RecordingDepDB()
         api.ghc.execute = AsyncMock(return_value={"repository": {}})
+        monkeypatch.setattr(api, "_fetch_tarball_bytes", AsyncMock(return_value=None))
         captured = {}
 
         class FailedProcess:
@@ -546,6 +548,7 @@ class TestEmptyRepoFilteringAndSingleWalk:
                 yield dirpath, dirnames, filenames
 
         api.ghc.execute = AsyncMock(return_value={"repository": {}})
+        monkeypatch.setattr(api, "_fetch_tarball_bytes", AsyncMock(return_value=None))
         monkeypatch.setattr("app.services.scanning.asyncio.create_subprocess_exec", AsyncMock(return_value=FakeProcess()))
         monkeypatch.setattr("app.services.scanning.tempfile.TemporaryDirectory", lambda: contextlib.nullcontext(tmp_path))
         monkeypatch.setattr("app.services.scanning.os.walk", tracking_walk)
@@ -559,3 +562,77 @@ class TestEmptyRepoFilteringAndSingleWalk:
         assert "GitHub Actions" in pkg_dic
         assert "left-pad" not in pkg_dic
         assert not any("node_modules" in d for d in visited_dirs)
+
+    @pytest.mark.anyio
+    async def test_tarball_fallback_parses_manifests_and_workflows_without_git(self, monkeypatch):
+        import io
+        import tarfile
+        from unittest.mock import AsyncMock
+        from app.services.scanning import GraphGithubAPI
+        from tests.helpers import RecordingJobManager
+
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+            def add_file(rel: str, content: str):
+                raw = content.encode("utf-8")
+                info = tarfile.TarInfo(name=f"demo-deadbeef/{rel}")
+                info.size = len(raw)
+                tf.addfile(info, io.BytesIO(raw))
+
+            add_file("package.json", '{"dependencies": {"react": "^18.0.0"}}')
+            add_file("node_modules/left-pad/package.json", '{"dependencies": {"left-pad": "^1.0.0"}}')
+            add_file(".github/workflows/ci.yml", "jobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n")
+            add_file("Dockerfile", "FROM python:3.12-slim\n")
+
+        class FakeResp:
+            status_code = 200
+            content = buf.getvalue()
+
+        api = GraphGithubAPI("test_user", job_manager=RecordingJobManager())
+        api.dep_db = type("StubDB", (), {
+            "get_repo_deps": AsyncMock(return_value=None),
+            "save_repo_deps": AsyncMock(return_value={}),
+        })()
+        api.ghc.execute = AsyncMock(return_value={"repository": {}})
+        api.ghc.client.get = AsyncMock(return_value=FakeResp())
+        monkeypatch.setattr(
+            "app.services.scanning.asyncio.create_subprocess_exec",
+            AsyncMock(side_effect=AssertionError("git clone should not run when tarball succeeds")),
+        )
+
+        try:
+            pkg_dic = await api.fetch_repo_deps("demo")
+        finally:
+            await api.aclose()
+
+        assert "React" in pkg_dic
+        assert "GitHub Actions" in pkg_dic
+        assert "Docker" in pkg_dic
+        assert "left-pad" not in pkg_dic
+
+    @pytest.mark.anyio
+    async def test_missing_git_skips_cleanly_when_tarball_unavailable(self, monkeypatch):
+        from unittest.mock import AsyncMock
+        from app.services.scanning import GraphGithubAPI
+        from tests.helpers import RecordingJobManager
+
+        class NotFoundResp:
+            status_code = 404
+            content = b""
+
+        api = GraphGithubAPI("test_user", token="tok-123", job_manager=RecordingJobManager())
+        api.dep_db = type("StubDB", (), {
+            "get_repo_deps": AsyncMock(return_value=None),
+            "save_repo_deps": AsyncMock(return_value={}),
+        })()
+        api.ghc.execute = AsyncMock(return_value={"repository": {}})
+        api.ghc.client.get = AsyncMock(return_value=NotFoundResp())
+        monkeypatch.setattr("app.services.scanning.shutil.which", lambda _: None)
+
+        try:
+            pkg_dic = await api.fetch_repo_deps("missing-repo")
+        finally:
+            await api.aclose()
+
+        assert pkg_dic == {}
+        assert api.ghc.client.get.await_count == 2  # public archive, then authenticated API tarball
