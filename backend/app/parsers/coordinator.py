@@ -32,6 +32,7 @@ class DependencyParser:
         pkg_origin: str,
         repo_owner: str = "",
         repo_name: str = "",
+        exclude: Optional[set[str]] = None,
     ) -> defaultdict[str, PKGInfo]:
         pkg_dic = defaultdict(PKGInfo)
         fname = Path(pkg_origin).name
@@ -40,7 +41,13 @@ class DependencyParser:
         if not parse_fn:
             return pkg_dic
 
+        manifest_lang = detect_lang(pkg_origin)
         for raw in parse_fn(pkg_content):
+            if exclude and raw.strip().lower() in exclude:
+                self._record_filtered(
+                    raw, raw, pkg_origin, fname, manifest_lang or "", "workspace_member"
+                )
+                continue
             norm, lang = self.normalize_pkg(
                 raw, pkg_origin, repo_owner=repo_owner, repo_name=repo_name
             )

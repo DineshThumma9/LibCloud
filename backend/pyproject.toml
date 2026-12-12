@@ -35,3 +35,6 @@ testpaths = ["tests"]
 dev = [
     "pytest>=9.2.0",
 ]
+ml = [
+    "scikit-learn>=1.6",
+]

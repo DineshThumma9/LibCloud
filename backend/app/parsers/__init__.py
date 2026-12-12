@@ -5,7 +5,7 @@ from app.parsers.jvm import parse_gradle, parse_pom_xml
 from app.parsers.python import parse_pipfile, parse_pyproject, parse_requirements
 from app.parsers.registry import FILE_PARSERS, find_parser
 from app.parsers.ruby import parse_gemfile
-from app.parsers.rust import parse_cargo_toml
+from app.parsers.rust import cargo_workspace_names, parse_cargo_toml
 from app.parsers.workflow import parse_workflow
 
 __all__ = [
@@ -20,6 +20,7 @@ __all__ = [
     "parse_gradle",
     "parse_go_mod",
     "parse_cargo_toml",
+    "cargo_workspace_names",
     "parse_gemfile",
     "parse_workflow",
 ]

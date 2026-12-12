@@ -19,7 +19,7 @@ from app.constants import SLUG_MAP, TARGETS
 from app.deps import get_db
 from app.jobs import JobManager
 from app.models import PKGInfo, merge_pkg_dicts
-from app.parsers import DependencyParser
+from app.parsers import DependencyParser, cargo_workspace_names
 from app.queries import REPO_DEP_QUERY, REPOS_QUERY
 from app.storage import DepsDB
 
@@ -83,17 +83,19 @@ class GraphGithubAPI:
     async def __aexit__(self, *args):
         await self.aclose()
 
-    def _ingest_manifest_text(self, content: str, origin: str, rel_path: str, pkg_dic: dict[str, PKGInfo], repo: str = ""):
+    def _ingest_manifest_text(self, content: str, origin: str, rel_path: str, pkg_dic: dict[str, PKGInfo], repo: str = "", exclude: Optional[set[str]] = None):
         before = len(pkg_dic)
-        sub_dic = self.parser.parser(content, origin, repo_owner=self.username, repo_name=repo)
+        sub_dic = self.parser.parser(
+            content, origin, repo_owner=self.username, repo_name=repo, exclude=exclude
+        )
         merge_pkg_dicts(pkg_dic, sub_dic)
         extracted = len(pkg_dic) - before
         log.info("  │    %-50s → %d package(s)", rel_path, extracted)
 
-    def _ingest_manifest_file(self, file_path: Path, origin: str, pkg_dic: dict[str, PKGInfo], root: Path, repo: str = ""):
+    def _ingest_manifest_file(self, file_path: Path, origin: str, pkg_dic: dict[str, PKGInfo], root: Path, repo: str = "", exclude: Optional[set[str]] = None):
         try:
             content = _read_file_text(file_path)
-            self._ingest_manifest_text(content, origin, str(file_path.relative_to(root)), pkg_dic, repo=repo)
+            self._ingest_manifest_text(content, origin, str(file_path.relative_to(root)), pkg_dic, repo=repo, exclude=exclude)
         except Exception as e:
             log.warning("  │    failed to parse %s: %s", file_path, e)
 
@@ -134,6 +136,22 @@ class GraphGithubAPI:
                 if parts[:-1] == (".github", "workflows") and fname.endswith((".yml", ".yaml")):
                     wf_members.append((rel_path, member))
 
+            cargo_exclude: set[str] = set()
+            cargo_members = found_by_target.get("Cargo.toml")
+            if cargo_members:
+                cargo_contents = []
+                for _, member in cargo_members:
+                    extracted = tf.extractfile(member)
+                    if extracted is None:
+                        continue
+                    try:
+                        cargo_contents.append(_decode_bytes(extracted.read()))
+                    except Exception:
+                        pass
+                cargo_exclude = cargo_workspace_names(cargo_contents)
+                if cargo_exclude:
+                    log.info("  │  rust workspace: excluding %d local crate name(s)", len(cargo_exclude))
+
             for target in TARGETS:
                 matches = found_by_target.get(target)
                 if not matches:
@@ -153,7 +171,10 @@ class GraphGithubAPI:
                         continue
                     try:
                         content = _decode_bytes(extracted.read())
-                        self._ingest_manifest_text(content, target, rel_path, pkg_dic, repo=repo)
+                        self._ingest_manifest_text(
+                            content, target, rel_path, pkg_dic, repo=repo,
+                            exclude=cargo_exclude if target == "Cargo.toml" else None,
+                        )
                     except Exception as e:
                         log.warning("  │    failed to parse %s: %s", rel_path, e)
 
@@ -533,6 +554,19 @@ class GraphGithubAPI:
                         if is_workflow_dir and (fname.endswith(".yml") or fname.endswith(".yaml")):
                             wf_files.append(fpath)
 
+                cargo_exclude: set[str] = set()
+                cargo_files = found_by_target.get("Cargo.toml")
+                if cargo_files:
+                    cargo_contents = []
+                    for cargo_file in cargo_files:
+                        try:
+                            cargo_contents.append(_read_file_text(cargo_file))
+                        except Exception:
+                            pass
+                    cargo_exclude = cargo_workspace_names(cargo_contents)
+                    if cargo_exclude:
+                        log.info("  │  rust workspace: excluding %d local crate name(s)", len(cargo_exclude))
+
                 for target in TARGETS:
                     found_files = found_by_target.get(target)
                     if not found_files:
@@ -546,7 +580,10 @@ class GraphGithubAPI:
                         continue
                     log.info("  │  found %d × %s", len(found_files), target)
                     for pkgfile in found_files:
-                        self._ingest_manifest_file(pkgfile, target, pkg_dic, root, repo=repo)
+                        self._ingest_manifest_file(
+                            pkgfile, target, pkg_dic, root, repo=repo,
+                            exclude=cargo_exclude if target == "Cargo.toml" else None,
+                        )
 
                 if wf_files:
                     log.info("  │  found %d × workflow file(s)", len(wf_files))

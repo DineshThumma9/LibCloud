@@ -2,6 +2,7 @@ import pytest
 
 from app.normalization import LANG_PACKS
 from app.parsers import DependencyParser, parse_pipfile, parse_workflow
+from app.parsers.rust import cargo_workspace_names, parse_cargo_toml
 
 
 class TestPipfileParser:
@@ -140,3 +141,58 @@ async def test_maven_pom_xml_is_parsed_once_for_deps_and_urls(monkeypatch):
     assert links.github_owner == "example"
     assert links.github_repo == "proj"
     assert links.custom_domain == "example.org"
+
+
+class TestCargoWorkspace:
+    ROOT = """
+[workspace]
+members = ["crates/settings", "crates/ui"]
+
+[workspace.dependencies]
+settings = { path = "crates/settings" }
+ui = { path = "crates/ui" }
+serde = { version = "1", features = ["derive"] }
+
+[package]
+name = "zed"
+
+[dependencies]
+settings.workspace = true
+ui.workspace = true
+serde.workspace = true
+reqwest = "0.12"
+local_helper = { path = "../local_helper" }
+"""
+
+    MEMBER = """
+[package]
+name = "settings"
+
+[dependencies]
+ui.workspace = true
+reqwest = "0.12"
+"""
+
+    def test_parser_skips_path_dependencies(self):
+        # A local path dependency never appears as a registry crate.
+        assert "local_helper" not in parse_cargo_toml(self.ROOT)
+        assert "reqwest" in parse_cargo_toml(self.MEMBER)
+
+    def test_workspace_names_collect_local_crates(self):
+        names = cargo_workspace_names([self.ROOT, self.MEMBER])
+        assert {"settings", "ui", "zed", "local_helper"} <= names
+
+    def test_dependency_parser_excludes_workspace_members(self):
+        parser = DependencyParser()
+        exclude = cargo_workspace_names([self.ROOT, self.MEMBER])
+        pkg_dic = parser.parser(
+            self.MEMBER,
+            "crates/settings/Cargo.toml",
+            repo_owner="zed-industries",
+            repo_name="zed",
+            exclude=exclude,
+        )
+        assert "ui" not in pkg_dic
+        assert "settings" not in pkg_dic
+        assert "Reqwest" in pkg_dic
+        assert any(r["reason"] == "workspace_member" for r in parser.can_records)

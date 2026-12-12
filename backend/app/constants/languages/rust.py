@@ -91,6 +91,9 @@ NOISE_RUST = {
     "regex", "wait-timeout", "urlencoding", "rpassword", "include_dir",
     "diffy", "grep-matcher", "grep-regex", "pollster", "self_update",
     "ab_glyph",
+    # Dev/test-only helpers seen repeatedly in Dec 10 failures
+    "pretty_assertions", "indoc", "unindent", "ctor", "shellexpand",
+    "async-recursion", "async-tar",
 }
 
 
