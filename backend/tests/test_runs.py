@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from app.models import PKGInfo
 from app.reporting.runs import RunContext, sanitize_username
 from app.services.pipeline import _build_details, _build_summary, run_pipeline
 from app.storage.runs import RunStore
@@ -175,11 +176,38 @@ class TestRunSummary:
             "count": 3,
             "method": "cdn_catalog",
             "source_url": "https://cdn.simpleicons.org/react",
+            "raw_name": "",
+            "language": "",
+            "dep_origin": "",
+            "origin_path": "",
         }]
         assert details["failures"] == resolver.failed_icons
         assert details["unnormalized"] == [{"cleaned_name": "unknown", "count": 2}]
         assert details["filtered"] == api.parser.can_records
         assert details["validation"] == resolver.validation_failures
+
+
+def test_build_details_carries_dependency_metadata():
+    api = SimpleNamespace(parser=SimpleNamespace(unnormalized_rows=lambda: [], can_records=[]))
+    resolver = SimpleNamespace(
+        resolved_methods={"React": "cdn_catalog"},
+        resolved_urls={"React": "https://cdn.simpleicons.org/react"},
+        failed_icons=[],
+        validation_failures=[],
+    )
+    pkg = PKGInfo(
+        count=3,
+        dep_origin="ts",
+        raw_names={"react@18.2.0"},
+        manifest="package.json",
+        origin_paths={"apps/web/package.json"},
+    )
+    details = _build_details(api, resolver, [("React", "icon", 3)], {"React": pkg})
+    row = details["resolved"][0]
+    assert row["raw_name"] == "react@18.2.0"
+    assert row["language"] == "ts"
+    assert row["dep_origin"] == "package.json"
+    assert row["origin_path"] == "apps/web/package.json"
 
 
 class TestPipelineRecording:
@@ -255,6 +283,10 @@ class TestPipelineRecording:
             "count": 1,
             "method": "cdn_catalog",
             "source_url": "https://cdn.simpleicons.org/react",
+            "raw_name": "",
+            "language": "",
+            "dep_origin": "",
+            "origin_path": "",
         }]
 
     @pytest.mark.anyio

@@ -417,6 +417,8 @@ class PKGInfo(BaseModel):
     dep_origin: str = ""
     count: int = 0
     raw_names: set[str] = Field(default_factory=set)
+    manifest: str = ""
+    origin_paths: set[str] = Field(default_factory=set)
     icon: Optional[str] = None
 
     def merge(self, other: PKGInfo) -> PKGInfo:
@@ -425,7 +427,10 @@ class PKGInfo(BaseModel):
         self.count += other.count
         if not self.dep_origin and other.dep_origin:
             self.dep_origin = other.dep_origin
+        if not self.manifest and other.manifest:
+            self.manifest = other.manifest
         self.raw_names |= other.raw_names
+        self.origin_paths |= other.origin_paths
         return self
 
 
@@ -437,7 +442,9 @@ def merge_pkg_dicts(target: dict[str, PKGInfo], source: dict[str, PKGInfo]) -> d
             target[norm] = PKGInfo(
                 count=info.count,
                 dep_origin=info.dep_origin,
-                raw_names=set(info.raw_names)
+                raw_names=set(info.raw_names),
+                manifest=info.manifest,
+                origin_paths=set(info.origin_paths),
             )
     return target
 

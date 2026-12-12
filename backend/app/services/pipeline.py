@@ -52,16 +52,28 @@ def _build_summary(
     return summary
 
 
-def _build_details(api: Optional[GraphGithubAPI], resolver: Optional[ImageResolver], badge_items):
+def _build_details(
+    api: Optional[GraphGithubAPI],
+    resolver: Optional[ImageResolver],
+    badge_items,
+    pkg_dic: Optional[dict] = None,
+):
     parser = api.parser if api else None
     resolved = []
     for norm_name, _icon, count in badge_items:
+        info = (pkg_dic or {}).get(norm_name)
+        raw_names = sorted(info.raw_names) if info else []
+        origin_paths = sorted(info.origin_paths) if info else []
         resolved.append({
             "slug": SLUG_MAP.get(norm_name, norm_name).lower(),
             "norm_name": norm_name,
             "count": count,
             "method": resolver.resolved_methods.get(norm_name, "unknown") if resolver else "unknown",
             "source_url": resolver.resolved_urls.get(norm_name, "") if resolver else "",
+            "raw_name": raw_names[0] if raw_names else "",
+            "language": info.dep_origin if info else "",
+            "dep_origin": info.manifest if info else "",
+            "origin_path": origin_paths[0] if origin_paths else "",
         })
 
     return {
@@ -137,7 +149,7 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
             package_count=len(pkg_dic),
             resolved_count=len(badge_items),
         )
-        details = _build_details(api, resolver, badge_items)
+        details = _build_details(api, resolver, badge_items, pkg_dic)
         if db is not None:
             try:
                 await db.run_store.finish_run(run, summary, **details)

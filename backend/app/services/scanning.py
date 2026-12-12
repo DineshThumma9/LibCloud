@@ -345,6 +345,8 @@ class GraphGithubAPI:
                         pkg.count += count
                         pkg.dep_origin = lang or dep_origin
                         pkg.raw_names.update(raw_names)
+                        pkg.manifest = data.get("manifest", "") or pkg.manifest
+                        pkg.origin_paths.update(data.get("origin_paths", []))
                 else:
                     norm, _ = self.parser.normalize_pkg(norm_key, "", repo_owner=self.username, repo_name=repo)
                     if norm:
@@ -413,12 +415,13 @@ class GraphGithubAPI:
                         pkg = pkg_dic[norm_dep]
                         pkg.count += 1
                         pkg.dep_origin = lang
+                        pkg.manifest = raw_fname
                         pkg.raw_names.add(raw_dep)
 
                         delta = manifest_pkgs.get(norm_dep)
                         if delta is None:
                             manifest_pkgs[norm_dep] = PKGInfo(
-                                count=1, dep_origin=lang, raw_names={raw_dep}
+                                count=1, dep_origin=lang, raw_names={raw_dep}, manifest=raw_fname
                             )
                         else:
                             delta.count += 1

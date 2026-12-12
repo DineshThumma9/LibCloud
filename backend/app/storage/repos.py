@@ -44,7 +44,13 @@ class RepoStore(BaseStore):
     async def save_repo_deps(self, username: str, repo: str, repo_sha: str, pkg_dic: dict):
         user_repo_key = f"{username}/{repo}"
         serializable_pkg_dic = {
-            k: {"count": v.count, "dep_origin": v.dep_origin, "raw_names": list(v.raw_names)}
+            k: {
+                "count": v.count,
+                "dep_origin": v.dep_origin,
+                "raw_names": list(v.raw_names),
+                "manifest": v.manifest,
+                "origin_paths": list(v.origin_paths),
+            }
             for k, v in pkg_dic.items()
         }
         self._lru_set(

@@ -55,6 +55,8 @@ class DependencyParser:
                 pkg = pkg_dic[norm]
                 pkg.count += 1
                 pkg.dep_origin = lang
+                pkg.manifest = fname
+                pkg.origin_paths.add(pkg_origin)
                 pkg.raw_names.add(raw)
         return pkg_dic
 
