@@ -83,11 +83,14 @@ current run's CSVs onto it:
 
 | column | meaning |
 |---|---|
-| `FP` | resolved name whose icon came from another catalog brand's domain, or a brand icon reused by >=3 unrelated names |
+| `FP` | resolved name whose icon came from another catalog brand's domain, or whose brand icon has no lexical relation to the name |
 | `over-filt` | `noise_blocklist` name inside a cohesive family that contains >=2 resolved names |
 | `recover` | failed/unnormalized name with top1 catalog cosine >= 0.55 and margin >= 0.10 |
 
-These are **review candidates**, not labels. The source-domain rule still fires
-on org-owned packages (`hf-xet` served from huggingface.co) and the reuse rule on
-abbreviation brands (`JWT` vs JSON Web Tokens), so expect roughly half to be
-false alarms when you eyeball them.
+These are **review candidates**, not labels. Measured on the 5-user run
+(Wei-Shaw, koala73, ccch1mneyyy, jamiepine, nwparker): 7 unique FP flags, of
+which 2 were genuine (`Requests -> pypi`, `Bcrypt -> javascript`); the rest were
+parent-brand / abbreviation cases (`JWT -> JSON Web Tokens`, `GSAP -> GreenSock`,
+`Oxlint -> Oxc`, `hf-xet` served by huggingface.co, `path` as a Node builtin).
+Name-based FP detection tops out around here -- catching wrong *images* needs
+perceptual hashing, not text.

@@ -248,7 +248,7 @@ def audit(
     *,
     ranking: dict[str, list[tuple[str, float]]],
     global_resolved: dict[str, str],
-    global_reuse: Counter,
+    names_by_slug: dict[str, set[str]],
     catalog_slugs: set[str],
     family_of: dict[str, int],
     families: Families,
@@ -275,7 +275,7 @@ def audit(
             continue
         brands = ranking[name]
         own = next((sim for brand, sim in brands if brand == slug), 0.0)
-        shared = global_reuse.get(slug, 0)
+        sharing = names_by_slug.get(slug, set())
         source_brand = host_brand(row.get("source_url", ""))
         slug_lexeme = norm_lexeme(slug) + "|" + norm_lexeme(name)
         if (
@@ -287,9 +287,10 @@ def audit(
             rep.fp_flags.append(
                 (name, slug, f"served from another brand's domain ('{source_brand}')")
             )
-        elif slug in catalog_slugs and shared >= 3 and own < 0.2:
+        elif slug in catalog_slugs and own < 0.15:
+            # Fallback to a brand icon that has nothing to do with the package name.
             rep.fp_flags.append(
-                (name, slug, f"brand icon reused by {shared} unrelated names (sim={own:.2f})")
+                (name, slug, f"brand icon unrelated to name (sim={own:.2f})")
             )
 
     for row in run.filtered:
@@ -342,14 +343,14 @@ def main() -> None:
     # Global corpus: every name ever seen, so families are learned from all runs.
     corpus: dict[str, None] = {}
     global_resolved: dict[str, str] = {}
-    global_reuse: Counter = Counter()
+    names_by_slug: dict[str, set[str]] = defaultdict(set)
     for path in all_run_dirs():
         for row in read_csv(path / "resolved.csv"):
             name = name_of(row)
             if name:
                 corpus.setdefault(name, None)
                 global_resolved.setdefault(name, row.get("slug", ""))
-                global_reuse[row.get("slug", "")] += 1
+                names_by_slug[row.get("slug", "")].add(name)
         for csv_name in ("failed_icons", "filtered", "unnormalized"):
             for row in read_csv(path / f"{csv_name}.csv"):
                 name = name_of(row)
@@ -375,7 +376,7 @@ def main() -> None:
             run,
             ranking=ranking,
             global_resolved=global_resolved,
-            global_reuse=global_reuse,
+            names_by_slug=names_by_slug,
             catalog_slugs=catalog_slugs,
             family_of=family_of,
             families=families,
