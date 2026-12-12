@@ -36,5 +36,6 @@ dev = [
     "pytest>=9.2.0",
 ]
 ml = [
+    "pillow>=13.0.0",
     "scikit-learn>=1.6",
 ]

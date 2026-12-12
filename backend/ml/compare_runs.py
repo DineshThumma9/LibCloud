@@ -134,8 +134,14 @@ class RunData:
     names: list[str] = field(default_factory=list)
 
 
+def unquote(value: str | None) -> str:
+    """Undo the apostrophe that render_detail_csv adds to formula-like values (@scope/pkg)."""
+    text = (value or "").strip()
+    return text[1:] if text.startswith("'") and len(text) > 1 else text
+
+
 def name_of(row: dict) -> str:
-    return (row.get("norm_name") or row.get("cleaned_name") or row.get("raw_name") or "").strip()
+    return unquote(row.get("norm_name") or row.get("cleaned_name") or row.get("raw_name"))
 
 
 def load_run(user: str) -> RunData | None:
@@ -270,7 +276,7 @@ def audit(
 
     for row in run.resolved:
         name = row["norm_name"]
-        slug = (row.get("slug") or "").strip()
+        slug = unquote(row.get("slug"))
         if not slug or name not in ranking:
             continue
         brands = ranking[name]
@@ -326,6 +332,34 @@ def audit(
 
 # -------------------------------------------------------------------- main ----
 
+@dataclass
+class Corpus:
+    names: list[str]
+    resolved: dict[str, str]
+    names_by_slug: dict[str, set[str]]
+
+
+def load_corpus() -> Corpus:
+    """Every name ever seen, plus the name->slug map used to attribute icons."""
+    seen: dict[str, None] = {}
+    resolved: dict[str, str] = {}
+    names_by_slug: dict[str, set[str]] = defaultdict(set)
+    for path in all_run_dirs():
+        for row in read_csv(path / "resolved.csv"):
+            name = name_of(row)
+            if name:
+                seen.setdefault(name, None)
+                slug = unquote(row.get("slug"))
+                resolved.setdefault(name, slug)
+                names_by_slug[slug].add(name)
+        for csv_name in ("failed_icons", "filtered", "unnormalized"):
+            for row in read_csv(path / f"{csv_name}.csv"):
+                name = name_of(row)
+                if name:
+                    seen.setdefault(name, None)
+    return Corpus(names=list(seen), resolved=resolved, names_by_slug=dict(names_by_slug))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--users", nargs="+", required=True)
@@ -341,22 +375,10 @@ def main() -> None:
         raise SystemExit("no runs found for the given users")
 
     # Global corpus: every name ever seen, so families are learned from all runs.
-    corpus: dict[str, None] = {}
-    global_resolved: dict[str, str] = {}
-    names_by_slug: dict[str, set[str]] = defaultdict(set)
-    for path in all_run_dirs():
-        for row in read_csv(path / "resolved.csv"):
-            name = name_of(row)
-            if name:
-                corpus.setdefault(name, None)
-                global_resolved.setdefault(name, row.get("slug", ""))
-                names_by_slug[row.get("slug", "")].add(name)
-        for csv_name in ("failed_icons", "filtered", "unnormalized"):
-            for row in read_csv(path / f"{csv_name}.csv"):
-                name = name_of(row)
-                if name:
-                    corpus.setdefault(name, None)
-    names = list(corpus)
+    corpus = load_corpus()
+    global_resolved = corpus.resolved
+    names_by_slug = corpus.names_by_slug
+    names = corpus.names
     print(f"corpus: {len(names)} names from {len(all_run_dirs())} runs")
 
     catalog_pairs, catalog_slugs = load_catalog()

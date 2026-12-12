@@ -94,3 +94,75 @@ parent-brand / abbreviation cases (`JWT -> JSON Web Tokens`, `GSAP -> GreenSock`
 `Oxlint -> Oxc`, `hf-xet` served by huggingface.co, `path` as a Node builtin).
 Name-based FP detection tops out around here -- catching wrong *images* needs
 perceptual hashing, not text.
+
+## Wrong images: perceptual hashing (`icon_phash.py`)
+
+Name similarity cannot separate `JWT -> JSON Web Tokens` (fine) from
+`Bcrypt -> javascript` (wrong) -- both look unrelated as text. Pixels can.
+Every cached raster icon is reduced to a 64-bit dHash (9x8 grayscale, one bit
+per horizontal neighbour), and icons within a Hamming distance of 6 are grouped:
+
+```bash
+.venv/bin/python ml/icon_phash.py                 # threshold 6, top 20
+.venv/bin/python ml/icon_phash.py --only suspicious --threshold 4
+```
+
+Outputs `data/ml/icon_duplicates.csv`. Transparency is flattened onto white
+before hashing; without that every transparent PNG collapses to an all-zero
+hash and produces fake "duplicates".
+
+Each group is then gated by the family graph: members that share a brand token
+(`dsh`, `fortawesome`, `webpack`) or live in one cohesive family are
+`likely-ok`; groups spanning two unrelated cohesive families with no shared
+token are `suspicious`.
+
+First pass over 473 raster icons (210 SVGs skipped): 47 groups covering 248
+icons, 4 suspicious. The clearest true positive is the
+`github/explore/topics/react/react.png` image reused for
+`@monaco-editor/react, @phosphor-icons/react, tabler icons,
+@stripe/react-stripe-js, @pulsejs/react, @propelauth/react` -- six unrelated
+brands wearing the React logo. `deepseek-ai/dsh-*` (97 icons) and
+`@fortawesome/*` are correctly kept as one family by the shared-token gate.
+
+Limits: a unique wrong image has no duplicate to match (still needs
+name↔brand similarity), and SVGs need `path d=` normalization, which is not
+implemented yet.
+
+## Feature table (`features.py`)
+
+The 2026-12-12 pipeline change added `raw_name`, `language`, `dep_origin`
+(manifest filename) and `origin_path` to `resolved.csv`; old runs have them
+blank. `features.py` joins every run CSV, the catalog and the family graph into
+one row per `(run, package)`:
+
+```bash
+.venv/bin/python ml/features.py                 # all runs
+.venv/bin/python ml/features.py --users koala73 # subset
+```
+
+Outputs `data/ml/features.csv` with ~37 columns:
+
+| group | columns | use |
+|---|---|---|
+| status | `status`, `resolved/failed/unnormalized/filtered`, `reason` | target |
+| provenance | `raw_name`, `language`, `dep_origin`, `origin_path`, `mentions` | noise |
+| frequency | `n_runs`, `n_users`, `slug_reuse` | noise |
+| resolution | `method`, `source_host`, `is_generic_host`, `host_brand`, `slug_in_catalog` | FP |
+| name↔brand | `brand_top`, `brand_sim`, `brand_margin` | FP / recovery |
+| family | `family_size`, `family_cohesion`, `family_key_share`, `family_key` | both |
+| pixels | `phash_group`, `phash_verdict` (from `icon_duplicates.csv`) | FP |
+| shape | `name_len`, `n_segments`, `scope` | weak |
+
+Coverage today: 65% of resolved rows carry provenance (86 of 174 runs post-date
+the schema change). On the full corpus, 8% of resolved rows have
+`brand_sim < 0.15` (fallback-looking), and 108 resolved rows sit in a
+`suspicious` phash group.
+
+`dep_origin` and `language` are deliberately separate: `language` is the code
+(`ts`, `py`, `rust`, `docker`), `dep_origin` is the manifest filename
+(`package.json`, `requirements.txt`, `.github/workflows/ci.yml`). Older CSVs
+mixed the two meanings, which is why they were unusable as a feature before.
+
+These features are evidence, not a classifier. There are still ~0 reviewed
+labels; fit logistic regression only after labelling ~100 rows, and never use
+`method`/`source_url` to predict noise (they exist only for resolved rows).
