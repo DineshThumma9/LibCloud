@@ -180,6 +180,7 @@ class TestRunSummary:
             "language": "",
             "dep_origin": "",
             "origin_path": "",
+            "ml_alias": "",
         }]
         assert details["failures"] == resolver.failed_icons
         assert details["unnormalized"] == [{"cleaned_name": "unknown", "count": 2}]
@@ -287,6 +288,7 @@ class TestPipelineRecording:
             "language": "",
             "dep_origin": "",
             "origin_path": "",
+            "ml_alias": "",
         }]
 
     @pytest.mark.anyio

@@ -81,6 +81,13 @@ class Settings(BaseSettings):
     request_timeout_seconds: float = 10.0
     runs_dir: str = str(Path(__file__).resolve().parent.parent / "data" / "runs")
     persist_run_reports: bool = True
+
+    # Offline-learned artifact applied by the runtime (see app/services/ml_runtime.py).
+    # off    -- never load or apply it
+    # shadow -- compute would-be decisions and record them, change no output
+    # active -- apply family aliases and reject learned generic placeholder icons
+    ml_mode: str = "off"
+    ml_artifact_path: str = str(Path(__file__).resolve().parent / "data" / "ml_runtime.json")
     ops_user: str = ""
     ops_password: str = ""
     app_public_url:str = ""
@@ -106,6 +113,14 @@ class Settings(BaseSettings):
         if isinstance(v, str) and not v.strip():
             return 8000
         return v
+
+    @field_validator("ml_mode", mode="before")
+    @classmethod
+    def parse_ml_mode(cls, v):
+        mode = str(v or "off").strip().lower()
+        if mode not in {"off", "shadow", "active"}:
+            raise ValueError("ml_mode must be one of: off, shadow, active")
+        return mode
 
     @field_validator("rate_limits", "rate_limit_overrides", mode="before")
     @classmethod

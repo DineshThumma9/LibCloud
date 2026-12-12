@@ -47,6 +47,11 @@ def _build_summary(
         "validation_failure_count": len(validation_failures),
         "resolution_methods": dict(resolver.recovery_stats) if resolver else {},
     }
+    ml = getattr(resolver, "ml", None) if resolver else None
+    ml_summary = ml.summary() if ml is not None else {"mode": settings.ml_mode}
+    if ml is not None:
+        ml_summary.update(dict(getattr(resolver, "ml_stats", {}) or {}))
+    summary["ml"] = ml_summary
     if error:
         summary["error"] = error
     return summary
@@ -74,6 +79,7 @@ def _build_details(
             "language": info.dep_origin if info else "",
             "dep_origin": info.manifest if info else "",
             "origin_path": origin_paths[0] if origin_paths else "",
+            "ml_alias": (getattr(resolver, "ml_aliases", {}) or {}).get(norm_name, "") if resolver else "",
         })
 
     return {
