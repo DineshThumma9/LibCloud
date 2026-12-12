@@ -6078,11 +6078,170 @@
     "wayland-cursor": "wayland",
     "webpack-cli": "webpack"
   },
-  "generated_at": "2026-12-12T11:44:54.866816+00:00",
+  "generated_at": "2026-12-12T12:01:49.692149+00:00",
   "generic_digests": [
+    "0f90c847eee452b88d59a953a7867024e2f08a02a1f0983b6ce9cbe4409deeb2",
+    "132c26ef2d101127fba66eca3e5b6358f4608845ad0f847c01a5b3e4f76c4126",
+    "181049a23035b5a810077d45f33f97cd7b498afd6cd213633bd7426c6b3ad430",
+    "1a81fbfbf0a8efe0a8a9a16f0951e679dbbda131fe014a150176056199968e06",
+    "2d7a310283d6f9cc753210d83224cd6db6348cb82a5536348884e5831d46203f",
+    "32876bda81542203316d67b9623818ac60986897cac79f70e03e8f31f7b7f160",
+    "3da43d5c951f3e9e4d0a77adac17daf8abb7eb266759fe3376271fa93184f7b8",
+    "404eba6940a54e63d40edcce2d2e7cb2b3dbfec765e7a1d523662b6f4e0d6747",
+    "476ba7aa67b86da7d6e7567b08a4bf0eb1a2fd28da5fc243f8ee39a2f1ea6773",
+    "4b32e2c6f2c90859f807c1343cdda86360203dbd151a2df6f17abc6089e6e969",
+    "5ba9a02e3c9808ed738746163a73c9a9d9bf03e02ac12213f1c55a967c0d7326",
+    "773f53ab301e475a1000d63f025f0fc7c0793ab9e6cba91070aa2107f6e47852",
+    "7e20b2c69ccd125293d151f158d41270da58f49d94efedfb1a5bec7c7f678452",
+    "836fd3c75caec5937e27db02df771d355a980f0d73aed1f4b1af5267125e01b8",
+    "9cd748335f60c87cf5b70e53a76869162f908a906dc4043947516f063b27d2c3",
+    "b049d4bc0dd9626f31db825d61880737befc7835982586d015bded10b4435460",
+    "b80a5b3ad397159450139b2b00a94bc6988629b1704fffa8e24a849860e755ae",
+    "b9ccbb7100e13ae95ac18a3a9ed00857f321b63b498f1fb7abab506fc1c40e99",
     "bfdd9d5660f44d412c7499f4cf94deeb658c1253199cb72cdce659f7c412a769",
+    "c2ae4b0e5603791e869ed5bc34a60a709d1ec6343fc22f75d97937aaafafd7f7",
+    "c3d272f0631a3b8adfda6f3eec2b10b03978d4fdc105ad1033236f2aff158d11",
+    "c7656a6187e26df4842bac4556fe67623b364dfba61f6b119d0abfb5354a60f2",
+    "da7c4c47dd1393fbb910a876f2743de9e89923fcbb06cf0cb3fd094f5992c5a7",
+    "de3f475ca71e2287f6fbf84879dbf411f919697a45776639f30f6b5ebddaee5c",
+    "e45aaa48e53a5df7fc9e5b51d413c1738de217e92c40adc39fbfaecd12b88185",
+    "e6786befba0594198155098853e31442163d9577a35f8079f62953ed1b8d7f6e",
+    "eeb45a5fd5b98bdb1896207e564504bd9accf55658e3c9d62cdda6f7fb72ea2b",
+    "ef4723942963f25dce58ea27d015b438e378568627ef122e48bd3e0432b136f6",
     "fc00b57cb2213fdc9fe0df35521fed305c07fcd481cfd5f6be4fe435dbbf2cb6"
   ],
+  "scope_families": {
+    "accounts": {
+      "brand": null,
+      "dominant_share": 0.75,
+      "members": 9
+    },
+    "deepseek-ai": {
+      "brand": "deepseek",
+      "dominant_share": 0.989,
+      "members": 95
+    },
+    "dnd-kit": {
+      "brand": null,
+      "dominant_share": 1.0,
+      "members": 3
+    },
+    "docusaurus": {
+      "brand": "docusaurus",
+      "dominant_share": 0.8,
+      "members": 6
+    },
+    "earendil-works": {
+      "brand": null,
+      "dominant_share": 0.889,
+      "members": 11
+    },
+    "fortawesome": {
+      "brand": "fontawesome",
+      "dominant_share": 0.8,
+      "members": 5
+    },
+    "giraphql": {
+      "brand": null,
+      "dominant_share": 1.0,
+      "members": 6
+    },
+    "graphql-codegen": {
+      "brand": "graphql",
+      "dominant_share": 1.0,
+      "members": 10
+    },
+    "icedesign": {
+      "brand": null,
+      "dominant_share": 0.75,
+      "members": 10
+    },
+    "iconify-json": {
+      "brand": "iconify",
+      "dominant_share": 0.75,
+      "members": 9
+    },
+    "ionic": {
+      "brand": null,
+      "dominant_share": 1.0,
+      "members": 3
+    },
+    "koromix": {
+      "brand": null,
+      "dominant_share": 1.0,
+      "members": 3
+    },
+    "mariozechner": {
+      "brand": null,
+      "dominant_share": 1.0,
+      "members": 4
+    },
+    "material-ui": {
+      "brand": null,
+      "dominant_share": 1.0,
+      "members": 4
+    },
+    "milkdown": {
+      "brand": null,
+      "dominant_share": 0.727,
+      "members": 11
+    },
+    "ngrx": {
+      "brand": null,
+      "dominant_share": 0.75,
+      "members": 4
+    },
+    "noble": {
+      "brand": null,
+      "dominant_share": 1.0,
+      "members": 4
+    },
+    "oclif": {
+      "brand": "oclif",
+      "dominant_share": 1.0,
+      "members": 4
+    },
+    "remotion": {
+      "brand": null,
+      "dominant_share": 1.0,
+      "members": 11
+    },
+    "salesforce": {
+      "brand": "salesforce",
+      "dominant_share": 0.75,
+      "members": 4
+    },
+    "size-limit": {
+      "brand": null,
+      "dominant_share": 1.0,
+      "members": 3
+    },
+    "smithy": {
+      "brand": null,
+      "dominant_share": 1.0,
+      "members": 3
+    },
+    "transcribe-cpp": {
+      "brand": null,
+      "dominant_share": 1.0,
+      "members": 5
+    },
+    "visx": {
+      "brand": "visx",
+      "dominant_share": 1.0,
+      "members": 5
+    },
+    "vscode": {
+      "brand": "vscode",
+      "dominant_share": 0.87,
+      "members": 25
+    },
+    "xterm": {
+      "brand": null,
+      "dominant_share": 1.0,
+      "members": 8
+    }
+  },
   "thresholds": {
     "anchor_sim": 0.9,
     "generic_owners": 2,
@@ -6091,7 +6250,9 @@
     "min_key_share": 0.33,
     "min_margin": 0.1,
     "min_sim": 0.6,
-    "min_size": 3
+    "min_size": 3,
+    "scope_family_min_share": 0.7,
+    "scope_family_min_slugs": 3
   },
-  "version": 2
+  "version": 3
 }

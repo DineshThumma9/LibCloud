@@ -47,7 +47,8 @@ sys.path.insert(0, str(BACKEND))
 from sklearn.feature_extraction.text import TfidfVectorizer  # noqa: E402
 
 from app.config import settings  # noqa: E402
-from app.storage.mongo import get_client  # noqa: E402
+from app.constants import SLUG_MAP  # noqa: E402
+from app.services.icon_fingerprint import fingerprints_close, icon_fingerprint  # noqa: E402
 from ml.compare_runs import (  # noqa: E402
     all_run_dirs,
     build_families,
@@ -255,22 +256,117 @@ def _decode_uri(uri: str) -> bytes | None:
         return None
 
 
-async def build_generic_digests(min_owners: int) -> list[str]:
+async def fetch_icon_docs() -> list[tuple[str, str, str]]:
+    """(slug, icon_uri, source_url) for every cached icon.
+
+    Merges the settings-selected DB with the other local env file's DB:
+    runs are produced against both (prod Atlas and dev localhost), and a
+    scope family validated against only one cache would silently vanish
+    depending on which env the builder happens to run under.
+    """
+    from dotenv import dotenv_values
+    from motor.motor_asyncio import AsyncIOMotorClient
+
+    async def from_db(uri: str, db_name: str) -> list[tuple[str, str, str]]:
+        client = AsyncIOMotorClient(uri)
+        try:
+            docs = []
+            async for doc in client[db_name]["icons"].find({}, {"icon_uri": 1, "source_url": 1}):
+                docs.append((str(doc.get("_id") or ""), doc.get("icon_uri") or "", doc.get("source_url") or ""))
+            return docs
+        finally:
+            client.close()
+
+    merged: dict[str, tuple[str, str, str]] = {}
+    other_file = BACKEND / (".env" if (BACKEND / ".env.dev").exists() and settings.mongo_uri and "localhost" in (settings.mongo_uri or "") else ".env.dev")
+    other = dotenv_values(other_file) if other_file.exists() else {}
+    other_uri = other.get("MONGO_URI") or ""
+    # The DB-name default mirrors Settings ("my_mongodb"): .env.dev omits
+    # MONGO_DB_NAME, and querying the other env's db name there silently
+    # returns an empty icons collection.
+    for uri, db_name in [(settings.mongo_uri or "", settings.mongo_db_name), (other_uri, other.get("MONGO_DB_NAME") or "my_mongodb")]:
+        if not uri or uri == settings.mongo_uri and merged:
+            continue
+        try:
+            for slug, icon_uri, source_url in await from_db(uri, db_name):
+                merged.setdefault(slug.lower(), (slug, icon_uri, source_url))
+        except Exception:
+            continue
+    return list(merged.values())
+
+
+def build_generic_digests(docs: list[tuple[str, str, str]], min_owners: int) -> list[str]:
     """Images with identical bytes under unrelated source owners are placeholders."""
-    client = get_client()
-    collection = client[settings.mongo_db_name]["icons"]
     groups: dict[str, list[str]] = defaultdict(list)
-    async for doc in collection.find({}, {"icon_uri": 1, "source_url": 1}):
-        data = _decode_uri(doc.get("icon_uri") or "")
+    for _slug, uri, source_url in docs:
+        data = _decode_uri(uri)
         if not data:
             continue
-        groups[hashlib.sha256(data).hexdigest()].append(source_owner(doc.get("source_url") or ""))
+        groups[hashlib.sha256(data).hexdigest()].append(source_owner(source_url))
     generic = []
     for digest, owners in groups.items():
         distinct = {owner for owner in owners if owner}
         if len(distinct) >= min_owners:
             generic.append(digest)
     return generic
+
+
+def build_scope_families(
+    docs: list[tuple[str, str, str]],
+    aliases: dict[str, str],
+    corpus_names: list[str],
+    min_slugs: int,
+    min_share: float,
+) -> dict[str, dict]:
+    """Scopes whose cached icons are visually one logo (@remotion/*).
+
+    Candidates come from both cached slugs and corpus package names,
+    grouped by scope; a scope qualifies when at least ``min_slugs`` of its
+    members have a cached icon and one fingerprint (or a Hamming-1
+    neighbour of it) covers ``min_share`` of those. ``@types/*`` fails
+    this by construction: each member icon is a different brand.
+    """
+    by_slug = {slug.lower(): uri for slug, uri, _u in docs}
+    candidates: dict[str, set[str]] = defaultdict(set)
+    for slug, _uri, _u in docs:
+        if slug.startswith("@") and "/" in slug:
+            candidates[slug[1:].split("/", 1)[0]].add(slug.lower())
+    for name in corpus_names:
+        lowered = name.lower()
+        if lowered.startswith("@") and "/" in lowered:
+            candidates[lowered[1:].split("/", 1)[0]].add(lowered)
+
+    families: dict[str, dict] = {}
+    for scope, members in candidates.items():
+        if len(members) < min_slugs:
+            continue
+        fps = []
+        for member in members:
+            saved_slug = SLUG_MAP.get(member, member).lower()
+            uri = by_slug.get(member) or by_slug.get(saved_slug)
+            if uri:
+                fp = icon_fingerprint(uri)
+                if fp:
+                    fps.append(fp)
+        if len(fps) < min_slugs:
+            continue
+        best_count = 0
+        for fp in fps:
+            count = sum(1 for other in fps if fingerprints_close(fp, other))
+            best_count = max(best_count, count)
+        share = best_count / len(fps)
+        if share < min_share:
+            continue
+        brands = Counter(
+            brand for name, brand in aliases.items()
+            if name.startswith(f"@{scope}/")
+        )
+        families[scope] = {
+            "brand": brands.most_common(1)[0][0] if brands else None,
+            "members": len(members),
+            "dominant_share": round(share, 3),
+        }
+    return families
 
 
 def main() -> None:
@@ -283,6 +379,8 @@ def main() -> None:
     parser.add_argument("--min-sim", type=float, default=0.60)
     parser.add_argument("--min-margin", type=float, default=0.10)
     parser.add_argument("--anchor-sim", type=float, default=0.90)
+    parser.add_argument("--scope-family-min-slugs", type=int, default=3)
+    parser.add_argument("--scope-family-min-share", type=float, default=0.70)
     parser.add_argument("--generic-owners", type=int, default=2)
     args = parser.parse_args()
 
@@ -311,10 +409,14 @@ def main() -> None:
         args.min_margin,
         args.anchor_sim,
     )
-    generic = asyncio.run(build_generic_digests(args.generic_owners))
+    icon_docs = asyncio.run(fetch_icon_docs())
+    generic = build_generic_digests(icon_docs, args.generic_owners)
+    scope_families = build_scope_families(
+        icon_docs, aliases, corpus.names, args.scope_family_min_slugs, args.scope_family_min_share
+    )
 
     payload = {
-        "version": 2,
+        "version": 3,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "thresholds": {
             "min_size": args.min_size,
@@ -324,10 +426,13 @@ def main() -> None:
             "min_sim": args.min_sim,
             "min_margin": args.min_margin,
             "anchor_sim": args.anchor_sim,
+            "scope_family_min_slugs": args.scope_family_min_slugs,
+            "scope_family_min_share": args.scope_family_min_share,
             "generic_owners": args.generic_owners,
         },
         "aliases": dict(sorted(aliases.items())),
         "alias_meta": meta,
+        "scope_families": dict(sorted(scope_families.items())),
         "generic_digests": sorted(generic),
     }
 
@@ -338,6 +443,7 @@ def main() -> None:
     families_with_brand = len({m["brand"] for m in meta.values()})
     print(f"wrote {out}")
     print(f"  aliases: {len(aliases)} across {families_with_brand} brands")
+    print(f"  scope families: {len(scope_families)}")
     print(f"  generic digests: {len(generic)}")
     for name in list(sorted(aliases))[:10]:
         print(f"    {name:<42} -> {aliases[name]}")

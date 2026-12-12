@@ -14,6 +14,7 @@ from app.deps import get_db
 from app.models import PKGInfo, ProjectLinks, is_wrapper_monorepo
 from app.reporting.ops import DepOpsLogger
 from app.imaging import ImageProcessor
+from app.services.icon_fingerprint import fingerprints_close, icon_fingerprint
 from app.services.ml_runtime import get_ml_runtime
 from app.storage import DepsDB
 from app.sources import (
@@ -124,6 +125,143 @@ class ImageResolver:
         self.ml_stats["generic_would_reject"] += 1
         return True
 
+    @staticmethod
+    def _slug_for(norm_name: str) -> str:
+        slug = SLUG_MAP.get(norm_name, norm_name)
+        if not slug.startswith(("http://", "https://")):
+            slug = slug.lower()
+        return slug
+
+    def _family_group_key(self, entry: dict) -> Optional[str]:
+        """Identity under which family members resolve as one badge.
+
+        Only learned evidence merges entries up front: an alias brand
+        (`@anthropic-ai/sdk` -> `anthropic`) or a phash-validated
+        brand-less scope family (`@remotion/*`). Entries that merely
+        share a generic slug (Black and Beautiful Soup both slug-map to
+        `python`) keep their own lookups; the post-resolution merge
+        collapses their identical icons in the cloud view instead.
+        """
+        norm_name = entry["norm_name"]
+        alias = self.ml.alias(norm_name)
+        if alias and alias.lower() != self._slug_for(norm_name):
+            return alias.lower()
+        scope_family = self.ml.scope_family(norm_name)
+        if scope_family:
+            return scope_family
+        return None
+
+    def _merge_family_groups(self, grouped: dict[str, dict]) -> dict[str, dict]:
+        """Collapse learned-family entries so they resolve (and emit) once."""
+        if not self.ml.enabled:
+            return grouped
+        merged: dict[str, dict] = {}
+        absorbed = 0
+        for entry in grouped.values():
+            group_key = self._family_group_key(entry)
+            if group_key is None:
+                merged.setdefault(entry["norm_name"], dict(entry))
+                continue
+            current = merged.get(group_key)
+            if current is None:
+                merged[group_key] = dict(entry)
+                continue
+            absorbed += 1
+            current["count"] += entry["count"]
+            # Prefer the canonical brand holder as representative, then the
+            # most-used member: its name/raw_name drive the single lookup.
+            cur_is_brand = self._slug_for(current["norm_name"]) == group_key
+            new_is_brand = self._slug_for(entry["norm_name"]) == group_key
+            if (new_is_brand and not cur_is_brand) or (
+                new_is_brand == cur_is_brand and entry["count"] > current["count"] - entry["count"]
+            ):
+                keep_count = current["count"]
+                current.clear()
+                current.update(entry)
+                current["count"] = keep_count
+        if self.ml.active:
+            if absorbed:
+                self.ml_stats["family_merged"] += absorbed
+                log.info("ML family grouping merged %d duplicate entr%s", absorbed, "y" if absorbed == 1 else "ies")
+            return {entry["norm_name"]: entry for entry in merged.values()}
+        if absorbed:
+            self.ml_stats["family_would_merge"] += absorbed
+        return grouped
+
+    def _merge_duplicate_badges(self, results) -> tuple[list[tuple[str, str, int]], list[dict]]:
+        """Exact-URI dedup, then perceptual-fingerprint dedup (ML active).
+
+        Returns (badge_items, merges) where merges describes every absorbed
+        badge so the frontend can collapse its per-slug logos onto the
+        winner -- the backend dedup alone never reached the cloud view.
+        """
+        exact: dict[str, dict] = {}
+        order: list[dict] = []
+        for item in results:
+            if not item:
+                continue
+            norm_name, icon, count = item
+            entry = exact.get(icon)
+            if entry is None:
+                entry = {
+                    "norm_name": norm_name,
+                    "icon": icon,
+                    "count": 0,
+                    "members": [],
+                    "fingerprint": None,
+                    "phash_absorbed": 0,
+                }
+                exact[icon] = entry
+                order.append(entry)
+            entry["count"] += count
+            entry["members"].append((norm_name, count))
+
+        groups = order
+        if self.ml.enabled:
+            merged_groups: list[dict] = []
+            for entry in order:
+                entry["fingerprint"] = icon_fingerprint(entry["icon"])
+                landed = None
+                for group in merged_groups:
+                    if fingerprints_close(group["fingerprint"], entry["fingerprint"]):
+                        landed = group
+                        break
+                if landed is None:
+                    merged_groups.append(entry)
+                    continue
+                landed["count"] += entry["count"]
+                landed["members"].extend(entry["members"])
+                landed["phash_absorbed"] += 1 + entry["phash_absorbed"]
+            if self.ml.active:
+                groups = merged_groups
+                for group in groups:
+                    if group["phash_absorbed"]:
+                        self.ml_stats["phash_merged"] += group["phash_absorbed"]
+            else:
+                would = sum(1 for g in merged_groups if g["phash_absorbed"])
+                if would:
+                    self.ml_stats["phash_would_merge"] += would
+
+        badge_items = [(g["norm_name"], g["icon"], g["count"]) for g in groups]
+        merges: list[dict] = []
+        for group in groups:
+            if len(group["members"]) <= 1:
+                continue
+            winner_name = group["norm_name"]
+            absorbed = [
+                {"slug": self._slug_for(name), "name": name, "count": cnt}
+                for name, cnt in group["members"]
+                if name != winner_name
+            ]
+            if absorbed:
+                merges.append({
+                    "winner_slug": self._slug_for(winner_name),
+                    "winner_name": winner_name,
+                    "absorbed": absorbed,
+                    "total_count": group["count"],
+                })
+        return badge_items, merges
+
     async def _emit_resolved(
         self,
         slug: str,
@@ -131,6 +269,7 @@ class ImageResolver:
         result: tuple[str, str, str],
         strategy: Optional[str] = None,
         ml_alias: str = "",
+        count: int = 0,
     ) -> tuple[str, str, str]:
         icon, method, source = result
         if self.job_manager:
@@ -142,8 +281,13 @@ class ImageResolver:
                 "source": source or "",
                 "name": norm_name,
                 "ml_alias": ml_alias,
+                "count": count,
             })
         return result
+
+    async def _emit_merged(self, merge: dict):
+        if self.job_manager:
+            await self.job_manager.emit("icon.merged", merge)
 
     async def _emit_failed(self, slug: str, norm_name: str, reason: str):
         if self.job_manager:
@@ -311,6 +455,8 @@ class ImageResolver:
                     "val_ref": val if isinstance(val, PKGInfo) else None,
                 }
 
+        grouped = self._merge_family_groups(grouped)
+
         total = len(grouped)
         semp = get_icon_resolve_semaphore()
 
@@ -359,6 +505,7 @@ class ImageResolver:
                         await self._emit_resolved(
                             slug, norm_name, cached,
                             ml_alias=alias if (self.ml.active and cand == alias_slug) else "",
+                            count=count,
                         )
                         return (norm_name, cached_icon, count)
 
@@ -377,6 +524,7 @@ class ImageResolver:
                         await self._emit_resolved(
                             slug, norm_name, res_cdn,
                             ml_alias=alias if (self.ml.active and cand == alias_slug) else "",
+                            count=count,
                         )
                         return (norm_name, icon, count)
 
@@ -395,7 +543,7 @@ class ImageResolver:
                     # Package icon, not the brand icon: keep it under the package
                     # slug so an alias lookup can never poison the brand cache.
                     await self.cache.save_icon(slug, icon, source_url=source_url)
-                    await self._emit_resolved(slug, norm_name, res_pkg)
+                    await self._emit_resolved(slug, norm_name, res_pkg, count=count)
                     return (norm_name, icon, count)
 
                 log.warning("✗ Missing icon for %r — skipped from cloud", norm_name)
@@ -416,24 +564,17 @@ class ImageResolver:
 
         results = await asyncio.gather(*(task(i, k, v) for i, (k, v) in enumerate(grouped.items(), 1)))
 
-        # Deduplicate by icon URI so identical logos never render multiple times
-        unique_badges: dict[str, dict] = {}
-        for item in results:
-            if item:
-                norm_name, icon, count = item
-                if icon in unique_badges:
-                    unique_badges[icon]["count"] += count
-                else:
-                    unique_badges[icon] = {
-                        "norm_name": norm_name,
-                        "icon": icon,
-                        "count": count,
-                    }
-
-        badge_items = [
-            (entry["norm_name"], entry["icon"], entry["count"])
-            for entry in unique_badges.values()
-        ]
+        # Collapse identical/near-identical logos into single badges and tell
+        # the frontend which slugs were absorbed, so the cloud renders one
+        # logo per brand instead of one per package.
+        badge_items, merges = self._merge_duplicate_badges(results)
+        for merge in merges:
+            log.info(
+                "Icon merge: %s absorbs %s",
+                merge["winner_name"],
+                ", ".join(a["name"] for a in merge["absorbed"]),
+            )
+            await self._emit_merged(merge)
 
         self.export_reports(badge_items, should_export=export_csv)
         return badge_items

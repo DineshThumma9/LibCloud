@@ -266,3 +266,34 @@ brand known confidently for ≥2 members) discarded almost every family.
 | `@mermaid-js/layout-elk` | gstatic favicon | `cdn.simpleicons.org/mermaid` |
 | `@vscode/vsce` | gstatic favicon | Devicon `vscode` (merged with `vscode-html-to-docx`) |
 | `FastMCP` | gstatic placeholder globe | rejected (no icon) |
+
+## Duplicate logos: family grouping + perceptual merging
+
+Artifact v3 also ships `scope_families`: scopes whose cached icons are
+visually one logo, validated at build time by fingerprint dominance
+(≥3 members, ≥70% sharing one fingerprint, Hamming ≤1). `@remotion/*`
+qualifies 11/11 identical; `@types/*` never can (each member is a
+different brand). The builder unions both Mongo caches (Atlas + dev) and
+corpus scopes, because runs are produced against both.
+
+Two runtime mechanisms use this, plus the fingerprint itself:
+
+1. **Family pre-grouping** (`icons.resolve`, ML active): learned-family
+   entries (alias brand or validated scope family) collapse to one lookup
+   and one `icon.resolved` before any fetching — `@remotion/*` resolves
+   once, with counts summed.
+2. **Post-resolution merging**: after resolution, badges are grouped by
+   perceptual fingerprint (`app/services/icon_fingerprint.py`: PNG dHash
+   + coarse colour bucket via the app's stdlib PNG decoder; SVG by
+   normalised path data). Absorbed badges emit `icon.merged`
+   (`winner_slug`, `absorbed[]`, `total_count`); the frontend deletes the
+   absorbed slugs and folds the count into the winner.
+
+This matters beyond the CSVs: backend dedup alone never reached the
+cloud, because the frontend builds its logo map from per-slug
+`icon.resolved` events. Before this, `lidge-jun` rendered the Remotion
+logo ~12 times (one per `@remotion/*` package, backend CSV already
+merged them into one row of count 12). Verified over the real SSE
+stream after the fix: one family resolution (count 11) + one canonical
+`remotion`, one merge event — exactly one Remotion logo, count 12, in
+the cloud; 9 merges total, `family_merged=17` in `summary.json`.

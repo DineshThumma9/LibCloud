@@ -15,6 +15,10 @@ Artifact decisions:
   of a scope whose learned aliases agree on one brand resolves to that brand,
   and so does every ``<token>-*`` member of a learned prefix family. That is
   the clustering applied to names the offline run never saw.
+* ``scope_families`` -- brand-less scope families validated offline by icon
+  similarity (e.g. every ``@remotion/*`` package shows the Remotion logo).
+  Members of one such scope are resolved as a single badge, however many
+  packages the run contains.
 * ``generic_digests`` -- SHA-256 of placeholder images (the same bytes served
   for several unrelated domains). Returning no icon is better than rendering a
   generic globe, so these are rejected.
@@ -53,6 +57,7 @@ class MLRuntime:
         self.generic_digests: set[str] = set()
         self.scope_brands: dict[str, str] = {}
         self.prefix_brands: dict[str, str] = {}
+        self.scope_families: dict[str, dict] = {}
         self.loaded = False
         if self.enabled:
             self._load()
@@ -92,6 +97,10 @@ class MLRuntime:
         self.loaded = True
         self.scope_brands = self._generalise_scopes()
         self.prefix_brands = self._generalise_prefixes()
+        self.scope_families = {}
+        for scope, meta in (payload.get("scope_families") or {}).items():
+            if scope:
+                self.scope_families[str(scope).lower()] = meta if isinstance(meta, dict) else {}
         log.info(
             "ML runtime %s: artifact v%s, %d aliases, %d generic digests",
             self.mode,
@@ -176,6 +185,17 @@ class MLRuntime:
             return self.prefix_brands.get(parts[0])
         return None
 
+    def scope_family(self, name: str) -> Optional[str]:
+        """Validated brand-less scope family for a scoped name, e.g. '@remotion'."""
+        if not self.enabled:
+            return None
+        key = (name or "").strip().lower()
+        if key.startswith("@") and "/" in key:
+            scope = key[1:].split("/", 1)[0]
+            if scope in self.scope_families:
+                return f"@{scope}"
+        return None
+
     def alias_detail(self, name: str) -> dict:
         if not self.enabled:
             return {}
@@ -208,8 +228,9 @@ class MLRuntime:
             "artifact_version": self.version,
             "artifact_loaded": self.loaded,
             "aliases_available": len(self.aliases),
-            "scope_families_available": len(self.scope_brands),
+            "scope_brands_available": len(self.scope_brands),
             "prefix_families_available": len(self.prefix_brands),
+            "scope_families_available": len(self.scope_families),
             "generic_digests_available": len(self.generic_digests),
         }
 

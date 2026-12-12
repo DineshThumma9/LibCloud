@@ -126,6 +126,7 @@ const handleIconResolved: EventHandler = (data, { nextLogos, nextProgress }) => 
   if (existing) {
     nextLogos.set(slug, {
       ...existing,
+      count: data?.count ? data.count : existing.count,
       icon: data.icon,
       icon_light: iconLight,
       icon_dark: iconDark,
@@ -137,7 +138,7 @@ const handleIconResolved: EventHandler = (data, { nextLogos, nextProgress }) => 
       id: `logo-${slug.replace(/[^a-z0-9]/g, "-")}`,
       slug,
       name: data?.name || data?.slug || slug,
-      count: 1,
+      count: data?.count || 1,
       icon: data.icon,
       icon_light: iconLight,
       icon_dark: iconDark,
@@ -158,6 +159,21 @@ const handleIconFailed: EventHandler = (data, { nextLogos, nextProgress }) => {
   }
 };
 
+const handleIconMerged: EventHandler = (data, { nextLogos }) => {
+  const winnerSlug = (data?.winner_slug || data?.winner_name || "").toLowerCase();
+  const absorbed = Array.isArray(data?.absorbed) ? data.absorbed : [];
+  for (const item of absorbed) {
+    const slug = (item?.slug || item?.name || "").toLowerCase();
+    // Two canonical names can share one slug (Bun/bun): the absorbed entry
+    // IS the winner's logo slot, only its count gets folded in below.
+    if (slug && slug !== winnerSlug) nextLogos.delete(slug);
+  }
+  const winner = winnerSlug ? nextLogos.get(winnerSlug) : undefined;
+  if (winner && data?.total_count) {
+    nextLogos.set(winnerSlug, { ...winner, count: data.total_count });
+  }
+};
+
 const handleDone: EventHandler = (_data, { nextProgress }) => {
   nextProgress.phase = "complete";
 };
@@ -175,6 +191,7 @@ export const EVENT_HANDLERS: Record<string, EventHandler> = {
   "package.found": handlePackageFound,
   "packages.found": handlePackageFound,
   "icon.resolved": handleIconResolved,
+  "icon.merged": handleIconMerged,
   "icon.failed": handleIconFailed,
   done: handleDone,
 };

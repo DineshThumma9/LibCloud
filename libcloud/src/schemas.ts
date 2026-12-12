@@ -55,9 +55,22 @@ export const IconResolvedSchema = z.object({
   icon_light: z.string().optional(),
   icon_dark: z.string().optional(),
   ml_alias: z.string().default(""),
+  count: z.number().default(0),
   icon_meta: z.any().default({}),
 });
 export type IconResolved = z.infer<typeof IconResolvedSchema>;
+
+export const IconMergedSchema = z.object({
+  winner_slug: z.string().default(""),
+  winner_name: z.string().default(""),
+  absorbed: z.array(z.object({
+    slug: z.string().default(""),
+    name: z.string().default(""),
+    count: z.number().default(0),
+  })).default([]),
+  total_count: z.number().default(0),
+});
+export type IconMerged = z.infer<typeof IconMergedSchema>;
 
 export const PackageFoundSchema = z.object({
   repo: z.string().default(""),
@@ -129,6 +142,7 @@ export const eventsLookUp: Record<string, z.ZodTypeAny> = {
   "package.found": PackageFoundSchema,
   "packages.found": PackageFoundSchema,
   "icon.resolved": IconResolvedSchema,
+  "icon.merged": IconMergedSchema,
   "icon.failed": IconFailedSchema,
   "progress": ProgressSchema,
   "done": DoneSchema,
@@ -171,6 +185,8 @@ export const eventMessages: Record<string, (d: any) => string> = {
     const parts = [`Scan complete`];
     if (applied) parts.push(`ML applied ${applied} family alias${applied === 1 ? "" : "es"}`);
     if (rejected) parts.push(`rejected ${rejected} placeholder icon${rejected === 1 ? "" : "s"}`);
+    const merged = (ml.family_merged ?? 0) + (ml.phash_merged ?? 0);
+    if (merged) parts.push(`merged ${merged} duplicate logo${merged === 1 ? "" : "s"}`);
     if (!ml.artifact_loaded) parts.push(`ML artifact missing`);
     return parts.join(" · ");
   },

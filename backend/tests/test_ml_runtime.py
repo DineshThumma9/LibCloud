@@ -38,6 +38,7 @@ def artifact(tmp_path):
             }
         },
         "generic_digests": [_digest(b"placeholder")],
+        "scope_families": {"remotion": {"brand": None, "members": 11, "dominant_share": 1.0}},
     }
     path = tmp_path / "runtime.json"
     path.write_text(json.dumps(payload))
@@ -112,6 +113,20 @@ def test_prefix_family_generalises_to_unseen_members(artifact):
     runtime = MLRuntime(path=artifact, mode="active")
     assert runtime.alias("eslint-plugin-import") == "eslint"
     assert runtime.prefix_brands["eslint"] == "eslint"
+
+
+def test_scope_family_validated_brandless_scope(artifact):
+    runtime = MLRuntime(path=artifact, mode="active")
+    assert runtime.scope_family("@remotion/player") == "@remotion"
+    assert runtime.scope_family("@remotion/bundler") == "@remotion"
+    assert runtime.scope_family("@types/node") is None
+    assert runtime.scope_family("remotion") is None
+    assert runtime.summary()["scope_families_available"] == 1
+
+
+def test_scope_family_disabled_when_off(artifact):
+    runtime = MLRuntime(path=artifact, mode="off")
+    assert runtime.scope_family("@remotion/player") is None
 
 
 def test_get_ml_runtime_is_cached():
