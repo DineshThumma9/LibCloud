@@ -71,3 +71,23 @@ Failure modes worth remembering:
 
 Slug is **not** usable as ground truth: `langchain-cerebras -> langchain-cerebras`,
 i.e. the resolver picks a package-specific icon when it can. Judge by eye.
+
+## ML vs baseline per user (`compare_runs.py`)
+
+```bash
+.venv/bin/python ml/compare_runs.py --users Wei-Shaw koala73 ccch1mneyyy jamiepine nwparker
+```
+
+Builds the family graph once over every name in every run, then projects the
+current run's CSVs onto it:
+
+| column | meaning |
+|---|---|
+| `FP` | resolved name whose icon came from another catalog brand's domain, or a brand icon reused by >=3 unrelated names |
+| `over-filt` | `noise_blocklist` name inside a cohesive family that contains >=2 resolved names |
+| `recover` | failed/unnormalized name with top1 catalog cosine >= 0.55 and margin >= 0.10 |
+
+These are **review candidates**, not labels. The source-domain rule still fires
+on org-owned packages (`hf-xet` served from huggingface.co) and the reuse rule on
+abbreviation brands (`JWT` vs JSON Web Tokens), so expect roughly half to be
+false alarms when you eyeball them.
