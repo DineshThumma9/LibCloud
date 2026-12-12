@@ -223,8 +223,8 @@ def main() -> None:
         weak = [row for row in resolved_rows if row["brand_sim"] < 0.15]
         print(f"  resolved with brand_sim<0.15: {len(weak)} ({len(weak) / len(resolved_rows):.0%}) "
               "-- fallback-looking icons")
-        suspect = [row for row in resolved_rows if row["phash_verdict"] == "suspicious"]
-        print(f"  resolved in a suspicious phash group: {len(suspect)} "
+        suspect = [row for row in resolved_rows if row["phash_verdict"] == "review"]
+        print(f"  resolved in a phash review group: {len(suspect)} "
               f"(names: {', '.join(sorted({row['name'] for row in suspect})[:6])})")
 
 

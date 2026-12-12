@@ -99,34 +99,63 @@ perceptual hashing, not text.
 
 Name similarity cannot separate `JWT -> JSON Web Tokens` (fine) from
 `Bcrypt -> javascript` (wrong) -- both look unrelated as text. Pixels can.
-Every cached raster icon is reduced to a 64-bit dHash (9x8 grayscale, one bit
-per horizontal neighbour), and icons within a Hamming distance of 6 are grouped:
+Raster icons are reduced to a 64-bit dHash (9x8 grayscale, one bit per
+horizontal neighbour); SVGs are decoded and hashed by normalized `path d=`
+data. Identical bytes are always grouped, and `--threshold N` adds near-copies:
 
 ```bash
-.venv/bin/python ml/icon_phash.py                 # threshold 6, top 20
-.venv/bin/python ml/icon_phash.py --only suspicious --threshold 4
+.venv/bin/python ml/icon_phash.py                 # exact + Hamming <= 1
+.venv/bin/python ml/icon_phash.py --only review
+.venv/bin/python ml/icon_phash.py --top 40 --threshold 6   # looser, noisier
 ```
 
-Outputs `data/ml/icon_duplicates.csv`. Transparency is flattened onto white
-before hashing; without that every transparent PNG collapses to an all-zero
-hash and produces fake "duplicates".
+Outputs `data/ml/icon_duplicates.csv`. Two traps found while building it:
 
-Each group is then gated by the family graph: members that share a brand token
-(`dsh`, `fortawesome`, `webpack`) or live in one cohesive family are
-`likely-ok`; groups spanning two unrelated cohesive families with no shared
-token are `suspicious`.
+- **Transparency** must be flattened onto white first. Otherwise every
+  transparent PNG hashes to zero and looks like a duplicate of every other one.
+- **Threshold 6 is too loose.** `chai-as-promised` and `twilio` are different
+  circular logos at distance 6; `starlette` and `vue-i18n` collide at 2. Default
+  is now 1, which keeps re-encoded copies of the same asset without merging
+  distinct logos. Exact bytes do most of the work.
 
-First pass over 473 raster icons (210 SVGs skipped): 47 groups covering 248
-icons, 4 suspicious. The clearest true positive is the
-`github/explore/topics/react/react.png` image reused for
-`@monaco-editor/react, @phosphor-icons/react, tabler icons,
-@stripe/react-stripe-js, @pulsejs/react, @propelauth/react` -- six unrelated
-brands wearing the React logo. `deepseek-ai/dsh-*` (97 icons) and
-`@fortawesome/*` are correctly kept as one family by the shared-token gate.
+Each group gets one of three verdicts:
+
+| verdict | rule | meaning |
+|---|---|---|
+| `likely-ok` | members share a token (`dsh`, `fortawesome`, `webpack`) or one cohesive family | a real family reusing its own icon |
+| `generic` | identical bytes under >=2 different owners | a fallback/placeholder image, not a logo at all |
+| `review` | everything else | one image reused across names with no shared family -- inspect |
+
+First pass over 678 icons (raster + 205 SVGs), 50 groups: 30 `likely-ok`
+(192 icons), 1 `generic`, 19 `review` (55 icons).
+
+The `generic` bucket matters: `just-bash`, `remend` and `agent-browser` have
+byte-identical icons despite three different source domains -- gstatic served
+the same default. Treating that as a logo reuse would flood every run.
+
+The `review` bucket is where wrong images live. Confirmed on this cache:
+
+- `image-size, pykakasi, hound` all carry the **Codeberg** favicon
+  (`url=https://codeberg.org`) -- three unrelated packages, one wrong source.
+- `ncrypto` carries the **Node.js** avatar (`github.com/nodejs.png`); the other
+  three members are Node projects, `ncrypto` is not.
+- `@ngrx/router-store` carries the **Angular** topic image; `@airwallex/components`
+  and `zone.js` share an unrelated repo opengraph; `@fortawesome/vue-fontawesome`
+  carries the Vue logo.
+- The `github/explore/topics/react/react.png` group mixes React bindings (where
+  the logo is defensible) with `tabler icons`, whose real source is
+  `react.dev/safari-pinned-tab.svg`.
+
+The single-owner groups (`microsoft`, `containerd`, `chalk`, `hashicorp`,
+`expressjs`, ...) are usually correct org avatars; they stay in `review`
+because pixels alone cannot prove ownership. The known FPs from the purge list
+(`Requests -> pypi`, `Bcrypt -> javascript`) are already removed from the cache,
+so they do not appear -- this detector is meant to run *before* purging or on
+future scans.
 
 Limits: a unique wrong image has no duplicate to match (still needs
-name↔brand similarity), and SVGs need `path d=` normalization, which is not
-implemented yet.
+name↔brand similarity), and SVG hashing matches shape data only -- rasterized
+or restructured SVGs fall back to the raster pass.
 
 ## Feature table (`features.py`)
 
