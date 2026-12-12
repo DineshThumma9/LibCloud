@@ -1,0 +1,1149 @@
+{
+  "alias_meta": {
+    "@commitlint/cli": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "@commitlint/ensure": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "@commitlint/format": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "@commitlint/lint": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "@commitlint/load": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "@commitlint/message": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "@commitlint/parse": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "@commitlint/read": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "@commitlint/resolve-extends": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "@commitlint/rules": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "@commitlint/to-lines": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "@commitlint/top-level": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "@commitlint/types": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "@docusaurus/core": {
+      "brand": "docusaurus",
+      "brand_share": 1.0,
+      "cohesion": 0.46,
+      "family_size": 7,
+      "key_share": 0.857
+    },
+    "@docusaurus/module-type-aliases": {
+      "brand": "docusaurus",
+      "brand_share": 1.0,
+      "cohesion": 0.46,
+      "family_size": 7,
+      "key_share": 0.857
+    },
+    "@docusaurus/plugin-client-redirects": {
+      "brand": "docusaurus",
+      "brand_share": 1.0,
+      "cohesion": 0.46,
+      "family_size": 7,
+      "key_share": 0.857
+    },
+    "@docusaurus/preset-classic": {
+      "brand": "docusaurus",
+      "brand_share": 1.0,
+      "cohesion": 0.46,
+      "family_size": 7,
+      "key_share": 0.857
+    },
+    "@docusaurus/tsconfig": {
+      "brand": "docusaurus",
+      "brand_share": 1.0,
+      "cohesion": 0.46,
+      "family_size": 7,
+      "key_share": 0.857
+    },
+    "@docusaurus/types": {
+      "brand": "docusaurus",
+      "brand_share": 1.0,
+      "cohesion": 0.46,
+      "family_size": 7,
+      "key_share": 0.857
+    },
+    "@fortawesome/fontawesome-free": {
+      "brand": "fontawesome",
+      "brand_share": 1.0,
+      "cohesion": 0.474,
+      "family_size": 7,
+      "key_share": 0.714
+    },
+    "@fortawesome/fontawesome-svg-core": {
+      "brand": "fontawesome",
+      "brand_share": 1.0,
+      "cohesion": 0.474,
+      "family_size": 7,
+      "key_share": 0.714
+    },
+    "@fortawesome/free-brands-svg-icons": {
+      "brand": "fontawesome",
+      "brand_share": 1.0,
+      "cohesion": 0.474,
+      "family_size": 7,
+      "key_share": 0.714
+    },
+    "@fortawesome/free-solid-svg-icons": {
+      "brand": "fontawesome",
+      "brand_share": 1.0,
+      "cohesion": 0.474,
+      "family_size": 7,
+      "key_share": 0.714
+    },
+    "@fortawesome/vue-fontawesome": {
+      "brand": "fontawesome",
+      "brand_share": 1.0,
+      "cohesion": 0.474,
+      "family_size": 7,
+      "key_share": 0.714
+    },
+    "@opentelemetry/api": {
+      "brand": "opentelemetry",
+      "brand_share": 1.0,
+      "cohesion": 0.558,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "@opentelemetry/api-logs": {
+      "brand": "opentelemetry",
+      "brand_share": 1.0,
+      "cohesion": 0.558,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "@opentelemetry/configuration": {
+      "brand": "opentelemetry",
+      "brand_share": 1.0,
+      "cohesion": 0.558,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "@opentelemetry/core": {
+      "brand": "opentelemetry",
+      "brand_share": 1.0,
+      "cohesion": 0.558,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "@stripe/react-stripe-js": {
+      "brand": "stripe",
+      "brand_share": 1.0,
+      "cohesion": 0.605,
+      "family_size": 5,
+      "key_share": 1.0
+    },
+    "@stripe/stripe-js": {
+      "brand": "stripe",
+      "brand_share": 1.0,
+      "cohesion": 0.605,
+      "family_size": 5,
+      "key_share": 1.0
+    },
+    "@tsconfig/docusaurus": {
+      "brand": "docusaurus",
+      "brand_share": 1.0,
+      "cohesion": 0.46,
+      "family_size": 7,
+      "key_share": 0.857
+    },
+    "@types/jquery": {
+      "brand": "jquery",
+      "brand_share": 1.0,
+      "cohesion": 0.478,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "@types/prettier": {
+      "brand": "prettier",
+      "brand_share": 1.0,
+      "cohesion": 0.654,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "@typescript/typescript-aix-ppc64": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@typescript/typescript-darwin-arm64": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@typescript/typescript-darwin-x64": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@typescript/typescript-linux-arm": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@typescript/typescript-linux-arm64": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@typescript/typescript-linux-loong64": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@typescript/typescript-linux-mips64el": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@typescript/typescript-linux-ppc64": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@typescript/typescript-linux-riscv64": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@typescript/typescript-linux-s390x": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@typescript/typescript-linux-x64": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@typescript/typescript-win32-arm64": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@typescript/typescript-win32-x64": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@typescript/typescript6": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "@unocss/nuxt": {
+      "brand": "unocss",
+      "brand_share": 1.0,
+      "cohesion": 0.518,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "@unocss/reset": {
+      "brand": "unocss",
+      "brand_share": 1.0,
+      "cohesion": 0.518,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "angular-ui-bootstrap": {
+      "brand": "bootstrap",
+      "brand_share": 1.0,
+      "cohesion": 0.629,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "bootstrap": {
+      "brand": "bootstrap",
+      "brand_share": 1.0,
+      "cohesion": 0.629,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "bootstrap-sass": {
+      "brand": "bootstrap",
+      "brand_share": 1.0,
+      "cohesion": 0.629,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "cocoa": {
+      "brand": "cocoapods",
+      "brand_share": 1.0,
+      "cohesion": 0.546,
+      "family_size": 11,
+      "key_share": 0.909
+    },
+    "cocoapods": {
+      "brand": "cocoapods",
+      "brand_share": 1.0,
+      "cohesion": 0.546,
+      "family_size": 11,
+      "key_share": 0.909
+    },
+    "cocoapods-core": {
+      "brand": "cocoapods",
+      "brand_share": 1.0,
+      "cohesion": 0.546,
+      "family_size": 11,
+      "key_share": 0.909
+    },
+    "cocoapods-deintegrate": {
+      "brand": "cocoapods",
+      "brand_share": 1.0,
+      "cohesion": 0.546,
+      "family_size": 11,
+      "key_share": 0.909
+    },
+    "cocoapods-downloader": {
+      "brand": "cocoapods",
+      "brand_share": 1.0,
+      "cohesion": 0.546,
+      "family_size": 11,
+      "key_share": 0.909
+    },
+    "cocoapods-plugins": {
+      "brand": "cocoapods",
+      "brand_share": 1.0,
+      "cohesion": 0.546,
+      "family_size": 11,
+      "key_share": 0.909
+    },
+    "cocoapods-search": {
+      "brand": "cocoapods",
+      "brand_share": 1.0,
+      "cohesion": 0.546,
+      "family_size": 11,
+      "key_share": 0.909
+    },
+    "cocoapods-stats": {
+      "brand": "cocoapods",
+      "brand_share": 1.0,
+      "cohesion": 0.546,
+      "family_size": 11,
+      "key_share": 0.909
+    },
+    "cocoapods-trunk": {
+      "brand": "cocoapods",
+      "brand_share": 1.0,
+      "cohesion": 0.546,
+      "family_size": 11,
+      "key_share": 0.909
+    },
+    "cocoapods-try": {
+      "brand": "cocoapods",
+      "brand_share": 1.0,
+      "cohesion": 0.546,
+      "family_size": 11,
+      "key_share": 0.909
+    },
+    "commitlint": {
+      "brand": "commitlint",
+      "brand_share": 1.0,
+      "cohesion": 0.522,
+      "family_size": 14,
+      "key_share": 1.0
+    },
+    "contentful": {
+      "brand": "contentful",
+      "brand_share": 1.0,
+      "cohesion": 0.563,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "contentful-cli": {
+      "brand": "contentful",
+      "brand_share": 1.0,
+      "cohesion": 0.563,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "contentful-import": {
+      "brand": "contentful",
+      "brand_share": 1.0,
+      "cohesion": 0.563,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "contentful_middleman": {
+      "brand": "contentful",
+      "brand_share": 1.0,
+      "cohesion": 0.563,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "express": {
+      "brand": "express",
+      "brand_share": 1.0,
+      "cohesion": 0.601,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "express-ws": {
+      "brand": "express",
+      "brand_share": 1.0,
+      "cohesion": 0.601,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "flyway": {
+      "brand": "flyway",
+      "brand_share": 1.0,
+      "cohesion": 0.669,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "flyway-core": {
+      "brand": "flyway",
+      "brand_share": 1.0,
+      "cohesion": 0.669,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "flyway-test": {
+      "brand": "flyway",
+      "brand_share": 1.0,
+      "cohesion": 0.669,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "font-awesome": {
+      "brand": "fontawesome",
+      "brand_share": 1.0,
+      "cohesion": 0.474,
+      "family_size": 7,
+      "key_share": 0.714
+    },
+    "gatsby": {
+      "brand": "gatsby",
+      "brand_share": 1.0,
+      "cohesion": 0.593,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "gatsby-cli": {
+      "brand": "gatsby",
+      "brand_share": 1.0,
+      "cohesion": 0.593,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "gatsby-link": {
+      "brand": "gatsby",
+      "brand_share": 1.0,
+      "cohesion": 0.593,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "hardhat": {
+      "brand": "hardhat",
+      "brand_share": 1.0,
+      "cohesion": 0.517,
+      "family_size": 6,
+      "key_share": 1.0
+    },
+    "hardhat-contract-sizer": {
+      "brand": "hardhat",
+      "brand_share": 1.0,
+      "cohesion": 0.517,
+      "family_size": 6,
+      "key_share": 1.0
+    },
+    "hardhat-ethers": {
+      "brand": "hardhat",
+      "brand_share": 1.0,
+      "cohesion": 0.517,
+      "family_size": 6,
+      "key_share": 1.0
+    },
+    "hardhat-etherscan": {
+      "brand": "hardhat",
+      "brand_share": 1.0,
+      "cohesion": 0.517,
+      "family_size": 6,
+      "key_share": 1.0
+    },
+    "hardhat-waffle": {
+      "brand": "hardhat",
+      "brand_share": 1.0,
+      "cohesion": 0.517,
+      "family_size": 6,
+      "key_share": 1.0
+    },
+    "hibernate-c3p0": {
+      "brand": "hibernate",
+      "brand_share": 1.0,
+      "cohesion": 0.507,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "hibernate-core": {
+      "brand": "hibernate",
+      "brand_share": 1.0,
+      "cohesion": 0.507,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "hibernate-ehcache": {
+      "brand": "hibernate",
+      "brand_share": 1.0,
+      "cohesion": 0.507,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "hibernate-envers": {
+      "brand": "hibernate",
+      "brand_share": 1.0,
+      "cohesion": 0.507,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "hibernate-jcache": {
+      "brand": "hibernate",
+      "brand_share": 1.0,
+      "cohesion": 0.507,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "hibernate-testing": {
+      "brand": "hibernate",
+      "brand_share": 1.0,
+      "cohesion": 0.507,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "hibernate-tools": {
+      "brand": "hibernate",
+      "brand_share": 1.0,
+      "cohesion": 0.507,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "i18next": {
+      "brand": "i18next",
+      "brand_share": 1.0,
+      "cohesion": 0.577,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "i18next-cli": {
+      "brand": "i18next",
+      "brand_share": 1.0,
+      "cohesion": 0.577,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "i18next-icu": {
+      "brand": "i18next",
+      "brand_share": 1.0,
+      "cohesion": 0.577,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "i18next-parser": {
+      "brand": "i18next",
+      "brand_share": 1.0,
+      "cohesion": 0.577,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "jpa / hibernate": {
+      "brand": "hibernate",
+      "brand_share": 1.0,
+      "cohesion": 0.507,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "jquery": {
+      "brand": "jquery",
+      "brand_share": 1.0,
+      "cohesion": 0.478,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "jquery-rails": {
+      "brand": "jquery",
+      "brand_share": 1.0,
+      "cohesion": 0.478,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "jquery-ui": {
+      "brand": "jquery",
+      "brand_share": 1.0,
+      "cohesion": 0.478,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "junit": {
+      "brand": "junit",
+      "brand_share": 1.0,
+      "cohesion": 0.673,
+      "family_size": 3,
+      "key_share": 1.0
+    },
+    "junit-bom": {
+      "brand": "junit",
+      "brand_share": 1.0,
+      "cohesion": 0.673,
+      "family_size": 3,
+      "key_share": 1.0
+    },
+    "langchain": {
+      "brand": "langchain",
+      "brand_share": 1.0,
+      "cohesion": 0.614,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "langchain-openrouter": {
+      "brand": "langchain",
+      "brand_share": 1.0,
+      "cohesion": 0.614,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "langchain-qdrant": {
+      "brand": "langchain",
+      "brand_share": 1.0,
+      "cohesion": 0.614,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "livekit": {
+      "brand": "livekit",
+      "brand_share": 1.0,
+      "cohesion": 0.517,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "livekit-agents": {
+      "brand": "livekit",
+      "brand_share": 1.0,
+      "cohesion": 0.517,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "livekit-api": {
+      "brand": "livekit",
+      "brand_share": 1.0,
+      "cohesion": 0.517,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "livekit-plugins-openai": {
+      "brand": "livekit",
+      "brand_share": 1.0,
+      "cohesion": 0.517,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "livekit-plugins-silero": {
+      "brand": "livekit",
+      "brand_share": 1.0,
+      "cohesion": 0.517,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "livekit-server": {
+      "brand": "livekit",
+      "brand_share": 1.0,
+      "cohesion": 0.517,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "livekit_api": {
+      "brand": "livekit",
+      "brand_share": 1.0,
+      "cohesion": 0.517,
+      "family_size": 8,
+      "key_share": 0.875
+    },
+    "plugin-express": {
+      "brand": "express",
+      "brand_share": 1.0,
+      "cohesion": 0.601,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "prettier": {
+      "brand": "prettier",
+      "brand_share": 1.0,
+      "cohesion": 0.654,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "prettier-eslint": {
+      "brand": "prettier",
+      "brand_share": 1.0,
+      "cohesion": 0.654,
+      "family_size": 4,
+      "key_share": 0.75
+    },
+    "prosemirror-commands": {
+      "brand": "prosemirror",
+      "brand_share": 1.0,
+      "cohesion": 0.521,
+      "family_size": 9,
+      "key_share": 1.0
+    },
+    "prosemirror-example-setup": {
+      "brand": "prosemirror",
+      "brand_share": 1.0,
+      "cohesion": 0.521,
+      "family_size": 9,
+      "key_share": 1.0
+    },
+    "prosemirror-history": {
+      "brand": "prosemirror",
+      "brand_share": 1.0,
+      "cohesion": 0.521,
+      "family_size": 9,
+      "key_share": 1.0
+    },
+    "prosemirror-keymap": {
+      "brand": "prosemirror",
+      "brand_share": 1.0,
+      "cohesion": 0.521,
+      "family_size": 9,
+      "key_share": 1.0
+    },
+    "prosemirror-model": {
+      "brand": "prosemirror",
+      "brand_share": 1.0,
+      "cohesion": 0.521,
+      "family_size": 9,
+      "key_share": 1.0
+    },
+    "prosemirror-schema-basic": {
+      "brand": "prosemirror",
+      "brand_share": 1.0,
+      "cohesion": 0.521,
+      "family_size": 9,
+      "key_share": 1.0
+    },
+    "prosemirror-schema-list": {
+      "brand": "prosemirror",
+      "brand_share": 1.0,
+      "cohesion": 0.521,
+      "family_size": 9,
+      "key_share": 1.0
+    },
+    "prosemirror-state": {
+      "brand": "prosemirror",
+      "brand_share": 1.0,
+      "cohesion": 0.521,
+      "family_size": 9,
+      "key_share": 1.0
+    },
+    "prosemirror-view": {
+      "brand": "prosemirror",
+      "brand_share": 1.0,
+      "cohesion": 0.521,
+      "family_size": 9,
+      "key_share": 1.0
+    },
+    "selenium": {
+      "brand": "selenium",
+      "brand_share": 1.0,
+      "cohesion": 0.566,
+      "family_size": 3,
+      "key_share": 1.0
+    },
+    "selenium-server": {
+      "brand": "selenium",
+      "brand_share": 1.0,
+      "cohesion": 0.566,
+      "family_size": 3,
+      "key_share": 1.0
+    },
+    "selenium-webdriver": {
+      "brand": "selenium",
+      "brand_share": 1.0,
+      "cohesion": 0.566,
+      "family_size": 3,
+      "key_share": 1.0
+    },
+    "stripe": {
+      "brand": "stripe",
+      "brand_share": 1.0,
+      "cohesion": 0.605,
+      "family_size": 5,
+      "key_share": 1.0
+    },
+    "stripe-js": {
+      "brand": "stripe",
+      "brand_share": 1.0,
+      "cohesion": 0.605,
+      "family_size": 5,
+      "key_share": 1.0
+    },
+    "supabase": {
+      "brand": "supabase",
+      "brand_share": 1.0,
+      "cohesion": 0.834,
+      "family_size": 3,
+      "key_share": 1.0
+    },
+    "supabase-js": {
+      "brand": "supabase",
+      "brand_share": 1.0,
+      "cohesion": 0.834,
+      "family_size": 3,
+      "key_share": 1.0
+    },
+    "tensorflow": {
+      "brand": "tensorflow",
+      "brand_share": 1.0,
+      "cohesion": 0.556,
+      "family_size": 3,
+      "key_share": 1.0
+    },
+    "tensorflow-estimator": {
+      "brand": "tensorflow",
+      "brand_share": 1.0,
+      "cohesion": 0.556,
+      "family_size": 3,
+      "key_share": 1.0
+    },
+    "tensorflow-load-csv": {
+      "brand": "tensorflow",
+      "brand_share": 1.0,
+      "cohesion": 0.556,
+      "family_size": 3,
+      "key_share": 1.0
+    },
+    "thymeleaf": {
+      "brand": "thymeleaf",
+      "brand_share": 1.0,
+      "cohesion": 0.519,
+      "family_size": 6,
+      "key_share": 1.0
+    },
+    "thymeleaf-extras-springsecurity4": {
+      "brand": "thymeleaf",
+      "brand_share": 1.0,
+      "cohesion": 0.519,
+      "family_size": 6,
+      "key_share": 1.0
+    },
+    "thymeleaf-extras-springsecurity5": {
+      "brand": "thymeleaf",
+      "brand_share": 1.0,
+      "cohesion": 0.519,
+      "family_size": 6,
+      "key_share": 1.0
+    },
+    "thymeleaf-layout-dialect": {
+      "brand": "thymeleaf",
+      "brand_share": 1.0,
+      "cohesion": 0.519,
+      "family_size": 6,
+      "key_share": 1.0
+    },
+    "thymeleaf-spring5": {
+      "brand": "thymeleaf",
+      "brand_share": 1.0,
+      "cohesion": 0.519,
+      "family_size": 6,
+      "key_share": 1.0
+    },
+    "typescript": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "typescript6": {
+      "brand": "typescript",
+      "brand_share": 1.0,
+      "cohesion": 0.646,
+      "family_size": 16,
+      "key_share": 0.938
+    },
+    "unocss": {
+      "brand": "unocss",
+      "brand_share": 1.0,
+      "cohesion": 0.518,
+      "family_size": 4,
+      "key_share": 1.0
+    },
+    "vue-fontawesome": {
+      "brand": "fontawesome",
+      "brand_share": 1.0,
+      "cohesion": 0.474,
+      "family_size": 7,
+      "key_share": 0.714
+    },
+    "webpack": {
+      "brand": "webpack",
+      "brand_share": 1.0,
+      "cohesion": 0.727,
+      "family_size": 3,
+      "key_share": 1.0
+    },
+    "webpack-cli": {
+      "brand": "webpack",
+      "brand_share": 1.0,
+      "cohesion": 0.727,
+      "family_size": 3,
+      "key_share": 1.0
+    }
+  },
+  "aliases": {
+    "@commitlint/cli": "commitlint",
+    "@commitlint/ensure": "commitlint",
+    "@commitlint/format": "commitlint",
+    "@commitlint/lint": "commitlint",
+    "@commitlint/load": "commitlint",
+    "@commitlint/message": "commitlint",
+    "@commitlint/parse": "commitlint",
+    "@commitlint/read": "commitlint",
+    "@commitlint/resolve-extends": "commitlint",
+    "@commitlint/rules": "commitlint",
+    "@commitlint/to-lines": "commitlint",
+    "@commitlint/top-level": "commitlint",
+    "@commitlint/types": "commitlint",
+    "@docusaurus/core": "docusaurus",
+    "@docusaurus/module-type-aliases": "docusaurus",
+    "@docusaurus/plugin-client-redirects": "docusaurus",
+    "@docusaurus/preset-classic": "docusaurus",
+    "@docusaurus/tsconfig": "docusaurus",
+    "@docusaurus/types": "docusaurus",
+    "@fortawesome/fontawesome-free": "fontawesome",
+    "@fortawesome/fontawesome-svg-core": "fontawesome",
+    "@fortawesome/free-brands-svg-icons": "fontawesome",
+    "@fortawesome/free-solid-svg-icons": "fontawesome",
+    "@fortawesome/vue-fontawesome": "fontawesome",
+    "@opentelemetry/api": "opentelemetry",
+    "@opentelemetry/api-logs": "opentelemetry",
+    "@opentelemetry/configuration": "opentelemetry",
+    "@opentelemetry/core": "opentelemetry",
+    "@stripe/react-stripe-js": "stripe",
+    "@stripe/stripe-js": "stripe",
+    "@tsconfig/docusaurus": "docusaurus",
+    "@types/jquery": "jquery",
+    "@types/prettier": "prettier",
+    "@typescript/typescript-aix-ppc64": "typescript",
+    "@typescript/typescript-darwin-arm64": "typescript",
+    "@typescript/typescript-darwin-x64": "typescript",
+    "@typescript/typescript-linux-arm": "typescript",
+    "@typescript/typescript-linux-arm64": "typescript",
+    "@typescript/typescript-linux-loong64": "typescript",
+    "@typescript/typescript-linux-mips64el": "typescript",
+    "@typescript/typescript-linux-ppc64": "typescript",
+    "@typescript/typescript-linux-riscv64": "typescript",
+    "@typescript/typescript-linux-s390x": "typescript",
+    "@typescript/typescript-linux-x64": "typescript",
+    "@typescript/typescript-win32-arm64": "typescript",
+    "@typescript/typescript-win32-x64": "typescript",
+    "@typescript/typescript6": "typescript",
+    "@unocss/nuxt": "unocss",
+    "@unocss/reset": "unocss",
+    "angular-ui-bootstrap": "bootstrap",
+    "bootstrap": "bootstrap",
+    "bootstrap-sass": "bootstrap",
+    "cocoa": "cocoapods",
+    "cocoapods": "cocoapods",
+    "cocoapods-core": "cocoapods",
+    "cocoapods-deintegrate": "cocoapods",
+    "cocoapods-downloader": "cocoapods",
+    "cocoapods-plugins": "cocoapods",
+    "cocoapods-search": "cocoapods",
+    "cocoapods-stats": "cocoapods",
+    "cocoapods-trunk": "cocoapods",
+    "cocoapods-try": "cocoapods",
+    "commitlint": "commitlint",
+    "contentful": "contentful",
+    "contentful-cli": "contentful",
+    "contentful-import": "contentful",
+    "contentful_middleman": "contentful",
+    "express": "express",
+    "express-ws": "express",
+    "flyway": "flyway",
+    "flyway-core": "flyway",
+    "flyway-test": "flyway",
+    "font-awesome": "fontawesome",
+    "gatsby": "gatsby",
+    "gatsby-cli": "gatsby",
+    "gatsby-link": "gatsby",
+    "hardhat": "hardhat",
+    "hardhat-contract-sizer": "hardhat",
+    "hardhat-ethers": "hardhat",
+    "hardhat-etherscan": "hardhat",
+    "hardhat-waffle": "hardhat",
+    "hibernate-c3p0": "hibernate",
+    "hibernate-core": "hibernate",
+    "hibernate-ehcache": "hibernate",
+    "hibernate-envers": "hibernate",
+    "hibernate-jcache": "hibernate",
+    "hibernate-testing": "hibernate",
+    "hibernate-tools": "hibernate",
+    "i18next": "i18next",
+    "i18next-cli": "i18next",
+    "i18next-icu": "i18next",
+    "i18next-parser": "i18next",
+    "jpa / hibernate": "hibernate",
+    "jquery": "jquery",
+    "jquery-rails": "jquery",
+    "jquery-ui": "jquery",
+    "junit": "junit",
+    "junit-bom": "junit",
+    "langchain": "langchain",
+    "langchain-openrouter": "langchain",
+    "langchain-qdrant": "langchain",
+    "livekit": "livekit",
+    "livekit-agents": "livekit",
+    "livekit-api": "livekit",
+    "livekit-plugins-openai": "livekit",
+    "livekit-plugins-silero": "livekit",
+    "livekit-server": "livekit",
+    "livekit_api": "livekit",
+    "plugin-express": "express",
+    "prettier": "prettier",
+    "prettier-eslint": "prettier",
+    "prosemirror-commands": "prosemirror",
+    "prosemirror-example-setup": "prosemirror",
+    "prosemirror-history": "prosemirror",
+    "prosemirror-keymap": "prosemirror",
+    "prosemirror-model": "prosemirror",
+    "prosemirror-schema-basic": "prosemirror",
+    "prosemirror-schema-list": "prosemirror",
+    "prosemirror-state": "prosemirror",
+    "prosemirror-view": "prosemirror",
+    "selenium": "selenium",
+    "selenium-server": "selenium",
+    "selenium-webdriver": "selenium",
+    "stripe": "stripe",
+    "stripe-js": "stripe",
+    "supabase": "supabase",
+    "supabase-js": "supabase",
+    "tensorflow": "tensorflow",
+    "tensorflow-estimator": "tensorflow",
+    "tensorflow-load-csv": "tensorflow",
+    "thymeleaf": "thymeleaf",
+    "thymeleaf-extras-springsecurity4": "thymeleaf",
+    "thymeleaf-extras-springsecurity5": "thymeleaf",
+    "thymeleaf-layout-dialect": "thymeleaf",
+    "thymeleaf-spring5": "thymeleaf",
+    "typescript": "typescript",
+    "typescript6": "typescript",
+    "unocss": "unocss",
+    "vue-fontawesome": "fontawesome",
+    "webpack": "webpack",
+    "webpack-cli": "webpack"
+  },
+  "generated_at": "2026-12-12T11:13:22.659459+00:00",
+  "generic_digests": [
+    "bfdd9d5660f44d412c7499f4cf94deeb658c1253199cb72cdce659f7c412a769",
+    "fc00b57cb2213fdc9fe0df35521fed305c07fcd481cfd5f6be4fe435dbbf2cb6"
+  ],
+  "thresholds": {
+    "generic_owners": 2,
+    "min_brand_share": 0.7,
+    "min_cohesion": 0.45,
+    "min_key_share": 0.7,
+    "min_margin": 0.1,
+    "min_sim": 0.6,
+    "min_size": 3
+  },
+  "version": 1
+}

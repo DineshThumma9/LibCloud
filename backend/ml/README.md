@@ -1,8 +1,9 @@
 # ml/ — offline experiments
 
-Throwaway-but-committed experiments for learning logo families from run data
-instead of hand-writing regex. Nothing in here is imported by `app/`; it reads
-the per-run CSVs and writes reports.
+Experiments for learning logo families from run data instead of hand-writing
+regex. Scripts here read the per-run CSVs and write reports; only
+`build_runtime_artifact.py` feeds the app, by writing the committed
+`app/data/ml_runtime.json` that `app/services/ml_runtime.py` loads at runtime.
 
 ## Setup
 
@@ -195,3 +196,51 @@ mixed the two meanings, which is why they were unusable as a feature before.
 These features are evidence, not a classifier. There are still ~0 reviewed
 labels; fit logistic regression only after labelling ~100 rows, and never use
 `method`/`source_url` to predict noise (they exist only for resolved rows).
+
+## Runtime integration (`ML_MODE`)
+
+`ml/build_runtime_artifact.py` learns once and writes
+`app/data/ml_runtime.json` (committed, ~140 aliases + placeholder digests).
+The pipeline loads it through `app/services/ml_runtime.py`; there is no
+scikit-learn, training, or network in the request path.
+
+```bash
+.venv/bin/python ml/build_runtime_artifact.py     # regenerate the artifact
+ML_MODE=shadow .venv/bin/libcloud scan <user>     # record, change nothing
+ML_MODE=active .venv/bin/libcloud scan <user>     # apply
+```
+
+`ML_MODE` is read from the environment or `.env`:
+
+| mode | behaviour |
+|---|---|
+| `off` (default) | artifact is never loaded |
+| `shadow` | counts would-be alias hits / generic rejections in `summary.json`; output is unchanged |
+| `active` | family alias is used for the icon lookup, and learned placeholder images are rejected |
+
+Two decisions ship today:
+
+1. **Family alias** — when a learned family has a confident canonical brand,
+   the brand is tried before the package's own slug, e.g.
+   `@fortawesome/vue-fontawesome -> fontawesome`,
+   `@stripe/react-stripe-js -> stripe`, `angular-ui-bootstrap -> bootstrap`.
+   Package-specific fallbacks are still saved under the package slug, never
+   under the brand key.
+2. **Generic-image rejection** — images whose bytes appear under unrelated
+   source domains (the gstatic placeholder) are treated as missing instead of
+   rendered. Active mode only.
+
+`summary.json` records the mode, artifact version, and counters
+(`alias_applied`, `generic_rejected`, or the `would_*` variants in shadow).
+`resolved.csv` gained an `ml_alias` column naming the alias that produced the
+icon, so a real scan can be diffed against a baseline.
+
+Measured on a real `jamiepine` re-scan with `ML_MODE=active`:
+
+| package | before | after |
+|---|---|---|
+| `@fortawesome/fontawesome-svg-core` | gstatic favicon | `cdn.simpleicons.org/fontawesome` |
+| `@stripe/react-stripe-js` | github/explore `react.png` | `cdn.simpleicons.org/stripe` |
+| `angular-ui-bootstrap` | `github.com/angular-ui.png` | `cdn.simpleicons.org/bootstrap` |
+
+11 alias lookups fired and 2 placeholder icons were rejected in that run.
