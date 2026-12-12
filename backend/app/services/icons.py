@@ -130,6 +130,7 @@ class ImageResolver:
         norm_name: str,
         result: tuple[str, str, str],
         strategy: Optional[str] = None,
+        ml_alias: str = "",
     ) -> tuple[str, str, str]:
         icon, method, source = result
         if self.job_manager:
@@ -140,6 +141,7 @@ class ImageResolver:
                 "icon": icon,
                 "source": source or "",
                 "name": norm_name,
+                "ml_alias": ml_alias,
             })
         return result
 
@@ -325,57 +327,60 @@ class ImageResolver:
                 if not slug.startswith(("http://", "https://")):
                     slug = slug.lower()
 
-                # Family alias: prefer the learned canonical brand for this name.
-                # `slug` stays the package slug for reporting; `lookup_slug` is
-                # what cache/CDN use, so a family member gets the family logo.
-                lookup_slug = slug
+                # Family alias: a learned canonical brand is tried before the
+                # package's own slug, because the own slug's cached icon is
+                # often exactly the wrong favicon the family learner exists
+                # to replace. `slug` stays the reported package slug; the
+                # alias is only recorded when it actually produces the icon.
                 alias = self.ml.alias(norm_name)
-                if alias:
-                    alias_slug = alias.lower()
-                    if alias_slug != slug:
-                        if self.ml.active:
-                            lookup_slug = alias_slug
+                alias_slug = alias.lower() if alias else None
+                candidates: list[str] = []
+                if alias_slug and alias_slug != slug:
+                    if self.ml.active:
+                        candidates.append(alias_slug)
+                    else:
+                        self.ml_stats["alias_would_apply"] += 1
+                candidates.append(slug)
+
+                for cand in candidates:
+                    if cand in self._miss_cache:
+                        continue
+
+                    cached = await self.db_cache.resolve(cand)
+                    if cached and self._ml_allow_icon(cached[0], "db_cache"):
+                        cached_icon, method, cached_url = cached
+                        self.recovery_stats[method] += 1
+                        self.resolved_methods[norm_name] = method
+                        self.resolved_urls[norm_name] = cached_url or method
+                        if self.ml.active and cand == alias_slug:
                             self.ml_aliases[norm_name] = alias
                             self.ml_stats["alias_applied"] += 1
-                        else:
-                            self.ml_stats["alias_would_apply"] += 1
+                            log.info("ML alias applied: %s -> %s", norm_name, alias)
+                        await self._emit_resolved(
+                            slug, norm_name, cached,
+                            ml_alias=alias if (self.ml.active and cand == alias_slug) else "",
+                        )
+                        return (norm_name, cached_icon, count)
 
-                if lookup_slug in self._miss_cache:
-                    log.warning("✗ Missing icon for %r — skipped from cloud (cached miss)", norm_name)
-                    if norm_name not in self._seen_failed:
-                        self._seen_failed.add(norm_name)
-                        self.failed_icons.append({
-                            "norm_name": norm_name,
-                            "raw_name": raw_name,
-                            "dep_origin": dep_origin,
-                            "count": count,
-                            "slug_tried": slug,
-                            "reason": "no_icon_found",
-                        })
-                    await self._emit_failed(slug, norm_name, "no_icon_found")
-                    return None
+                    # Icon libraries next (Devicon, SimpleIcons, Iconify)
+                    res_cdn = await self.iconlib.resolve(cand, theme=theme)
+                    if res_cdn and self._ml_allow_icon(res_cdn[0], "iconlib"):
+                        icon, method, source_url = res_cdn
+                        self.recovery_stats[method] += 1
+                        self.resolved_methods[norm_name] = method
+                        self.resolved_urls[norm_name] = source_url
+                        await self.cache.save_icon(cand, icon, source_url=source_url)
+                        if self.ml.active and cand == alias_slug:
+                            self.ml_aliases[norm_name] = alias
+                            self.ml_stats["alias_applied"] += 1
+                            log.info("ML alias applied: %s -> %s", norm_name, alias)
+                        await self._emit_resolved(
+                            slug, norm_name, res_cdn,
+                            ml_alias=alias if (self.ml.active and cand == alias_slug) else "",
+                        )
+                        return (norm_name, icon, count)
 
-                cached = await self.db_cache.resolve(lookup_slug)
-                if cached and self._ml_allow_icon(cached[0], "db_cache"):
-                    cached_icon, method, cached_url = cached
-                    self.recovery_stats[method] += 1
-                    self.resolved_methods[norm_name] = method
-                    self.resolved_urls[norm_name] = cached_url or method
-                    await self._emit_resolved(slug, norm_name, cached)
-                    return (norm_name, cached_icon, count)
-
-                # 1. Check icon libraries first (Devicon, SimpleIcons, Iconify)
-                res_cdn = await self.iconlib.resolve(lookup_slug, theme=theme)
-                if res_cdn and self._ml_allow_icon(res_cdn[0], "iconlib"):
-                    icon, method, source_url = res_cdn
-                    self.recovery_stats[method] += 1
-                    self.resolved_methods[norm_name] = method
-                    self.resolved_urls[norm_name] = source_url
-                    await self.cache.save_icon(lookup_slug, icon, source_url=source_url)
-                    await self._emit_resolved(slug, norm_name, res_cdn)
-                    return (norm_name, icon, count)
-
-                # 2. Fall back to package registry & GitHub heuristic lookup
+                # Fall back to package registry & GitHub heuristic lookup
                 res_pkg = None
                 if dep_origin:
                     res_pkg = await self.resolve_package(raw_name, dep_origin, norm_name)
@@ -394,7 +399,8 @@ class ImageResolver:
                     return (norm_name, icon, count)
 
                 log.warning("✗ Missing icon for %r — skipped from cloud", norm_name)
-                self._miss_cache.add(lookup_slug)
+                for cand in candidates:
+                    self._miss_cache.add(cand)
                 if norm_name not in self._seen_failed:
                     self._seen_failed.add(norm_name)
                     self.failed_icons.append({

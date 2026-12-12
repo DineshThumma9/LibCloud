@@ -81,12 +81,14 @@ class IconLib(BaseStrategy):
             f"https://cdn.simpleicons.org/{kebab}",
         ]
 
-        # Only probe devicon directly if running standalone without CatalogStore
-        if self.catalog_store is None:
-            candidate_urls.extend([
-                f"https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/{compact}/{compact}-original.svg",
-                f"https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/{compact}/{compact}-plain.svg",
-            ])
+        # Devicon covers brands SimpleIcons lacks (playwright, vscode, ...).
+        # Probe it in the speculative fallback too: with a CatalogStore
+        # configured but unseeded, gating this on `catalog_store is None`
+        # meant Devicon was never tried at all.
+        candidate_urls.extend([
+            f"https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/{compact}/{compact}-original.svg",
+            f"https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/{compact}/{compact}-plain.svg",
+        ])
 
         for url in dict.fromkeys(candidate_urls):
             icon = await self._fetch_image(url)

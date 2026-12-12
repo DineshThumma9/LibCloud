@@ -112,6 +112,7 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
     resolver: Optional[ImageResolver] = None
     pkg_dic = {}
     badge_items = []
+    summary: dict = {}
 
     try:
         db = get_db()
@@ -188,4 +189,5 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
             "scene_url": "",
             "stats": "",
             "run_id": run.run_id,
+            "ml": summary.get("ml", {}) if isinstance(summary, dict) else {},
         })

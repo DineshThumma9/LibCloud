@@ -130,6 +130,7 @@ const handleIconResolved: EventHandler = (data, { nextLogos, nextProgress }) => 
       icon_light: iconLight,
       icon_dark: iconDark,
       status: "resolved",
+      ml_alias: data?.ml_alias || existing.ml_alias || "",
     });
   } else {
     nextLogos.set(slug, {
@@ -141,6 +142,7 @@ const handleIconResolved: EventHandler = (data, { nextLogos, nextProgress }) => 
       icon_light: iconLight,
       icon_dark: iconDark,
       status: "resolved",
+      ml_alias: data?.ml_alias || "",
     });
   }
 };

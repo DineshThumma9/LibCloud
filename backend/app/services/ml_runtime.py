@@ -10,7 +10,11 @@ Artifact decisions:
 * ``aliases`` -- family -> canonical brand, e.g. ``@fortawesome/vue-fontawesome
   -> fontawesome``. An alias is preferred over the package's own slug when
   looking up a cached/CDN icon, so a family member that would otherwise fall
-  back to an unrelated favicon gets the family's real logo.
+  back to an unrelated favicon gets the family's real logo. The runtime also
+  generalises the learned families it was shipped: every ``@scope/*`` member
+  of a scope whose learned aliases agree on one brand resolves to that brand,
+  and so does every ``<token>-*`` member of a learned prefix family. That is
+  the clustering applied to names the offline run never saw.
 * ``generic_digests`` -- SHA-256 of placeholder images (the same bytes served
   for several unrelated domains). Returning no icon is better than rendering a
   generic globe, so these are rejected.
@@ -25,6 +29,8 @@ import base64
 import hashlib
 import json
 import logging
+import re
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Optional
 
@@ -45,6 +51,8 @@ class MLRuntime:
         self.aliases: dict[str, str] = {}
         self.alias_meta: dict[str, dict] = {}
         self.generic_digests: set[str] = set()
+        self.scope_brands: dict[str, str] = {}
+        self.prefix_brands: dict[str, str] = {}
         self.loaded = False
         if self.enabled:
             self._load()
@@ -82,6 +90,8 @@ class MLRuntime:
             str(digest).lower() for digest in (payload.get("generic_digests") or []) if digest
         }
         self.loaded = True
+        self.scope_brands = self._generalise_scopes()
+        self.prefix_brands = self._generalise_prefixes()
         log.info(
             "ML runtime %s: artifact v%s, %d aliases, %d generic digests",
             self.mode,
@@ -90,11 +100,81 @@ class MLRuntime:
             len(self.generic_digests),
         )
 
+    @staticmethod
+    def _consensus(votes: Counter, min_total: int, min_share: float) -> Optional[str]:
+        total = sum(votes.values())
+        if total < min_total or not votes:
+            return None
+        brand, count = votes.most_common(1)[0]
+        return brand if count / total >= min_share else None
+
+    def _generalise_scopes(self) -> dict[str, str]:
+        """@scope/* -> brand when the scope's learned aliases agree.
+
+        A single learned member (`@biomejs/biome -> biome`) is enough to
+        cover unseen siblings (`@biomejs/cli-linux-x64`); a scope whose
+        members learned *different* brands (e.g. `@types/*`) is not a
+        family and generalises to nothing.
+        """
+        votes: dict[str, Counter] = defaultdict(Counter)
+        for name, brand in self.aliases.items():
+            if name.startswith("@") and "/" in name:
+                votes[name[1:].split("/", 1)[0]][brand] += 1
+        scopes: dict[str, str] = {}
+        for scope, counter in votes.items():
+            brand = self._consensus(counter, min_total=1, min_share=0.8)
+            if not brand:
+                continue
+            scope_compact = re.sub(r"[^a-z0-9]", "", scope)
+            scope_tokens = [t for t in re.split(r"[^a-z0-9]+", scope) if t]
+            scope_related = (
+                brand == scope_compact
+                or scope_compact.startswith(brand)
+                or brand in scope_tokens
+            )
+            # One learned member generalises only when the scope itself names
+            # the brand (`@biomejs/biome -> biome`, `@vscode/vsce -> vscode`).
+            # A lone `@napi-rs/canvas -> canvas` must not brand every
+            # `@napi-rs/*` package with the Canvas logo.
+            if sum(counter.values()) >= 2 or scope_related:
+                scopes[scope] = brand
+        return scopes
+
+    def _generalise_prefixes(self) -> dict[str, str]:
+        """`<token>-*` -> brand when >=2 learned members share token+brand."""
+        votes: dict[str, Counter] = defaultdict(Counter)
+        for name, brand in self.aliases.items():
+            if name.startswith("@"):
+                continue
+            parts = [p for p in re.split(r"[-_]", name) if p]
+            if len(parts) >= 2 and len(parts[0]) >= 4:
+                votes[parts[0]][brand] += 1
+        prefixes: dict[str, str] = {}
+        for token, counter in votes.items():
+            brand = self._consensus(counter, min_total=2, min_share=0.8)
+            if brand:
+                prefixes[token] = brand
+        return prefixes
+
     def alias(self, name: str) -> Optional[str]:
-        """Canonical brand for a package name, if the family learner found one."""
+        """Canonical brand for a package name, if the family learner found one.
+
+        Exact learned aliases win, then the learned scope family
+        (`@biomejs/* -> biome`), then the learned prefix family
+        (`eslint-* -> eslint`).
+        """
         if not self.enabled:
             return None
-        return self.aliases.get((name or "").strip().lower())
+        key = (name or "").strip().lower()
+        brand = self.aliases.get(key)
+        if brand:
+            return brand
+        if key.startswith("@") and "/" in key:
+            return self.scope_brands.get(key[1:].split("/", 1)[0])
+        parts = [p for p in re.split(r"[-_]", key) if p]
+        if len(parts) >= 2:
+            return self.prefix_brands.get(parts[0])
+        return None
 
     def alias_detail(self, name: str) -> dict:
         if not self.enabled:
@@ -128,6 +208,8 @@ class MLRuntime:
             "artifact_version": self.version,
             "artifact_loaded": self.loaded,
             "aliases_available": len(self.aliases),
+            "scope_families_available": len(self.scope_brands),
+            "prefix_families_available": len(self.prefix_brands),
             "generic_digests_available": len(self.generic_digests),
         }
 

@@ -19,7 +19,15 @@ def _data_uri(data: bytes) -> str:
 def artifact(tmp_path):
     payload = {
         "version": 3,
-        "aliases": {"@fortawesome/vue-fontawesome": "fontawesome"},
+        "aliases": {
+            "@fortawesome/vue-fontawesome": "fontawesome",
+            "@biomejs/biome": "biome",
+            "@types/node": "nodejs",
+            "@types/react": "react",
+            "eslint-plugin": "eslint",
+            "eslint-config": "eslint",
+            "@napi-rs/canvas": "canvas",
+        },
         "alias_meta": {
             "@fortawesome/vue-fontawesome": {
                 "brand": "fontawesome",
@@ -62,7 +70,7 @@ def test_active_mode_applies(artifact):
     assert runtime.active is True
     assert runtime.alias("@fortawesome/vue-fontawesome") == "fontawesome"
     assert runtime.summary()["artifact_version"] == 3
-    assert runtime.summary()["aliases_available"] == 1
+    assert runtime.summary()["aliases_available"] == 7
 
 
 def test_aliases_are_case_insensitive(artifact):
@@ -76,6 +84,34 @@ def test_missing_artifact_degrades_to_disabled(tmp_path):
     assert runtime.loaded is False
     assert runtime.alias("anything") is None
     assert runtime.is_generic_icon(_data_uri(b"placeholder")) is False
+
+
+def test_scope_family_generalises_to_unseen_members(artifact):
+    runtime = MLRuntime(path=artifact, mode="active")
+    # Learned from @biomejs/biome; the CLI platform package was never aliased.
+    assert runtime.alias("@biomejs/cli-linux-x64") == "biome"
+    assert runtime.scope_brands["biomejs"] == "biome"
+
+
+def test_ambiguous_scope_does_not_generalise(artifact):
+    runtime = MLRuntime(path=artifact, mode="active")
+    # @types/* learned two different brands, so it is not one family.
+    assert "types" not in runtime.scope_brands
+    assert runtime.alias("@types/lodash") is None
+
+
+def test_lone_scope_member_unrelated_to_brand_does_not_generalise(artifact):
+    runtime = MLRuntime(path=artifact, mode="active")
+    # @napi-rs/canvas -> canvas is one package, not the scope's brand.
+    assert "napi-rs" not in runtime.scope_brands
+    assert runtime.alias("@napi-rs/cli") is None
+    assert runtime.alias("@napi-rs/canvas") == "canvas"
+
+
+def test_prefix_family_generalises_to_unseen_members(artifact):
+    runtime = MLRuntime(path=artifact, mode="active")
+    assert runtime.alias("eslint-plugin-import") == "eslint"
+    assert runtime.prefix_brands["eslint"] == "eslint"
 
 
 def test_get_ml_runtime_is_cached():
