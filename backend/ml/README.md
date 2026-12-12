@@ -200,7 +200,8 @@ labels; fit logistic regression only after labelling ~100 rows, and never use
 ## Runtime integration (`ML_MODE`)
 
 `ml/build_runtime_artifact.py` learns once and writes
-`app/data/ml_runtime.json` (committed, ~140 aliases + placeholder digests).
+`app/data/ml_runtime.json` (committed, 675 aliases across 159 brands +
+placeholder digests).
 The pipeline loads it through `app/services/ml_runtime.py`; there is no
 scikit-learn, training, or network in the request path.
 
@@ -224,8 +225,16 @@ Two decisions ship today:
    the brand is tried before the package's own slug, e.g.
    `@fortawesome/vue-fontawesome -> fontawesome`,
    `@stripe/react-stripe-js -> stripe`, `angular-ui-bootstrap -> bootstrap`.
-   Package-specific fallbacks are still saved under the package slug, never
-   under the brand key.
+   Two signals must agree: HDBSCAN family consensus anchored by a member
+   that *is* the brand in the catalog (sim ≥ 0.9), **or** npm scope
+   structure (`@phosphor-icons/* -> phosphoricons`) corroborated by the
+   TF-IDF top-1. Spelling-only clusters are rejected (`tiktoken` clusters
+   with `tiktok`; `uvicorn` with `gunicorn` — neither is aliased), as are
+   members that already resolve to their own repo icon in history
+   (`markdown-it`). At runtime the shipped families also generalise:
+   unseen `@scope/*` and `<token>-*` members of an agreeing family resolve
+   to the family brand. Package-specific fallbacks are still saved under
+   the package slug, never under the brand key.
 2. **Generic-image rejection** — images whose bytes appear under unrelated
    source domains (the gstatic placeholder) are treated as missing instead of
    rendered. Active mode only.
@@ -244,3 +253,16 @@ Measured on a real `jamiepine` re-scan with `ML_MODE=active`:
 | `angular-ui-bootstrap` | `github.com/angular-ui.png` | `cdn.simpleicons.org/bootstrap` |
 
 11 alias lookups fired and 2 placeholder icons were rejected in that run.
+
+Measured on `lidge-jun` (`ENV=dev ML_MODE=active`, artifact v2): 17 alias
+applications, 2 placeholder rejections. The v1 artifact had fired zero
+aliases for this user — its thresholds (cohesion ≥ 0.45, key_share ≥ 0.70,
+brand known confidently for ≥2 members) discarded almost every family.
+
+| package | before | after |
+|---|---|---|
+| `@phosphor-icons/react` | github/explore `react.png` | `cdn.simpleicons.org/phosphoricons` |
+| `@biomejs/biome` | gstatic favicon | `cdn.simpleicons.org/biome` |
+| `@mermaid-js/layout-elk` | gstatic favicon | `cdn.simpleicons.org/mermaid` |
+| `@vscode/vsce` | gstatic favicon | Devicon `vscode` (merged with `vscode-html-to-docx`) |
+| `FastMCP` | gstatic placeholder globe | rejected (no icon) |
