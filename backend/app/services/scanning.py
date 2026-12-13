@@ -45,10 +45,6 @@ def _decode_bytes(raw: bytes) -> str:
         return raw.decode("utf-16")
 
 
-def _read_file_text(path: Path) -> str:
-    return _decode_bytes(path.read_bytes())
-
-
 def _cargo_exclude_names(contents: Iterable[str]) -> set[str]:
     """Compute local Rust workspace crate names to exclude and log the count."""
     exclude = cargo_workspace_names(list(contents))
@@ -101,14 +97,6 @@ class GraphGithubAPI:
         merge_pkg_dicts(pkg_dic, sub_dic)
         extracted = len(pkg_dic) - before
         log.info("  │    %-50s → %d package(s)", rel_path, extracted)
-
-    def _ingest_manifest_file(self, file_path: Path, origin: str, pkg_dic: dict[str, PKGInfo], root: Path, repo: str = "", exclude: Optional[set[str]] = None):
-        try:
-            rel_path = str(file_path.relative_to(root))
-            content = _read_file_text(file_path)
-            self._ingest_manifest_text(content, rel_path, rel_path, pkg_dic, repo=repo, exclude=exclude)
-        except Exception as e:
-            log.warning("  │    failed to parse %s: %s", file_path, e)
 
     async def _fetch_tarball_bytes(self, repo: str) -> Optional[bytes]:
         archive_url = f"https://github.com/{self.username}/{repo}/archive/HEAD.tar.gz"

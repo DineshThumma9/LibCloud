@@ -75,14 +75,15 @@ class TestManifestProvenance:
         assert pkg_dic["React"].manifest == "package.json"
         assert pkg_dic["React"].origin_paths == {"apps/web/package.json"}
 
-    def test_ingest_manifest_file_records_manifest_basename_and_origin_paths(self, tmp_path):
+    def test_scan_manifest_entries_records_manifest_basename_and_origin_paths(self, tmp_path):
         api, _ = make_api()
         manifest = tmp_path / "apps" / "web" / "package.json"
         manifest.parent.mkdir(parents=True)
         manifest.write_text('{"dependencies": {"react": "^18.0.0"}}', encoding="utf-8")
 
         pkg_dic = defaultdict(PKGInfo)
-        api._ingest_manifest_file(manifest, "package.json", pkg_dic, tmp_path, repo="test-repo")
+        rel_path = manifest.relative_to(tmp_path).as_posix()
+        api._scan_manifest_entries([(rel_path, manifest.read_bytes)], pkg_dic, repo="test-repo")
 
         assert pkg_dic["React"].manifest == "package.json"
         assert pkg_dic["React"].origin_paths == {"apps/web/package.json"}

@@ -672,3 +672,27 @@ async def test_no_logo_expected_packages_are_not_requested():
     assert len(rows) == 2
     assert {r["status"] for r in rows} == {"skipped"}
     assert {r["outcome"] for r in rows} == {"no_logo_expected"}
+
+
+def test_export_reports_excludes_no_logo_expected_from_resolution_metrics(tmp_path):
+    """resolution_metrics.csv only counts hard failures as unresolved."""
+    import csv
+    from app.reporting.ops import DepOpsLogger
+
+    resolver = ImageResolver(github_token=None, exporter=DepOpsLogger(tmp_path))
+    resolver.recovery_stats["cdn_catalog"] = 1
+    resolver.resolved_methods["React"] = "cdn_catalog"
+    resolver.failed_icons = [
+        {"norm_name": "fire", "raw_name": "fire", "dep_origin": "py", "count": 1, "slug_tried": "fire", "reason": "no_logo_expected"},
+        {"norm_name": "missing-pkg", "raw_name": "missing-pkg", "dep_origin": "py", "count": 1, "slug_tried": "missing-pkg", "reason": "provider_missing"},
+    ]
+
+    resolver.export_reports([("React", "data:image/png;base64,ICON", 1)], should_export=True)
+
+    with (tmp_path / "resolution_metrics.csv").open() as f:
+        metrics = {row["method"]: row for row in csv.DictReader(f)}
+
+    assert metrics["cdn_catalog"]["resolved_count"] == "1"
+    assert metrics["cdn_catalog"]["percentage"] == "50.0%"
+    assert metrics["unresolved"]["resolved_count"] == "1"
+    assert metrics["unresolved"]["percentage"] == "50.0%"

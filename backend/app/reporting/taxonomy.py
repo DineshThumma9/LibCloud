@@ -116,10 +116,6 @@ def classify_failure(
         return REJECTED_PLACEHOLDER
     if _has_provider_error(attempts):
         return PROVIDER_ERROR
-    if attempts:
-        statuses = {str(_field(attempt, "status")) for attempt in attempts}
-        if statuses <= {"404", "410", "skipped", "cache_miss"}:
-            return PROVIDER_MISSING
     return PROVIDER_MISSING if attempts else UNKNOWN
 
 

@@ -55,11 +55,11 @@ def test_package_without_attempts_gets_an_explicit_skipped_row():
 def test_cold_cache_bypass_is_not_counted_as_a_fallback():
     with package_attempts("zap", "go") as telemetry:
         record_attempt("db_cache", "zap", "disabled")
+        record_attempt("resolver", "zap-alias", "miss_cache")
         record_attempt("catalog", "https://cdn.simpleicons.org/zap", "200", elapsed_ms=10)
         rows = telemetry.finalize(OUTCOME_RESOLVED)
 
-    assert rows[0]["fallback_used"] is False
-    assert rows[1]["fallback_used"] is False
+    assert all(row["fallback_used"] is False for row in rows)
 
 
 def test_record_attempt_outside_context_is_a_noop():

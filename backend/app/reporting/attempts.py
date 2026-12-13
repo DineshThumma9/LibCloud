@@ -20,7 +20,7 @@ from typing import Iterator, Optional
 
 _SUCCESS_STATUSES = frozenset({"200", "hit", "cache_hit"})
 # Statuses that mean "no request was made", not "the source failed".
-_NEUTRAL_STATUSES = frozenset({"disabled", "miss", "cache_miss", "skipped"})
+_NEUTRAL_STATUSES = frozenset({"disabled", "miss", "miss_cache", "cache_miss", "skipped"})
 
 # Public outcomes.
 OUTCOME_RESOLVED = "resolved"

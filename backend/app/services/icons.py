@@ -707,7 +707,7 @@ class ImageResolver:
         self.exporter.export_failed_icons_csv(self.hard_failures)
         self.exporter.export_no_logo_expected_csv(self.no_logo_expected)
         self.exporter.export_output_csv(badge_items, self.resolved_methods, self.resolved_urls)
-        self.exporter.export_resolution_metrics_csv(self.recovery_stats, self.failed_icons)
+        self.exporter.export_resolution_metrics_csv(self.recovery_stats, self.hard_failures)
         self.exporter.export_icon_attempts_csv(self.icon_attempts)
         if self.validation_failures:
             self.exporter.export_validation_failures_csv(self.validation_failures)
