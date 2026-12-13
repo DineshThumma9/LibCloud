@@ -25,8 +25,8 @@ from app.imaging.png import png_pixels
 PHASH_MAX_DISTANCE = 1
 
 
-def _decode_data_uri(icon_uri: str) -> tuple[str, bytes] | None:
-    if not icon_uri or "," not in icon_uri:
+def decode_data_uri(icon_uri: str) -> Optional[tuple[str, bytes]]:
+    if not icon_uri or not icon_uri.startswith("data:") or "," not in icon_uri:
         return None
     head, raw = icon_uri.split(",", 1)
     mime = head[5:].split(";")[0].strip().lower()
@@ -129,7 +129,7 @@ def icon_fingerprint(icon_uri: str) -> Optional[tuple[str, str]]:
     kind is ``png`` (dHash hex), ``svg`` (normalised path hash), or
     ``bytes`` (raw digest fallback for formats we cannot parse).
     """
-    decoded = _decode_data_uri(icon_uri or "")
+    decoded = decode_data_uri(icon_uri or "")
     if decoded is None:
         return None
     mime, data = decoded

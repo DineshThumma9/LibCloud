@@ -54,7 +54,6 @@ export const IconResolvedSchema = z.object({
   icon: z.string().default(""),
   icon_light: z.string().optional(),
   icon_dark: z.string().optional(),
-  ml_alias: z.string().default(""),
   count: z.number().default(0),
   icon_meta: z.any().default({}),
 });
@@ -180,13 +179,16 @@ export const eventMessages: Record<string, (d: any) => string> = {
   'done': (d: Done) => {
     const ml = d.ml;
     if (!ml || ml.mode === "off") return `Scan complete`;
+    const isShadow = ml.mode === "shadow";
     const applied = ml.alias_applied ?? ml.alias_would_apply ?? 0;
     const rejected = ml.generic_rejected ?? ml.generic_would_reject ?? 0;
+    const merged = isShadow
+      ? (ml.family_would_merge ?? 0) + (ml.phash_would_merge ?? 0)
+      : (ml.family_merged ?? 0) + (ml.phash_merged ?? 0);
     const parts = [`Scan complete`];
-    if (applied) parts.push(`ML applied ${applied} family alias${applied === 1 ? "" : "es"}`);
-    if (rejected) parts.push(`rejected ${rejected} placeholder icon${rejected === 1 ? "" : "s"}`);
-    const merged = (ml.family_merged ?? 0) + (ml.phash_merged ?? 0);
-    if (merged) parts.push(`merged ${merged} duplicate logo${merged === 1 ? "" : "s"}`);
+    if (applied) parts.push(`ML ${isShadow ? "would apply" : "applied"} ${applied} family alias${applied === 1 ? "" : "es"}`);
+    if (rejected) parts.push(`${isShadow ? "would reject" : "rejected"} ${rejected} placeholder icon${rejected === 1 ? "" : "s"}`);
+    if (merged) parts.push(`${isShadow ? "would merge" : "merged"} ${merged} duplicate logo${merged === 1 ? "" : "s"}`);
     if (!ml.artifact_loaded) parts.push(`ML artifact missing`);
     return parts.join(" · ");
   },
@@ -204,5 +206,4 @@ export type Logo = {
   icon_light?: string;
   icon_dark?: string;
   status: "placeholder" | "resolved" | "failed";
-  ml_alias?: string;
 };

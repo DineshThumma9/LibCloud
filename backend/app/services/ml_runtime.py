@@ -29,7 +29,6 @@ records what would happen, ``active`` applies it.
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
 import logging
@@ -39,6 +38,7 @@ from pathlib import Path
 from typing import Optional
 
 from app.config import settings
+from app.services.icon_fingerprint import decode_data_uri
 
 log = logging.getLogger(__name__)
 
@@ -204,16 +204,10 @@ class MLRuntime:
     @staticmethod
     def icon_digest(icon_uri: str) -> str:
         """SHA-256 of the decoded image bytes, matching the artifact builder."""
-        if not icon_uri or "," not in icon_uri:
+        decoded = decode_data_uri(icon_uri)
+        if decoded is None:
             return ""
-        try:
-            head, raw = icon_uri.split(",", 1)
-            if ";base64" in head:
-                data = base64.b64decode(raw + "=" * (-len(raw) % 4))
-            else:
-                data = raw.encode("utf-8")
-        except Exception:
-            return ""
+        _, data = decoded
         return hashlib.sha256(data).hexdigest()
 
     def is_generic_icon(self, icon_uri: str) -> bool:

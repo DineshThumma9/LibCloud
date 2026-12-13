@@ -19,10 +19,7 @@ class IconStore(BaseStore):
 
     def _remember(self, key: str, icon_uri: str, source_url: str) -> None:
         self._lru_set(self._mem_icons, key, icon_uri, self.MAX_MEM_ICONS)
-        self._mem_urls.pop(key, None)
-        self._mem_urls[key] = source_url
-        while len(self._mem_urls) > self.MAX_MEM_ICONS:
-            self._mem_urls.pop(next(iter(self._mem_urls)), None)
+        self._lru_set(self._mem_urls, key, source_url, self.MAX_MEM_ICONS)
 
     async def save_icon(self, slug: str, icon_uri: str, source_url: str = ""):
         key = slug.strip().lower()

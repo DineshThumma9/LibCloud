@@ -8,7 +8,7 @@ from urllib.parse import urljoin, urlparse
 import httpx
 from bs4 import BeautifulSoup
 from app.constants import is_generic_host
-from app.sources.base import BaseStrategy
+from app.sources.base import BaseStrategy, GOOGLE_FAVICON_URL
 
 log = logging.getLogger(__name__)
 
@@ -19,7 +19,7 @@ class SSRFBlockedError(Exception):
 
 
 class FaviconStrategy(BaseStrategy):
-    favicon_url: str = "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://{domain}&size=128"
+    favicon_url: str = GOOGLE_FAVICON_URL
 
     async def _is_safe_host(self, host: str) -> bool:
         if not host:
@@ -107,24 +107,9 @@ class FaviconStrategy(BaseStrategy):
             return r
         return None
 
-    async def _fetch_image(self, url: str) -> Optional[str]:
-        """Safely fetch image via _safe_get to prevent redirect SSRF."""
-        if url in self.url_cache:
-            log.info("⚡ [Cache HIT: Image URL] %s", url)
-            return self.url_cache[url]
-        try:
-            res = await self._safe_get(url)
-            if res and res.status_code == 200 and len(res.content) > 0:
-                ct = res.headers.get("content-type", "").lower()
-                data_uri = self.processor.to_data_uri(res.content, mime=ct, source=url)
-                if data_uri:
-                    self.url_cache[url] = data_uri
-                    return data_uri
-            if res:
-                log.debug("HTTP %d for image: %s", res.status_code, url)
-        except Exception as e:
-            log.debug("Failed fetching image from %s: %s", url, e)
-        return None
+    async def _get(self, url: str) -> Optional[httpx.Response]:
+        """Route image fetches through _safe_get to prevent redirect SSRF."""
+        return await self._safe_get(url)
 
     async def resolve_domain(self, domain: str, pkg_name: str = "") -> Optional[tuple[str, str, str]]:
         if not domain or "." not in domain or is_generic_host(domain) or not await self._is_safe_host(domain):

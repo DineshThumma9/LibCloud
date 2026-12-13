@@ -67,6 +67,12 @@ class FakeCollection:
     async def insert_many(self, docs):
         self.docs.extend(docs)
 
+    async def delete_many(self, query):
+        self.docs = [
+            doc for doc in self.docs
+            if not _matches(doc, query)
+        ]
+
     async def find_one(self, query, projection=None):
         for doc in self.docs:
             if _matches(doc, query):

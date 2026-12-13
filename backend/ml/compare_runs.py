@@ -275,7 +275,7 @@ def audit(
     )
 
     for row in run.resolved:
-        name = row["norm_name"]
+        name = name_of(row)
         slug = unquote(row.get("slug"))
         if not slug or name not in ranking:
             continue

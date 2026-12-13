@@ -228,3 +228,11 @@ SLUG_MAP = {
     "Retrofit": "square",
 }
 
+
+def slug_for(norm_name: str) -> str:
+    """Resolve canonical package name to its icon slug or case-preserving URL."""
+    slug = SLUG_MAP.get(norm_name, norm_name)
+    if not slug.startswith(("http://", "https://")):
+        slug = slug.lower()
+    return slug
+

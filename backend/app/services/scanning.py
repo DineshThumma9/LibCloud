@@ -9,13 +9,13 @@ import shutil
 import tarfile
 import tempfile
 import time
-from typing import Optional
+from typing import Callable, Iterable, Optional
 
 import httpx
 
 from app.client import GitHubAPIError, GraphGithubClient
 from app.config import settings
-from app.constants import SLUG_MAP, TARGETS
+from app.constants import TARGETS, slug_for
 from app.deps import get_db
 from app.jobs import JobManager
 from app.models import PKGInfo, merge_pkg_dicts
@@ -27,6 +27,8 @@ from app.storage import DepsDB
 log = logging.getLogger(__name__)
 
 _SCAN_SEMAPHORE: Optional[asyncio.Semaphore] = None
+_SCAN_IGNORE_PARTS = frozenset({"node_modules", ".venv", "venv", ".git", "target"})
+_DOCKER_TARGETS = frozenset({"dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yaml"})
 
 
 def get_scan_semaphore() -> asyncio.Semaphore:
@@ -45,6 +47,14 @@ def _decode_bytes(raw: bytes) -> str:
 
 def _read_file_text(path: Path) -> str:
     return _decode_bytes(path.read_bytes())
+
+
+def _cargo_exclude_names(contents: Iterable[str]) -> set[str]:
+    """Compute local Rust workspace crate names to exclude and log the count."""
+    exclude = cargo_workspace_names(list(contents))
+    if exclude:
+        log.info("  │  rust workspace: excluding %d local crate name(s)", len(exclude))
+    return exclude
 
 
 class GraphGithubAPI:
@@ -94,8 +104,9 @@ class GraphGithubAPI:
 
     def _ingest_manifest_file(self, file_path: Path, origin: str, pkg_dic: dict[str, PKGInfo], root: Path, repo: str = "", exclude: Optional[set[str]] = None):
         try:
+            rel_path = str(file_path.relative_to(root))
             content = _read_file_text(file_path)
-            self._ingest_manifest_text(content, origin, str(file_path.relative_to(root)), pkg_dic, repo=repo, exclude=exclude)
+            self._ingest_manifest_text(content, rel_path, rel_path, pkg_dic, repo=repo, exclude=exclude)
         except Exception as e:
             log.warning("  │    failed to parse %s: %s", file_path, e)
 
@@ -115,88 +126,93 @@ class GraphGithubAPI:
             log.warning("  │  tarball fetch failed for %s/%s: %s", self.username, repo, e)
         return None
 
-    def _scan_tarball_bytes(self, raw_bytes: bytes, pkg_dic: dict[str, PKGInfo], repo: str = "") -> None:
-        ignore_parts = {"node_modules", ".venv", "venv", ".git", "target"}
+    def _scan_manifest_entries(
+        self,
+        entries: Iterable[tuple[str, Callable[[], Optional[bytes]]]],
+        pkg_dic: dict[str, PKGInfo],
+        repo: str = "",
+    ) -> None:
+        """Walk (rel_path, read_bytes) pairs and ingest supported manifests and workflows."""
         target_set = set(TARGETS)
-        docker_targets = {"dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yaml"}
-        found_by_target: dict[str, list[tuple[str, tarfile.TarInfo]]] = defaultdict(list)
-        wf_members: list[tuple[str, tarfile.TarInfo]] = []
+        found_by_target: dict[str, list[tuple[str, Callable[[], Optional[bytes]]]]] = defaultdict(list)
+        wf_entries: list[tuple[str, Callable[[], Optional[bytes]]]] = []
 
+        for rel_path, read_bytes in entries:
+            parts = Path(rel_path).parts
+            if not parts or any(p in _SCAN_IGNORE_PARTS for p in parts[:-1]):
+                continue
+            fname = parts[-1]
+            if fname in target_set:
+                found_by_target[fname].append((rel_path, read_bytes))
+            if parts[:-1] == (".github", "workflows") and fname.endswith((".yml", ".yaml")):
+                wf_entries.append((rel_path, read_bytes))
+
+        cargo_contents = []
+        for _, read_bytes in found_by_target.get("Cargo.toml") or ():
+            try:
+                raw = read_bytes()
+                if raw is not None:
+                    cargo_contents.append(_decode_bytes(raw))
+            except Exception:
+                pass
+        cargo_exclude = _cargo_exclude_names(cargo_contents)
+
+        for target in TARGETS:
+            matches = found_by_target.get(target)
+            if not matches:
+                continue
+            if target.lower() in _DOCKER_TARGETS:
+                pkg = pkg_dic["Docker"]
+                pkg.count += 1
+                pkg.dep_origin = "docker"
+                pkg.raw_names.add("docker")
+                log.info("  │  ✓ Docker detected from %s in %s", target, repo)
+                continue
+            matches.sort(key=lambda item: item[0])
+            log.info("  │  found %d × %s", len(matches), target)
+            for rel_path, read_bytes in matches:
+                try:
+                    raw = read_bytes()
+                    if raw is None:
+                        continue
+                    self._ingest_manifest_text(
+                        _decode_bytes(raw), rel_path, rel_path, pkg_dic, repo=repo,
+                        exclude=cargo_exclude if target == "Cargo.toml" else None,
+                    )
+                except Exception as e:
+                    log.warning("  │    failed to parse %s: %s", rel_path, e)
+
+        if wf_entries:
+            wf_entries.sort(key=lambda item: item[0])
+            log.info("  │  found %d × workflow file(s)", len(wf_entries))
+            for rel_path, read_bytes in wf_entries:
+                try:
+                    raw = read_bytes()
+                    if raw is None:
+                        continue
+                    self._ingest_manifest_text(_decode_bytes(raw), rel_path, rel_path, pkg_dic, repo=repo)
+                except Exception as e:
+                    log.warning("  │    failed to parse %s: %s", rel_path, e)
+
+    def _scan_tarball_bytes(self, raw_bytes: bytes, pkg_dic: dict[str, PKGInfo], repo: str = "") -> None:
         with tarfile.open(fileobj=io.BytesIO(raw_bytes), mode="r:gz") as tf:
-            for member in tf.getmembers():
-                if not member.isfile() or "/" not in member.name:
-                    continue
-                rel_path = member.name.split("/", 1)[1]
-                parts = Path(rel_path).parts
-                if not parts or any(p in ignore_parts for p in parts[:-1]):
-                    continue
-                fname = parts[-1]
-                if fname in target_set:
-                    found_by_target[fname].append((rel_path, member))
-                if parts[:-1] == (".github", "workflows") and fname.endswith((".yml", ".yaml")):
-                    wf_members.append((rel_path, member))
+            def _read_member(member: tarfile.TarInfo) -> Optional[bytes]:
+                extracted = tf.extractfile(member)
+                return extracted.read() if extracted is not None else None
 
-            cargo_exclude: set[str] = set()
-            cargo_members = found_by_target.get("Cargo.toml")
-            if cargo_members:
-                cargo_contents = []
-                for _, member in cargo_members:
-                    extracted = tf.extractfile(member)
-                    if extracted is None:
-                        continue
-                    try:
-                        cargo_contents.append(_decode_bytes(extracted.read()))
-                    except Exception:
-                        pass
-                cargo_exclude = cargo_workspace_names(cargo_contents)
-                if cargo_exclude:
-                    log.info("  │  rust workspace: excluding %d local crate name(s)", len(cargo_exclude))
-
-            for target in TARGETS:
-                matches = found_by_target.get(target)
-                if not matches:
-                    continue
-                if target.lower() in docker_targets:
-                    pkg = pkg_dic["Docker"]
-                    pkg.count += 1
-                    pkg.dep_origin = "docker"
-                    pkg.raw_names.add("docker")
-                    log.info("  │  ✓ Docker detected from %s in %s", target, repo)
-                    continue
-                matches.sort(key=lambda item: item[0])
-                log.info("  │  found %d × %s", len(matches), target)
-                for rel_path, member in matches:
-                    extracted = tf.extractfile(member)
-                    if extracted is None:
-                        continue
-                    try:
-                        content = _decode_bytes(extracted.read())
-                        self._ingest_manifest_text(
-                            content, target, rel_path, pkg_dic, repo=repo,
-                            exclude=cargo_exclude if target == "Cargo.toml" else None,
-                        )
-                    except Exception as e:
-                        log.warning("  │    failed to parse %s: %s", rel_path, e)
-
-            if wf_members:
-                wf_members.sort(key=lambda item: item[0])
-                log.info("  │  found %d × workflow file(s)", len(wf_members))
-                for rel_path, member in wf_members:
-                    extracted = tf.extractfile(member)
-                    if extracted is None:
-                        continue
-                    try:
-                        content = _decode_bytes(extracted.read())
-                        self._ingest_manifest_text(content, rel_path, rel_path, pkg_dic, repo=repo)
-                    except Exception as e:
-                        log.warning("  │    failed to parse %s: %s", rel_path, e)
+            entries = [
+                (member.name.split("/", 1)[1], lambda m=member: _read_member(m))
+                for member in tf.getmembers()
+                if member.isfile() and "/" in member.name
+            ]
+            self._scan_manifest_entries(entries, pkg_dic, repo=repo)
 
     async def _emit_packages(self, repo: str, packages: dict[str, PKGInfo]):
         if not packages or not self.job_manager:
             return
         package_list = [
             {
-                "slug": SLUG_MAP.get(norm, norm).lower(),
+                "slug": slug_for(norm),
                 "name": norm,
                 "count": pkg.count,
                 "dep_origin": pkg.dep_origin,
@@ -320,8 +336,10 @@ class GraphGithubAPI:
         return norm, lang
 
     async def fetch_repo_deps(self, repo: str, repo_sha: str = "", index: int = 0, total: int = 0):
-        
-        start = time.time() 
+        start = time.time()
+        pkg_dic: dict[str, PKGInfo] = defaultdict(PKGInfo)
+        announced_slugs: set[str] = set()
+        cache_hit = False
 
         if self.job_manager:
             await self.job_manager.emit("repo.scan.start", {
@@ -330,295 +348,195 @@ class GraphGithubAPI:
                 "index": index,
                 "total": total,
             })
-        res = await self.dep_db.get_repo_deps(username=self.username, repo=repo, repo_sha=repo_sha)
-        if res is not None:
-            pkg_dic = defaultdict(PKGInfo)
-            for norm_key, data in res.items():
-                if isinstance(data, dict):
-                    dep_origin = data.get("dep_origin", "")
-                    count = data.get("count", 0)
-                    raw_names = set(data.get("raw_names", []))
-                    # Re-normalize using current rules so normalization/noise updates take effect even on cache hits
-                    norm, lang = self._normalize_cached(norm_key, dep_origin, raw_names, repo_name=repo)
-                    if norm:
-                        pkg = pkg_dic[norm]
-                        pkg.count += count
-                        pkg.dep_origin = lang or dep_origin
-                        pkg.raw_names.update(raw_names)
-                        pkg.manifest = data.get("manifest", "") or pkg.manifest
-                        pkg.origin_paths.update(data.get("origin_paths", []))
-                else:
-                    norm, _ = self.parser.normalize_pkg(norm_key, "", repo_owner=self.username, repo_name=repo)
-                    if norm:
-                        pkg_dic[norm] = data
-            log.info("  ⚡ [Cache HIT: Repo] %s/%s (%d packages restored — scan skipped)", self.username, repo, len(pkg_dic))
-            await self._emit_packages(repo, pkg_dic)
-            if self.job_manager:
-                await self.job_manager.emit("repo.scan.done",{
-                    "repo":repo,
-                    "index":index,
-                    "cache_hit":True,
-                    "ms":time.time()-start,
-                    "package_count":len(pkg_dic),
-                })
-            return pkg_dic 
 
-        pkg_dic = defaultdict(PKGInfo)
-        log.info("  ┌─ %s/%s", self.username, repo)
-
-        variables = {"owner": self.username, "repo": repo}
-        dep_json = {"query": REPO_DEP_QUERY, "variables": variables}
         try:
-            result = await self.ghc.execute(dep_json)
-        except GitHubAPIError as e:
-            log.warning("  │  GraphQL dependency lookup failed for %s/%s (%s) — falling back", self.username, repo, e)
-            result = None
-
-        repo_data = (result or {}).get("repository") or {}
-        has_docker = bool(
-            repo_data.get("dockerfile")
-            or repo_data.get("dockerfile_lower")
-            or repo_data.get("docker_compose")
-            or repo_data.get("docker_compose_yaml")
-            or repo_data.get("compose_yaml")
-        )
-        if has_docker:
-            pkg = pkg_dic["Docker"]
-            pkg.count += 1
-            pkg.dep_origin = "docker"
-            pkg.raw_names.add("docker")
-            log.info("  │  ✓ Docker detected in %s", repo)
-
-        manifests = (repo_data.get("dependencyGraphManifests") or {}).get("nodes") or []
-
-        if manifests:
-            log.info("  │  path: GitHub dependency graph API (%d manifest(s))", len(manifests))
-            announced_slugs: set[str] = set()
-            for manifest in manifests:
-                raw_fname = manifest["filename"]
-                fname = Path(raw_fname).name
-
-                if fname in ("package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lockb", "poetry.lock", "Pipfile.lock", "uv.lock", "Cargo.lock"):
-                    continue
-
-                before = len(pkg_dic)
-                manifest_pkgs: dict[str, PKGInfo] = {}
-                for dep in (manifest.get("dependencies") or {}).get("nodes") or []:
-                    raw_dep = dep.get("packageName") if isinstance(dep, dict) else None
-                    if not raw_dep:
-                        continue 
-
-                    norm_dep, lang = self.parser.normalize_pkg(
-                        raw_dep, raw_fname, repo_owner=self.username, repo_name=repo
-                    )
-                    if norm_dep and lang:
-                        pkg = pkg_dic[norm_dep]
-                        pkg.count += 1
-                        pkg.dep_origin = lang
-                        pkg.manifest = raw_fname
-                        pkg.raw_names.add(raw_dep)
-
-                        delta = manifest_pkgs.get(norm_dep)
-                        if delta is None:
-                            manifest_pkgs[norm_dep] = PKGInfo(
-                                count=1, dep_origin=lang, raw_names={raw_dep}, manifest=raw_fname
-                            )
-                        else:
-                            delta.count += 1
-                            delta.dep_origin = lang
-                            delta.raw_names.add(raw_dep)
-
-                if manifest_pkgs and self.job_manager:
-                    await self._emit_packages(repo, manifest_pkgs)
-                    announced_slugs.update(manifest_pkgs)
-
-                extracted = len(pkg_dic) - before
-                log.info("  │  %-30s → %d package(s) extracted", fname, extracted)
-            if pkg_dic:
-                log.info("  └─ total: %d unique packages", len(pkg_dic))
-                remaining = {
-                    norm: pkg for norm, pkg in pkg_dic.items()
-                    if norm not in announced_slugs
-                }
-                await self._emit_packages(repo, remaining)
-                await self.dep_db.save_repo_deps(
-                    username=self.username, repo=repo, repo_sha=repo_sha, pkg_dic=pkg_dic
-                )
-                if self.job_manager:
-                    await self.job_manager.emit("repo.scan.done",{
-                        "repo":repo,
-                        "index":index,
-                        "cache_hit":False,
-                        "ms":time.time()-start,
-                        "package_count":len(pkg_dic),
-                    })
+            res = await self.dep_db.get_repo_deps(username=self.username, repo=repo, repo_sha=repo_sha)
+            if res is not None:
+                for norm_key, data in res.items():
+                    if isinstance(data, dict):
+                        dep_origin = data.get("dep_origin", "")
+                        count = data.get("count", 0)
+                        raw_names = set(data.get("raw_names", []))
+                        # Re-normalize using current rules so normalization/noise updates take effect even on cache hits
+                        norm, lang = self._normalize_cached(norm_key, dep_origin, raw_names, repo_name=repo)
+                        if norm:
+                            pkg = pkg_dic[norm]
+                            pkg.count += count
+                            pkg.dep_origin = lang or dep_origin
+                            pkg.raw_names.update(raw_names)
+                            pkg.manifest = data.get("manifest", "") or pkg.manifest
+                            pkg.origin_paths.update(data.get("origin_paths", []))
+                    else:
+                        norm, _ = self.parser.normalize_pkg(norm_key, "", repo_owner=self.username, repo_name=repo)
+                        if norm:
+                            pkg_dic[norm] = data
+                log.info("  ⚡ [Cache HIT: Repo] %s/%s (%d packages restored — scan skipped)", self.username, repo, len(pkg_dic))
+                cache_hit = True
                 return pkg_dic
 
-        log.info("  │  path: tarball fallback (no dependency graph)")
-        tar_bytes = await self._fetch_tarball_bytes(repo)
-        if tar_bytes is not None:
+            log.info("  ┌─ %s/%s", self.username, repo)
+
+            variables = {"owner": self.username, "repo": repo}
+            dep_json = {"query": REPO_DEP_QUERY, "variables": variables}
             try:
-                self._scan_tarball_bytes(tar_bytes, pkg_dic, repo=repo)
-                await self._emit_packages(repo, pkg_dic)
-                if self.job_manager:
-                    await self.job_manager.emit("repo.scan.done", {
-                        "repo": repo,
-                        "index": index,
-                        "cache_hit": False,
-                        "ms": time.time() - start,
-                        "package_count": len(pkg_dic),
-                    })
-                await self.dep_db.save_repo_deps(username=self.username, repo=repo, repo_sha=repo_sha, pkg_dic=pkg_dic)
-                log.info("  └─ total: %d unique packages", len(pkg_dic))
-                return pkg_dic
-            except Exception as e:
-                log.warning("  │  tarball parse failed for %s/%s: %s — falling back to git clone", self.username, repo, e)
-                pkg_dic.clear()
+                result = await self.ghc.execute(dep_json)
+            except GitHubAPIError as e:
+                log.warning("  │  GraphQL dependency lookup failed for %s/%s (%s) — falling back", self.username, repo, e)
+                result = None
 
-        if not shutil.which("git"):
-            log.warning("  │  tarball unavailable and git is not installed for %s/%s — skipping", self.username, repo)
-            await self._emit_packages(repo, pkg_dic)
+            repo_data = (result or {}).get("repository") or {}
+            has_docker = bool(
+                repo_data.get("dockerfile")
+                or repo_data.get("dockerfile_lower")
+                or repo_data.get("docker_compose")
+                or repo_data.get("docker_compose_yaml")
+                or repo_data.get("compose_yaml")
+            )
+            if has_docker:
+                pkg = pkg_dic["Docker"]
+                pkg.count += 1
+                pkg.dep_origin = "docker"
+                pkg.raw_names.add("docker")
+                log.info("  │  ✓ Docker detected in %s", repo)
+
+            manifests = (repo_data.get("dependencyGraphManifests") or {}).get("nodes") or []
+
+            if manifests:
+                log.info("  │  path: GitHub dependency graph API (%d manifest(s))", len(manifests))
+                for manifest in manifests:
+                    raw_fname = manifest["filename"]
+                    fname = Path(raw_fname).name
+
+                    if fname in ("package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lockb", "poetry.lock", "Pipfile.lock", "uv.lock", "Cargo.lock"):
+                        continue
+
+                    before = len(pkg_dic)
+                    manifest_pkgs: dict[str, PKGInfo] = {}
+                    for dep in (manifest.get("dependencies") or {}).get("nodes") or []:
+                        raw_dep = dep.get("packageName") if isinstance(dep, dict) else None
+                        if not raw_dep:
+                            continue
+
+                        norm_dep, lang = self.parser.normalize_pkg(
+                            raw_dep, raw_fname, repo_owner=self.username, repo_name=repo
+                        )
+                        if norm_dep and lang:
+                            pkg = pkg_dic[norm_dep]
+                            pkg.count += 1
+                            pkg.dep_origin = lang
+                            pkg.manifest = fname
+                            pkg.origin_paths.add(raw_fname)
+                            pkg.raw_names.add(raw_dep)
+
+                            delta = manifest_pkgs.get(norm_dep)
+                            if delta is None:
+                                manifest_pkgs[norm_dep] = PKGInfo(
+                                    count=1,
+                                    dep_origin=lang,
+                                    raw_names={raw_dep},
+                                    manifest=fname,
+                                    origin_paths={raw_fname},
+                                )
+                            else:
+                                delta.count += 1
+                                delta.dep_origin = lang
+                                delta.raw_names.add(raw_dep)
+                                delta.origin_paths.add(raw_fname)
+
+                    if manifest_pkgs and self.job_manager:
+                        await self._emit_packages(repo, manifest_pkgs)
+                        announced_slugs.update(manifest_pkgs)
+
+                    extracted = len(pkg_dic) - before
+                    log.info("  │  %-30s → %d package(s) extracted", fname, extracted)
+                if pkg_dic:
+                    log.info("  └─ total: %d unique packages", len(pkg_dic))
+                    await self.dep_db.save_repo_deps(
+                        username=self.username, repo=repo, repo_sha=repo_sha, pkg_dic=pkg_dic
+                    )
+                    return pkg_dic
+
+            log.info("  │  path: tarball fallback (no dependency graph)")
+            tar_bytes = await self._fetch_tarball_bytes(repo)
+            if tar_bytes is not None:
+                try:
+                    self._scan_tarball_bytes(tar_bytes, pkg_dic, repo=repo)
+                    await self.dep_db.save_repo_deps(username=self.username, repo=repo, repo_sha=repo_sha, pkg_dic=pkg_dic)
+                    log.info("  └─ total: %d unique packages", len(pkg_dic))
+                    return pkg_dic
+                except Exception as e:
+                    log.warning("  │  tarball parse failed for %s/%s: %s — falling back to git clone", self.username, repo, e)
+                    pkg_dic.clear()
+
+            if not shutil.which("git"):
+                log.warning("  │  tarball unavailable and git is not installed for %s/%s — skipping", self.username, repo)
+                return pkg_dic
+
+            log.info("  │  path: git-clone fallback (tarball unavailable)")
+            clone_url = f"https://github.com/{self.username}/{repo}.git"
+
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                try:
+                    log.info("  │  cloning %s/%s ...", self.username, repo)
+                    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+                    if self.token:
+                        creds = base64.b64encode(
+                            f"x-access-token:{self.token}".encode("utf-8")
+                        ).decode("ascii")
+                        env["GIT_CONFIG_COUNT"] = "1"
+                        env["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraheader"
+                        env["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: basic {creds}"
+                    proc = await asyncio.create_subprocess_exec(
+                        "git", "clone", "--depth", "1", clone_url, tmp_dir,
+                        stdin=asyncio.subprocess.DEVNULL,
+                        stdout=asyncio.subprocess.DEVNULL,
+                        stderr=asyncio.subprocess.DEVNULL,
+                        env=env,
+                    )
+                    try:
+                        await asyncio.wait_for(proc.communicate(), timeout=25.0)
+                    except asyncio.TimeoutError:
+                        proc.kill()
+                        await proc.wait()
+                        log.warning("  │  git clone timed out for %s/%s — skipping clone", self.username, repo)
+                        return pkg_dic
+                    if getattr(proc, "returncode", 0) not in (0, None):
+                        log.warning("  │  git clone failed for %s/%s (exit %s) — skipping cache", self.username, repo, proc.returncode)
+                        return pkg_dic
+                    log.info("  │  clone done, scanning for: %s", TARGETS)
+
+                    root = Path(tmp_dir)
+                    entries: list[tuple[str, Callable[[], Optional[bytes]]]] = []
+                    for dirpath, dirnames, filenames in os.walk(root):
+                        dirnames[:] = sorted(d for d in dirnames if d not in _SCAN_IGNORE_PARTS)
+                        for fname in sorted(filenames):
+                            fpath = Path(dirpath) / fname
+                            rel_path = fpath.relative_to(root).as_posix()
+                            entries.append((rel_path, fpath.read_bytes))
+                    self._scan_manifest_entries(entries, pkg_dic, repo=repo)
+
+                except Exception as e:
+                    log.error("  │  clone failed for %s/%s: %s", self.username, repo, e)
+                    return pkg_dic
+
+            await self.dep_db.save_repo_deps(username=self.username, repo=repo, repo_sha=repo_sha, pkg_dic=pkg_dic)
+            log.info("  └─ total: %d unique packages", len(pkg_dic))
+            return pkg_dic
+        finally:
+            remaining = (
+                {norm: pkg for norm, pkg in pkg_dic.items() if norm not in announced_slugs}
+                if announced_slugs
+                else pkg_dic
+            )
+            await self._emit_packages(repo, remaining)
             if self.job_manager:
                 await self.job_manager.emit("repo.scan.done", {
                     "repo": repo,
                     "index": index,
-                    "cache_hit": False,
-                    "ms": time.time() - start,
+                    "cache_hit": cache_hit,
+                    "ms": int((time.time() - start) * 1000),
                     "package_count": len(pkg_dic),
                 })
-            return pkg_dic
-
-        log.info("  │  path: git-clone fallback (tarball unavailable)")
-        clone_url = f"https://github.com/{self.username}/{repo}.git"
-
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            try:
-                log.info("  │  cloning %s/%s ...", self.username, repo)
-                env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-                if self.token:
-                    creds = base64.b64encode(
-                        f"x-access-token:{self.token}".encode("utf-8")
-                    ).decode("ascii")
-                    env["GIT_CONFIG_COUNT"] = "1"
-                    env["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraheader"
-                    env["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: basic {creds}"
-                proc = await asyncio.create_subprocess_exec(
-                    "git", "clone", "--depth", "1", clone_url, tmp_dir,
-                    stdin=asyncio.subprocess.DEVNULL,
-                    stdout=asyncio.subprocess.DEVNULL,
-                    stderr=asyncio.subprocess.DEVNULL,
-                    env=env,
-                )
-                try:
-                    await asyncio.wait_for(proc.communicate(), timeout=25.0)
-                except asyncio.TimeoutError:
-                    proc.kill()
-                    await proc.wait()
-                    log.warning("  │  git clone timed out for %s/%s — skipping clone", self.username, repo)
-                    await self._emit_packages(repo, pkg_dic)
-                    if self.job_manager:
-                        await self.job_manager.emit("repo.scan.done",{
-                            "repo":repo,
-                            "index":index,
-                            "cache_hit":False,
-                            "ms":time.time()-start,
-                            "package_count":len(pkg_dic),
-                        })
-                    return pkg_dic
-                if getattr(proc, "returncode", 0) not in (0, None):
-                    log.warning("  │  git clone failed for %s/%s (exit %s) — skipping cache", self.username, repo, proc.returncode)
-                    await self._emit_packages(repo, pkg_dic)
-                    if self.job_manager:
-                        await self.job_manager.emit("repo.scan.done", {
-                            "repo": repo,
-                            "index": index,
-                            "cache_hit": False,
-                            "ms": time.time() - start,
-                            "package_count": len(pkg_dic),
-                        })
-                    return pkg_dic
-                log.info("  │  clone done, scanning for: %s", TARGETS)
-
-                root = Path(tmp_dir)
-                ignore_parts = {"node_modules", ".venv", "venv", ".git", "target"}
-                target_set = set(TARGETS)
-                docker_targets = {"dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yaml"}
-                found_by_target: dict[str, list[Path]] = defaultdict(list)
-                wf_files: list[Path] = []
-
-                for dirpath, dirnames, filenames in os.walk(root):
-                    dirnames[:] = sorted(d for d in dirnames if d not in ignore_parts)
-                    rel_dir = Path(dirpath).relative_to(root)
-                    is_workflow_dir = rel_dir.parts == (".github", "workflows")
-                    for fname in sorted(filenames):
-                        fpath = Path(dirpath) / fname
-                        if fname in target_set:
-                            found_by_target[fname].append(fpath)
-                        if is_workflow_dir and (fname.endswith(".yml") or fname.endswith(".yaml")):
-                            wf_files.append(fpath)
-
-                cargo_exclude: set[str] = set()
-                cargo_files = found_by_target.get("Cargo.toml")
-                if cargo_files:
-                    cargo_contents = []
-                    for cargo_file in cargo_files:
-                        try:
-                            cargo_contents.append(_read_file_text(cargo_file))
-                        except Exception:
-                            pass
-                    cargo_exclude = cargo_workspace_names(cargo_contents)
-                    if cargo_exclude:
-                        log.info("  │  rust workspace: excluding %d local crate name(s)", len(cargo_exclude))
-
-                for target in TARGETS:
-                    found_files = found_by_target.get(target)
-                    if not found_files:
-                        continue
-                    if target.lower() in docker_targets:
-                        pkg = pkg_dic["Docker"]
-                        pkg.count += 1
-                        pkg.dep_origin = "docker"
-                        pkg.raw_names.add("docker")
-                        log.info("  │  ✓ Docker detected from %s in %s", target, repo)
-                        continue
-                    log.info("  │  found %d × %s", len(found_files), target)
-                    for pkgfile in found_files:
-                        self._ingest_manifest_file(
-                            pkgfile, target, pkg_dic, root, repo=repo,
-                            exclude=cargo_exclude if target == "Cargo.toml" else None,
-                        )
-
-                if wf_files:
-                    log.info("  │  found %d × workflow file(s)", len(wf_files))
-                    for wffile in wf_files:
-                        rel_path = str(wffile.relative_to(root))
-                        self._ingest_manifest_file(wffile, rel_path, pkg_dic, root, repo=repo)
-
-            except Exception as e:
-                log.error("  │  clone failed for %s/%s: %s", self.username, repo, e)
-                await self._emit_packages(repo, pkg_dic)
-                if self.job_manager:
-                    await self.job_manager.emit("repo.scan.done", {
-                        "repo": repo,
-                        "index": index,
-                        "cache_hit": False,
-                        "ms": time.time() - start,
-                        "package_count": len(pkg_dic),
-                    })
-                return pkg_dic
-
-        await self._emit_packages(repo, pkg_dic)
-        if self.job_manager:
-            await self.job_manager.emit("repo.scan.done",{
-                "repo":repo,
-                "index":index,
-                "cache_hit":False,
-                "ms":time.time()-start,
-                "package_count":len(pkg_dic),
-            })
-        await self.dep_db.save_repo_deps(username=self.username, repo=repo, repo_sha=repo_sha, pkg_dic=pkg_dic)
-        log.info("  └─ total: %d unique packages", len(pkg_dic))
-        return pkg_dic
 
     async def fetch_all_repos_deps(self, export_csv: bool = True):
         # Fetches every repo of users 

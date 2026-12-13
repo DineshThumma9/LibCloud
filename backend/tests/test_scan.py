@@ -40,6 +40,54 @@ class TestDependencyGraphLockfiles:
         assert "React" in pkg_dic
 
 
+class TestManifestProvenance:
+    @pytest.mark.anyio
+    async def test_graphql_scan_records_manifest_basename_and_origin_paths(self):
+        api, _ = make_api()
+
+        async def fake_execute(*args, **kwargs):
+            return manifest_nodes(("apps/web/package.json", ["react"]))
+
+        api.ghc.execute = fake_execute
+        try:
+            pkg_dic = await api.fetch_repo_deps("test-repo")
+        finally:
+            await api.aclose()
+
+        assert pkg_dic["React"].manifest == "package.json"
+        assert pkg_dic["React"].origin_paths == {"apps/web/package.json"}
+
+    def test_tarball_scan_records_manifest_basename_and_origin_paths(self):
+        import io
+        import tarfile
+
+        api, _ = make_api()
+        buf = io.BytesIO()
+        content = b'{"dependencies": {"react": "^18.0.0"}}'
+        with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+            info = tarfile.TarInfo("owner-repo-sha/apps/web/package.json")
+            info.size = len(content)
+            tf.addfile(info, io.BytesIO(content))
+
+        pkg_dic = defaultdict(PKGInfo)
+        api._scan_tarball_bytes(buf.getvalue(), pkg_dic, repo="test-repo")
+
+        assert pkg_dic["React"].manifest == "package.json"
+        assert pkg_dic["React"].origin_paths == {"apps/web/package.json"}
+
+    def test_ingest_manifest_file_records_manifest_basename_and_origin_paths(self, tmp_path):
+        api, _ = make_api()
+        manifest = tmp_path / "apps" / "web" / "package.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text('{"dependencies": {"react": "^18.0.0"}}', encoding="utf-8")
+
+        pkg_dic = defaultdict(PKGInfo)
+        api._ingest_manifest_file(manifest, "package.json", pkg_dic, tmp_path, repo="test-repo")
+
+        assert pkg_dic["React"].manifest == "package.json"
+        assert pkg_dic["React"].origin_paths == {"apps/web/package.json"}
+
+
 class TestSharedScanSemaphore:
     def test_scan_semaphore_is_shared(self):
         from app.services.scanning import get_scan_semaphore

@@ -232,3 +232,21 @@ def test_png_and_og_routes(client_and_db):
     og = client.get(f"/s/{share_id}/og.png")
     assert og.status_code == 200
     assert og.content.startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def test_share_page_escapes_script_breakout_in_base_url():
+    from app.routes.shares import _page_html
+
+    doc = {"title": "Test", "share_id": "s_abc"}
+    html_out = _page_html(
+        doc,
+        base="https://evil.example/</script><script>alert(1)</script><!--",
+        share_id="s_abc",
+        theme="ink",
+        size="social",
+        sort_by="most-used",
+        shape="squircle",
+    )
+    script_block = html_out.split("<script>", 1)[1].split("</script>", 1)[0]
+    assert "</script>" not in script_block
+    assert r"<\/script><script>alert(1)<\/script>\u003c!--" in script_block

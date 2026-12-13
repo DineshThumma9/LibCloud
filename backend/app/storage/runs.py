@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from collections import Counter
@@ -28,6 +29,15 @@ _SEARCH_FIELDS = {
 
 _MAX_LIST_LIMIT = 200
 _MAX_DETAIL_LIMIT = 5000
+_TOTAL_FIELDS = (
+    "repo_count",
+    "package_count",
+    "resolved_count",
+    "failed_count",
+    "unnormalized_count",
+    "filtered_count",
+    "validation_failure_count",
+)
 
 _SECRET_PATTERN = re.compile(
     r"(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,})"
@@ -174,6 +184,37 @@ class RunStore(BaseStore):
         for kind, rows in details.items():
             await self._insert_details(kind, run, rows)
 
+    def _build_summary_payload(
+        self,
+        total_runs: int,
+        statuses: dict[str, int],
+        totals: dict[str, int],
+        users: Iterable[dict[str, Any]],
+        recent: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        attempts = totals["resolved_count"] + totals["failed_count"]
+        return {
+            "generated_at": datetime.now(timezone.utc),
+            "runs": {
+                "total": total_runs,
+                "completed": statuses.get("completed", 0),
+                "failed": statuses.get("failed", 0),
+                "cancelled": statuses.get("cancelled", 0),
+                "running": statuses.get("running", 0),
+            },
+            "totals": totals,
+            "rates": {
+                "resolved": self._rate(totals["resolved_count"], attempts),
+                "failed": self._rate(totals["failed_count"], attempts),
+            },
+            "users": sorted(
+                users,
+                key=lambda item: _as_timestamp(item["last_started_at"]),
+                reverse=True,
+            ),
+            "recent": recent,
+        }
+
     async def get_summary(self) -> dict[str, Any]:
         """Aggregate counts for the overview page, Mongo-first with memory fallback."""
         if self._db_available and hasattr(self.runs, "aggregate"):
@@ -189,13 +230,10 @@ class RunStore(BaseStore):
                                     "$group": {
                                         "_id": None,
                                         "total_runs": {"$sum": 1},
-                                        "repo_count": {"$sum": {"$ifNull": ["$repo_count", 0]}},
-                                        "package_count": {"$sum": {"$ifNull": ["$package_count", 0]}},
-                                        "resolved_count": {"$sum": {"$ifNull": ["$resolved_count", 0]}},
-                                        "failed_count": {"$sum": {"$ifNull": ["$failed_count", 0]}},
-                                        "unnormalized_count": {"$sum": {"$ifNull": ["$unnormalized_count", 0]}},
-                                        "filtered_count": {"$sum": {"$ifNull": ["$filtered_count", 0]}},
-                                        "validation_failure_count": {"$sum": {"$ifNull": ["$validation_failure_count", 0]}},
+                                        **{
+                                            field: {"$sum": {"$ifNull": [f"${field}", 0]}}
+                                            for field in _TOTAL_FIELDS
+                                        },
                                     }
                                 }
                             ],
@@ -218,18 +256,7 @@ class RunStore(BaseStore):
                     data = agg_list[0]
                     statuses_map = {item["_id"] or "unknown": item["count"] for item in data.get("statuses", [])}
                     totals_row = data.get("totals", [{}])[0] if data.get("totals") else {}
-                    totals = {
-                        field: int(totals_row.get(field, 0))
-                        for field in (
-                            "repo_count",
-                            "package_count",
-                            "resolved_count",
-                            "failed_count",
-                            "unnormalized_count",
-                            "filtered_count",
-                            "validation_failure_count",
-                        )
-                    }
+                    totals = {field: int(totals_row.get(field, 0)) for field in _TOTAL_FIELDS}
                     total_runs = int(totals_row.get("total_runs", 0))
                     users_list = [
                         {"username": u["_id"] or "unknown", "runs": u["runs"], "last_started_at": u["last_started_at"]}
@@ -237,24 +264,10 @@ class RunStore(BaseStore):
                     ]
                     recent_cursor = self.runs.find({}, {"_id": 0}).sort("started_at", -1).limit(15)
                     recent_runs = [_public_run(doc) for doc in await recent_cursor.to_list(15)]
-                    attempts = totals["resolved_count"] + totals["failed_count"]
-                    return {
-                        "generated_at": datetime.now(timezone.utc),
-                        "runs": {
-                            "total": total_runs,
-                            "completed": statuses_map.get("completed", 0),
-                            "failed": statuses_map.get("failed", 0),
-                            "cancelled": statuses_map.get("cancelled", 0),
-                            "running": statuses_map.get("running", 0),
-                        },
-                        "totals": totals,
-                        "rates": {
-                            "resolved": self._rate(totals["resolved_count"], attempts),
-                            "failed": self._rate(totals["failed_count"], attempts),
-                        },
-                        "users": sorted(users_list, key=lambda item: _as_timestamp(item["last_started_at"]), reverse=True),
-                        "recent": recent_runs,
-                    }
+                    self._mark_db_ok()
+                    return self._build_summary_payload(
+                        total_runs, statuses_map, totals, users_list, recent_runs
+                    )
             except Exception as e:
                 self._warn_db(e)
 
@@ -262,15 +275,7 @@ class RunStore(BaseStore):
         runs.sort(key=lambda doc: _as_timestamp(doc.get("started_at")), reverse=True)
 
         statuses = Counter((doc.get("status") or "unknown") for doc in runs)
-        totals = {field: sum(int(doc.get(field) or 0) for doc in runs) for field in (
-            "repo_count",
-            "package_count",
-            "resolved_count",
-            "failed_count",
-            "unnormalized_count",
-            "filtered_count",
-            "validation_failure_count",
-        )}
+        totals = {field: sum(int(doc.get(field) or 0) for doc in runs) for field in _TOTAL_FIELDS}
 
         users: dict[str, dict[str, Any]] = {}
         for doc in runs:
@@ -281,24 +286,9 @@ class RunStore(BaseStore):
             if entry["last_started_at"] is None or _as_timestamp(started) > _as_timestamp(entry["last_started_at"]):
                 entry["last_started_at"] = started
 
-        attempts = totals["resolved_count"] + totals["failed_count"]
-        return {
-            "generated_at": datetime.now(timezone.utc),
-            "runs": {
-                "total": len(runs),
-                "completed": statuses.get("completed", 0),
-                "failed": statuses.get("failed", 0),
-                "cancelled": statuses.get("cancelled", 0),
-                "running": statuses.get("running", 0),
-            },
-            "totals": totals,
-            "rates": {
-                "resolved": self._rate(totals["resolved_count"], attempts),
-                "failed": self._rate(totals["failed_count"], attempts),
-            },
-            "users": sorted(users.values(), key=lambda item: _as_timestamp(item["last_started_at"]), reverse=True),
-            "recent": runs[:15],
-        }
+        return self._build_summary_payload(
+            len(runs), statuses, totals, users.values(), runs[:15]
+        )
 
     async def list_runs(self, username: Optional[str] = None, limit: int = 50) -> list[dict[str, Any]]:
         limit = max(1, min(int(limit), _MAX_LIST_LIMIT))
@@ -308,7 +298,9 @@ class RunStore(BaseStore):
             query = {"username": username} if username else {}
             try:
                 cursor = self.runs.find(query, {"_id": 0}).sort("started_at", -1).limit(limit)
-                return [_public_run(doc) for doc in await cursor.to_list(None)]
+                docs = await cursor.to_list(None)
+                self._mark_db_ok()
+                return [_public_run(doc) for doc in docs]
             except Exception as e:
                 self._warn_db(e)
 
@@ -324,6 +316,7 @@ class RunStore(BaseStore):
         if self._db_available:
             try:
                 doc = await self.runs.find_one({"run_id": run_id}, {"_id": 0})
+                self._mark_db_ok()
                 if doc:
                     return _public_run(doc)
             except Exception as e:
@@ -338,12 +331,15 @@ class RunStore(BaseStore):
         if not self._db_available:
             return memory
 
+        async def _fetch_kind(kind: str) -> tuple[str, list[dict]]:
+            collection = getattr(self, kind)
+            cursor = collection.find({"run_id": run_id}, {"_id": 0})
+            return kind, [_public_row(row) for row in await cursor.to_list(None)]
+
         try:
-            details: dict[str, list[dict]] = {}
-            for kind in DETAIL_KINDS:
-                collection = getattr(self, kind)
-                cursor = collection.find({"run_id": run_id}, {"_id": 0})
-                details[kind] = [_public_row(row) for row in await cursor.to_list(None)]
+            pairs = await asyncio.gather(*(_fetch_kind(kind) for kind in DETAIL_KINDS))
+            details = dict(pairs)
+            self._mark_db_ok()
         except Exception as e:
             self._warn_db(e)
             return memory
@@ -376,7 +372,9 @@ class RunStore(BaseStore):
             try:
                 collection = getattr(self, kind)
                 cursor = collection.find(query, {"_id": 0}).sort("count", -1).limit(limit)
-                return [_public_row(row) for row in await cursor.to_list(None)]
+                rows = await cursor.to_list(None)
+                self._mark_db_ok()
+                return [_public_row(row) for row in rows]
             except Exception as e:
                 self._warn_db(e)
 
@@ -396,16 +394,19 @@ class RunStore(BaseStore):
         pattern = re.escape(query)
 
         if self._db_available:
+            async def _search_kind(kind: str) -> list[dict[str, Any]]:
+                fields = _SEARCH_FIELDS[kind]
+                collection = getattr(self, kind)
+                cursor = collection.find(
+                    {"$or": [{field: {"$regex": pattern, "$options": "i"}} for field in fields]},
+                    {"_id": 0},
+                ).sort("count", -1).limit(limit)
+                return [_public_row({**row, "kind": kind}) for row in await cursor.to_list(None)]
+
             try:
-                results: list[dict[str, Any]] = []
-                for kind in DETAIL_KINDS:
-                    fields = _SEARCH_FIELDS[kind]
-                    collection = getattr(self, kind)
-                    cursor = collection.find(
-                        {"$or": [{field: {"$regex": pattern, "$options": "i"}} for field in fields]},
-                        {"_id": 0},
-                    ).sort("count", -1).limit(limit)
-                    results.extend(_public_row({**row, "kind": kind}) for row in await cursor.to_list(None))
+                batches = await asyncio.gather(*(_search_kind(kind) for kind in DETAIL_KINDS))
+                results = [row for batch in batches for row in batch]
+                self._mark_db_ok()
                 results.sort(key=lambda row: int(row.get("count") or 0), reverse=True)
                 return results[:limit]
             except Exception as e:
@@ -454,7 +455,7 @@ class RunStore(BaseStore):
             self._warn_db(e)
 
     async def _insert_details(self, kind: str, run: RunContext, rows: list[dict]):
-        if not rows or not self._db_available:
+        if not self._db_available:
             return
         collection = getattr(self, kind)
         docs = [
@@ -462,7 +463,9 @@ class RunStore(BaseStore):
             for row in rows
         ]
         try:
-            await collection.insert_many(docs)
+            await collection.delete_many({"run_id": run.run_id})
+            if docs:
+                await collection.insert_many(docs)
             self._mark_db_ok()
         except Exception as e:
             self._warn_db(e)

@@ -8,9 +8,12 @@ def write_csv_rows(filepath: Union[str, Path], fieldnames: Sequence[str], rows: 
     out_path = Path(filepath)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(fieldnames))
+        writer = csv.DictWriter(f, fieldnames=list(fieldnames), extrasaction="ignore")
         writer.writeheader()
-        writer.writerows(rows)
+        writer.writerows(
+            {key: csv_safe(value) for key, value in row.items()}
+            for row in rows
+        )
     return out_path
 
 

@@ -133,3 +133,69 @@ def test_get_ml_runtime_is_cached():
     first = get_ml_runtime(reload=True)
     second = get_ml_runtime()
     assert first is second
+
+
+def test_contains_brand_rejects_coincidental_substring_and_suffix_matches():
+    from ml.build_runtime_artifact import _contains_brand
+
+    assert _contains_brand("postgresql", "postgres") is True
+    assert _contains_brand("eslint-plugin", "eslint") is True
+    assert _contains_brand("d3-scale", "d3") is True
+    assert _contains_brand("jid3", "d3") is False
+    assert _contains_brand("laravel/framework", "framework") is False
+    assert _contains_brand("security-framework", "framework") is False
+    assert _contains_brand("security-framework-sys", "framework") is False
+    assert _contains_brand("gunicorn", "unicorn") is False
+
+
+def test_compare_runs_audit_unquotes_scoped_npm_packages():
+    from ml.compare_runs import Families, RunData, audit
+
+    run = RunData(
+        user="u",
+        run_id="r1",
+        resolved=[
+            {
+                "norm_name": "'@acme/sdk",
+                "slug": "unrelated",
+                "source_url": "https://unrelated.com/favicon.ico",
+            }
+        ],
+        failed=[],
+        filtered=[],
+        unnormalized=[],
+    )
+    rep = audit(
+        run=run,
+        ranking={"@acme/sdk": [("acme", 0.9)]},
+        global_resolved={},
+        names_by_slug={},
+        catalog_slugs={"unrelated"},
+        family_of={},
+        families=Families(labels=[], size={}, cohesion={}, key_share={}),
+        family_names={},
+        min_sim=0.6,
+        min_margin=0.1,
+        low_lexical=0.15,
+        min_siblings=2,
+    )
+    assert len(rep.fp_flags) == 1
+    assert rep.fp_flags[0][0] == "@acme/sdk"
+
+
+def test_icon_digest_matches_url_encoded_non_base64_svg(tmp_path):
+    from urllib.parse import quote
+
+    svg_bytes = b'<svg viewBox="0 0 10 10"><path d="M0 0L10 10"/></svg>'
+    payload = {
+        "version": 3,
+        "aliases": {},
+        "scope_families": {},
+        "generic_digests": [_digest(svg_bytes)],
+    }
+    path = tmp_path / "runtime.json"
+    path.write_text(json.dumps(payload))
+
+    runtime = MLRuntime(path=path, mode="active")
+    url_encoded_uri = "data:image/svg+xml;utf8," + quote(svg_bytes.decode("utf-8"))
+    assert runtime.is_generic_icon(url_encoded_uri) is True

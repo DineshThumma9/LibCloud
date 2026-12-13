@@ -1,7 +1,6 @@
 
-from pathlib import Path 
-import csv 
-import logging 
+from pathlib import Path
+import logging
 from typing import Union
 
 from app.reporting.csv import write_csv_rows
@@ -26,37 +25,47 @@ class DepOpsLogger:
         resolved_methods: dict = None,
         resolved_urls: dict = None,
     ) -> Path:
-        out_path = Path(self.output_path)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
         resolved_methods = resolved_methods or {}
         resolved_urls = resolved_urls or {}
-        with out_path.open("w", newline="", encoding="utf-8") as f:
-            writer = csv.writer(f)
-            writer.writerow(["technology", "count", "resolution_method", "source_url"])
-            for norm_name, _, count in sorted(badge_items, key=lambda x: x[2], reverse=True):
-                method = resolved_methods.get(norm_name, "unknown")
-                source_url = resolved_urls.get(norm_name, "")
-                writer.writerow([norm_name, count, method, source_url])
+        rows = [
+            {
+                "technology": norm_name,
+                "count": count,
+                "resolution_method": resolved_methods.get(norm_name, "unknown"),
+                "source_url": resolved_urls.get(norm_name, ""),
+            }
+            for norm_name, _, count in sorted(badge_items, key=lambda x: x[2], reverse=True)
+        ]
+        out_path = write_csv_rows(
+            self.output_path,
+            ["technology", "count", "resolution_method", "source_url"],
+            rows,
+        )
         log.info("✓ Exported %d resolved icons to %s", len(badge_items), out_path)
         return out_path
 
     def export_resolution_metrics_csv(self, recovery_stats: dict = None, failed_icons = None) -> Path:
-        out_path = Path(self.resolve_metrics_path)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
         recovery_stats = recovery_stats or {}
         failed_icons = failed_icons or []
         total_resolved = sum(recovery_stats.values())
         failed_count = len(failed_icons)
         total_attempted = total_resolved + failed_count
-        with out_path.open("w", newline="", encoding="utf-8") as f:
-            writer = csv.writer(f)
-            writer.writerow(["method", "resolved_count", "percentage"])
-            for method, count in getattr(recovery_stats, "most_common", lambda: recovery_stats.items())():
-                pct = round((count / total_attempted * 100), 2) if total_attempted else 0.0
-                writer.writerow([method, count, f"{pct}%"])
-            if failed_count > 0:
-                pct = round((failed_count / total_attempted * 100), 2) if total_attempted else 0.0
-                writer.writerow(["unresolved", failed_count, f"{pct}%"])
+        rows = [
+            {
+                "method": method,
+                "resolved_count": count,
+                "percentage": f"{round((count / total_attempted * 100), 2) if total_attempted else 0.0}%",
+            }
+            for method, count in getattr(recovery_stats, "most_common", lambda: recovery_stats.items())()
+        ]
+        if failed_count > 0:
+            pct = round((failed_count / total_attempted * 100), 2) if total_attempted else 0.0
+            rows.append({"method": "unresolved", "resolved_count": failed_count, "percentage": f"{pct}%"})
+        out_path = write_csv_rows(
+            self.resolve_metrics_path,
+            ["method", "resolved_count", "percentage"],
+            rows,
+        )
         log.info("✓ Exported resolution metrics to %s", out_path)
         return out_path
 

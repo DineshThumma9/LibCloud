@@ -8,7 +8,7 @@ from app.client import GitHubAPIError, GraphGithubClient
 from app.constants import is_generic_host
 from app.queries import IMAGE_QUERY
 from app.imaging import ImageProcessor
-from app.sources.base import BaseStrategy
+from app.sources.base import BaseStrategy, GOOGLE_FAVICON_URL
 
 log = logging.getLogger(__name__)
 
@@ -268,10 +268,7 @@ class HeuristicStrategy(BaseStrategy):
             if homepage:
                 domain = urlparse(homepage).netloc
                 if domain and not is_generic_host(domain):
-                    fav_url = (
-                        "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON"
-                        f"&fallback_opts=TYPE,SIZE,URL&url=https://{domain}&size=128"
-                    )
+                    fav_url = GOOGLE_FAVICON_URL.format(domain=domain)
                     icon = await self._fetch_image(fav_url)
                     if icon:
                         log.info("✓ Icon hit for %r via homepage favicon (%s)", pkg_name or repo, domain)

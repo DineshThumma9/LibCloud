@@ -6,7 +6,7 @@ from typing import Optional
 
 from app.client import GitHubAPIError
 from app.config import settings
-from app.constants import SLUG_MAP
+from app.constants import slug_for
 from app.deps import get_db
 from app.jobs import JobManager
 from app.reporting.persist import persist_run_reports
@@ -70,7 +70,7 @@ def _build_details(
         raw_names = sorted(info.raw_names) if info else []
         origin_paths = sorted(info.origin_paths) if info else []
         resolved.append({
-            "slug": SLUG_MAP.get(norm_name, norm_name).lower(),
+            "slug": slug_for(norm_name),
             "norm_name": norm_name,
             "count": count,
             "method": resolver.resolved_methods.get(norm_name, "unknown") if resolver else "unknown",

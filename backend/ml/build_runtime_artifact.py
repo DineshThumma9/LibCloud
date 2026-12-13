@@ -31,7 +31,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import base64
 import hashlib
 import json
 import re
@@ -39,7 +38,6 @@ import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import unquote
 
 BACKEND = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND))
@@ -48,7 +46,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer  # noqa: E402
 
 from app.config import settings  # noqa: E402
 from app.constants import SLUG_MAP  # noqa: E402
-from app.services.icon_fingerprint import fingerprints_close, icon_fingerprint  # noqa: E402
+from app.services.icon_fingerprint import decode_data_uri, fingerprints_close, icon_fingerprint  # noqa: E402
 from ml.compare_runs import (  # noqa: E402
     all_run_dirs,
     build_families,
@@ -118,12 +116,17 @@ def _contains_brand(member: str, brand: str) -> bool:
     """Brand is the member's leading identity, not a coincidental substring.
 
     `postgresql` contains `postgres` (prefix) and `eslint-plugin` contains
-    `eslint`; but `gunicorn` merely *ends* with `unicorn` and `vitest`
-    merely starts with `vite` (vite is an exact catalog slug, skipped
-    separately) -- those are different products that spell alike.
+    `eslint`; but `gunicorn` merely *ends* with `unicorn`, `jid3` merely
+    *contains* `d3`, and `security-framework` has `framework` as a suffix
+    rather than its leading identity.
     """
+    tokens = [t for t in re.split(r"[^a-z0-9]+", (member or "").lower()) if t]
+    if not tokens:
+        return False
+    if tokens[0] == brand:
+        return True
     compact = alnum(member)
-    if brand in compact:
+    if len(brand) >= 4 and compact.startswith(brand):
         return True
     return len(compact) >= 4 and brand.startswith(compact)
 
@@ -244,18 +247,6 @@ def build_aliases(
     return aliases, meta
 
 
-def _decode_uri(uri: str) -> bytes | None:
-    if not uri or "," not in uri:
-        return None
-    try:
-        head, raw = uri.split(",", 1)
-        if ";base64" in head:
-            return base64.b64decode(raw + "=" * (-len(raw) % 4))
-        return unquote(raw).encode("utf-8")
-    except Exception:
-        return None
-
-
 async def fetch_icon_docs() -> list[tuple[str, str, str]]:
     """(slug, icon_uri, source_url) for every cached icon.
 
@@ -299,9 +290,10 @@ def build_generic_digests(docs: list[tuple[str, str, str]], min_owners: int) -> 
     """Images with identical bytes under unrelated source owners are placeholders."""
     groups: dict[str, list[str]] = defaultdict(list)
     for _slug, uri, source_url in docs:
-        data = _decode_uri(uri)
-        if not data:
+        decoded = decode_data_uri(uri)
+        if not decoded:
             continue
+        _, data = decoded
         groups[hashlib.sha256(data).hexdigest()].append(source_owner(source_url))
     generic = []
     for digest, owners in groups.items():

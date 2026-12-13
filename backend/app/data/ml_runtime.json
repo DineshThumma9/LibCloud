@@ -198,7 +198,7 @@
       "cohesion": 0.317,
       "family_size": 9,
       "key_share": 0.333,
-      "source": "family"
+      "source": "scope"
     },
     "@azure-rest/core": {
       "brand": "azure",
@@ -318,7 +318,7 @@
       "cohesion": 0.354,
       "family_size": 5,
       "key_share": 0.4,
-      "source": "family"
+      "source": "scope"
     },
     "@clerk/themes": {
       "brand": "clerk",
@@ -1150,7 +1150,7 @@
       "cohesion": 0.836,
       "family_size": 3,
       "key_share": 0.667,
-      "source": "family"
+      "source": "scope"
     },
     "@electron-toolkit/eslint-config-ts": {
       "brand": "electron",
@@ -1510,7 +1510,7 @@
       "cohesion": 0.417,
       "family_size": 7,
       "key_share": 0.571,
-      "source": "family"
+      "source": "scope"
     },
     "@html-eslint/parser": {
       "brand": "eslint",
@@ -1518,7 +1518,7 @@
       "cohesion": 0.417,
       "family_size": 7,
       "key_share": 0.571,
-      "source": "family"
+      "source": "scope"
     },
     "@iconify-json/ic": {
       "brand": "iconify",
@@ -2046,7 +2046,7 @@
       "cohesion": 0.473,
       "family_size": 4,
       "key_share": 0.5,
-      "source": "family"
+      "source": "scope"
     },
     "@opentelemetry/api": {
       "brand": "opentelemetry",
@@ -2143,14 +2143,6 @@
       "family_size": 3,
       "key_share": 1.0,
       "source": "scope"
-    },
-    "@opentelemetry/exporter-prometheus": {
-      "brand": "prometheus",
-      "brand_share": 0.6,
-      "cohesion": 0.307,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "family"
     },
     "@opentelemetry/exporter-trace-otlp-grpc": {
       "brand": "opentelemetry",
@@ -2702,7 +2694,7 @@
       "cohesion": 0.317,
       "family_size": 9,
       "key_share": 0.333,
-      "source": "family"
+      "source": "scope"
     },
     "@stackbit/gatsby-plugin-menus": {
       "brand": "stackbit",
@@ -2896,14 +2888,6 @@
       "key_share": 0.0,
       "source": "scope"
     },
-    "@t3-oss/env-nextjs": {
-      "brand": "nextjs",
-      "brand_share": 1.0,
-      "cohesion": 0.354,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "family"
-    },
     "@tambo-ai/typescript": {
       "brand": "typescript",
       "brand_share": 1.0,
@@ -2952,14 +2936,6 @@
       "key_share": 0.25,
       "source": "scope"
     },
-    "@types/dockerode": {
-      "brand": "docker",
-      "brand_share": 1.0,
-      "cohesion": 0.446,
-      "family_size": 6,
-      "key_share": 0.333,
-      "source": "family"
-    },
     "@types/eslint": {
       "brand": "eslint",
       "brand_share": 1.0,
@@ -2986,19 +2962,11 @@
     },
     "@types/jasmine": {
       "brand": "jasmine",
-      "brand_share": 0.875,
+      "brand_share": 1.0,
       "cohesion": 0.353,
       "family_size": 8,
       "key_share": 0.375,
-      "source": "family"
-    },
-    "@types/jasminewd2": {
-      "brand": "jasmine",
-      "brand_share": 0.875,
-      "cohesion": 0.353,
-      "family_size": 8,
-      "key_share": 0.375,
-      "source": "family"
+      "source": "scope"
     },
     "@types/jquery": {
       "brand": "jquery",
@@ -3006,7 +2974,7 @@
       "cohesion": 0.478,
       "family_size": 4,
       "key_share": 0.75,
-      "source": "family"
+      "source": "scope"
     },
     "@types/leaflet": {
       "brand": "leaflet",
@@ -3014,7 +2982,7 @@
       "cohesion": 0.524,
       "family_size": 3,
       "key_share": 0.333,
-      "source": "family"
+      "source": "scope"
     },
     "@types/lodash": {
       "brand": "lodash",
@@ -3024,29 +2992,13 @@
       "key_share": 0.154,
       "source": "scope"
     },
-    "@types/markdown-it": {
-      "brand": "markdown",
-      "brand_share": 0.933,
-      "cohesion": 0.357,
-      "family_size": 15,
-      "key_share": 0.533,
-      "source": "family"
-    },
-    "@types/markdown-it-footnote": {
-      "brand": "markdown",
-      "brand_share": 0.933,
-      "cohesion": 0.357,
-      "family_size": 15,
-      "key_share": 0.533,
-      "source": "family"
-    },
     "@types/mocha": {
       "brand": "mocha",
       "brand_share": 1.0,
       "cohesion": 0.457,
       "family_size": 3,
       "key_share": 0.333,
-      "source": "family"
+      "source": "scope"
     },
     "@types/nunjucks": {
       "brand": "nunjucks",
@@ -3062,31 +3014,7 @@
       "cohesion": 0.462,
       "family_size": 12,
       "key_share": 0.5,
-      "source": "family"
-    },
-    "@types/passport-http": {
-      "brand": "passport",
-      "brand_share": 1.0,
-      "cohesion": 0.462,
-      "family_size": 12,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "@types/passport-jwt": {
-      "brand": "passport",
-      "brand_share": 1.0,
-      "cohesion": 0.462,
-      "family_size": 12,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "@types/passport-local": {
-      "brand": "passport",
-      "brand_share": 1.0,
-      "cohesion": 0.462,
-      "family_size": 12,
-      "key_share": 0.5,
-      "source": "family"
+      "source": "scope"
     },
     "@types/prettier": {
       "brand": "prettier",
@@ -3094,15 +3022,7 @@
       "cohesion": 0.654,
       "family_size": 4,
       "key_share": 0.75,
-      "source": "family"
-    },
-    "@types/react-plotly.js": {
-      "brand": "plotly",
-      "brand_share": 1.0,
-      "cohesion": 0.531,
-      "family_size": 3,
-      "key_share": 0.333,
-      "source": "family"
+      "source": "scope"
     },
     "@types/semver": {
       "brand": "semver",
@@ -3114,27 +3034,11 @@
     },
     "@types/vscode": {
       "brand": "vscode",
-      "brand_share": 0.667,
+      "brand_share": 1.0,
       "cohesion": 0.307,
       "family_size": 6,
       "key_share": 0.5,
-      "source": "family"
-    },
-    "@types/vscode-notebook-renderer": {
-      "brand": "vscode",
-      "brand_share": 0.667,
-      "cohesion": 0.307,
-      "family_size": 6,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "@types/vscode-webview": {
-      "brand": "vscode",
-      "brand_share": 0.667,
-      "cohesion": 0.307,
-      "family_size": 6,
-      "key_share": 0.5,
-      "source": "family"
+      "source": "scope"
     },
     "@types/webdriverio": {
       "brand": "webdriverio",
@@ -3640,14 +3544,6 @@
       "key_share": 0.0,
       "source": "scope"
     },
-    "aiofiles": {
-      "brand": "files",
-      "brand_share": 1.0,
-      "cohesion": 0.492,
-      "family_size": 3,
-      "key_share": 0.333,
-      "source": "family"
-    },
     "angular-aria": {
       "brand": "angular",
       "brand_share": 1.0,
@@ -3672,28 +3568,12 @@
       "key_share": 0.556,
       "source": "family"
     },
-    "angular-ui-bootstrap": {
-      "brand": "bootstrap",
-      "brand_share": 1.0,
-      "cohesion": 0.629,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
     "angular2": {
       "brand": "angular",
       "brand_share": 1.0,
       "cohesion": 0.412,
       "family_size": 9,
       "key_share": 0.556,
-      "source": "family"
-    },
-    "astro-mermaid": {
-      "brand": "mermaid",
-      "brand_share": 1.0,
-      "cohesion": 0.395,
-      "family_size": 6,
-      "key_share": 0.333,
       "source": "family"
     },
     "autoprefixer-rails": {
@@ -3742,14 +3622,6 @@
       "cohesion": 0.494,
       "family_size": 4,
       "key_share": 1.0,
-      "source": "family"
-    },
-    "build-angular": {
-      "brand": "angular",
-      "brand_share": 1.0,
-      "cohesion": 0.412,
-      "family_size": 9,
-      "key_share": 0.556,
       "source": "family"
     },
     "canvaskit-wasm": {
@@ -3896,14 +3768,6 @@
       "key_share": 1.0,
       "source": "family"
     },
-    "dnspython": {
-      "brand": "python",
-      "brand_share": 0.857,
-      "cohesion": 0.372,
-      "family_size": 7,
-      "key_share": 0.429,
-      "source": "family"
-    },
     "dockercfg": {
       "brand": "docker",
       "brand_share": 1.0,
@@ -3960,44 +3824,12 @@
       "key_share": 0.6,
       "source": "family"
     },
-    "egg-mysql": {
-      "brand": "mysql",
-      "brand_share": 1.0,
-      "cohesion": 0.527,
-      "family_size": 4,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "egg-passport": {
-      "brand": "passport",
-      "brand_share": 1.0,
-      "cohesion": 0.462,
-      "family_size": 12,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "egg-passport-weixin": {
-      "brand": "passport",
-      "brand_share": 1.0,
-      "cohesion": 0.462,
-      "family_size": 12,
-      "key_share": 0.5,
-      "source": "family"
-    },
     "electron-log": {
       "brand": "electron",
       "brand_share": 1.0,
       "cohesion": 0.537,
       "family_size": 3,
       "key_share": 0.667,
-      "source": "family"
-    },
-    "env-nextjs": {
-      "brand": "nextjs",
-      "brand_share": 1.0,
-      "cohesion": 0.354,
-      "family_size": 5,
-      "key_share": 0.4,
       "source": "family"
     },
     "eslint-parser": {
@@ -4030,14 +3862,6 @@
       "cohesion": 0.581,
       "family_size": 4,
       "key_share": 0.75,
-      "source": "family"
-    },
-    "express-handlebars": {
-      "brand": "handlebars",
-      "brand_share": 1.0,
-      "cohesion": 0.472,
-      "family_size": 3,
-      "key_share": 0.333,
       "source": "family"
     },
     "express-ws": {
@@ -4096,14 +3920,6 @@
       "key_share": 0.333,
       "source": "family"
     },
-    "fluent-ffmpeg": {
-      "brand": "ffmpeg",
-      "brand_share": 1.0,
-      "cohesion": 0.397,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "family"
-    },
     "flyway-core": {
       "brand": "flyway",
       "brand_share": 1.0,
@@ -4120,14 +3936,6 @@
       "key_share": 1.0,
       "source": "family"
     },
-    "fog-terremark": {
-      "brand": "remark",
-      "brand_share": 1.0,
-      "cohesion": 0.384,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
     "gatsby-cli": {
       "brand": "gatsby",
       "brand_share": 1.0,
@@ -4142,30 +3950,6 @@
       "cohesion": 0.593,
       "family_size": 4,
       "key_share": 1.0,
-      "source": "family"
-    },
-    "git2": {
-      "brand": "git",
-      "brand_share": 1.0,
-      "cohesion": 0.521,
-      "family_size": 3,
-      "key_share": 0.667,
-      "source": "family"
-    },
-    "go-toml": {
-      "brand": "toml",
-      "brand_share": 1.0,
-      "cohesion": 0.312,
-      "family_size": 6,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "godotenv": {
-      "brand": "dotenv",
-      "brand_share": 0.833,
-      "cohesion": 0.352,
-      "family_size": 6,
-      "key_share": 0.333,
       "source": "family"
     },
     "gradle/actions": {
@@ -4190,14 +3974,6 @@
       "cohesion": 0.585,
       "family_size": 5,
       "key_share": 0.8,
-      "source": "family"
-    },
-    "grok-mermaid": {
-      "brand": "mermaid",
-      "brand_share": 1.0,
-      "cohesion": 0.395,
-      "family_size": 6,
-      "key_share": 0.333,
       "source": "family"
     },
     "grpc-js": {
@@ -4256,14 +4032,6 @@
       "key_share": 0.5,
       "source": "family"
     },
-    "gulp-autoprefixer": {
-      "brand": "autoprefixer",
-      "brand_share": 1.0,
-      "cohesion": 0.602,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "family"
-    },
     "hardhat-contract-sizer": {
       "brand": "hardhat",
       "brand_share": 1.0,
@@ -4294,14 +4062,6 @@
       "cohesion": 0.517,
       "family_size": 6,
       "key_share": 1.0,
-      "source": "family"
-    },
-    "html-to-markdown": {
-      "brand": "markdown",
-      "brand_share": 0.933,
-      "cohesion": 0.357,
-      "family_size": 15,
-      "key_share": 0.533,
       "source": "family"
     },
     "huggingface-hub": {
@@ -4344,52 +4104,12 @@
       "key_share": 1.0,
       "source": "family"
     },
-    "imageio-ffmpeg": {
-      "brand": "ffmpeg",
-      "brand_share": 1.0,
-      "cohesion": 0.397,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "family"
-    },
-    "ink-testing-library": {
-      "brand": "testinglibrary",
-      "brand_share": 1.0,
-      "cohesion": 0.526,
-      "family_size": 4,
-      "key_share": 0.5,
-      "source": "family"
-    },
     "instagram-node": {
       "brand": "instagram",
       "brand_share": 1.0,
       "cohesion": 0.548,
       "family_size": 4,
       "key_share": 0.5,
-      "source": "family"
-    },
-    "ipython": {
-      "brand": "python",
-      "brand_share": 0.857,
-      "cohesion": 0.372,
-      "family_size": 7,
-      "key_share": 0.429,
-      "source": "family"
-    },
-    "ipython-genutils": {
-      "brand": "python",
-      "brand_share": 0.857,
-      "cohesion": 0.372,
-      "family_size": 7,
-      "key_share": 0.429,
-      "source": "family"
-    },
-    "is-docker": {
-      "brand": "docker",
-      "brand_share": 1.0,
-      "cohesion": 0.446,
-      "family_size": 6,
-      "key_share": 0.333,
       "source": "family"
     },
     "jasmine-core": {
@@ -4406,22 +4126,6 @@
       "cohesion": 0.353,
       "family_size": 8,
       "key_share": 0.375,
-      "source": "family"
-    },
-    "javafaker": {
-      "brand": "faker",
-      "brand_share": 1.0,
-      "cohesion": 0.481,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "family"
-    },
-    "jid3": {
-      "brand": "d3",
-      "brand_share": 1.0,
-      "cohesion": 0.454,
-      "family_size": 3,
-      "key_share": 0.667,
       "source": "family"
     },
     "jquery-rails": {
@@ -4448,30 +4152,6 @@
       "key_share": 1.0,
       "source": "family"
     },
-    "karma-jasmine": {
-      "brand": "jasmine",
-      "brand_share": 0.875,
-      "cohesion": 0.353,
-      "family_size": 8,
-      "key_share": 0.375,
-      "source": "family"
-    },
-    "karma-jasmine-html-reporter": {
-      "brand": "jasmine",
-      "brand_share": 0.875,
-      "cohesion": 0.353,
-      "family_size": 8,
-      "key_share": 0.375,
-      "source": "family"
-    },
-    "karma-mocha": {
-      "brand": "mocha",
-      "brand_share": 1.0,
-      "cohesion": 0.457,
-      "family_size": 3,
-      "key_share": 0.333,
-      "source": "family"
-    },
     "kotlin-test": {
       "brand": "kotlin",
       "brand_share": 0.6,
@@ -4496,14 +4176,6 @@
       "key_share": 0.8,
       "source": "family"
     },
-    "langchain-cloudflare": {
-      "brand": "cloudflare",
-      "brand_share": 1.0,
-      "cohesion": 0.473,
-      "family_size": 4,
-      "key_share": 0.5,
-      "source": "family"
-    },
     "langchain-openrouter": {
       "brand": "langchain",
       "brand_share": 0.75,
@@ -4518,14 +4190,6 @@
       "cohesion": 0.614,
       "family_size": 4,
       "key_share": 1.0,
-      "source": "family"
-    },
-    "laravel/framework": {
-      "brand": "framework",
-      "brand_share": 0.5,
-      "cohesion": 0.337,
-      "family_size": 6,
-      "key_share": 0.333,
       "source": "family"
     },
     "leaflet.heat": {
@@ -4584,14 +4248,6 @@
       "key_share": 0.875,
       "source": "family"
     },
-    "lovely-mermaid": {
-      "brand": "mermaid",
-      "brand_share": 1.0,
-      "cohesion": 0.395,
-      "family_size": 6,
-      "key_share": 0.333,
-      "source": "family"
-    },
     "markdown-it-anchor": {
       "brand": "markdown",
       "brand_share": 0.933,
@@ -4648,52 +4304,12 @@
       "key_share": 0.533,
       "source": "family"
     },
-    "metalsmith-autoprefixer": {
-      "brand": "autoprefixer",
-      "brand_share": 1.0,
-      "cohesion": 0.602,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "family"
-    },
-    "micrometer-registry-prometheus": {
-      "brand": "prometheus",
-      "brand_share": 0.6,
-      "cohesion": 0.307,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "family"
-    },
-    "middleman-autoprefixer": {
-      "brand": "autoprefixer",
-      "brand_share": 1.0,
-      "cohesion": 0.602,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "family"
-    },
     "milvus-sdk-java": {
       "brand": "milvus",
       "brand_share": 1.0,
       "cohesion": 0.489,
       "family_size": 3,
       "key_share": 0.667,
-      "source": "family"
-    },
-    "miniredis": {
-      "brand": "redis",
-      "brand_share": 1.0,
-      "cohesion": 0.642,
-      "family_size": 3,
-      "key_share": 0.667,
-      "source": "family"
-    },
-    "mobx-angular": {
-      "brand": "angular",
-      "brand_share": 1.0,
-      "cohesion": 0.412,
-      "family_size": 9,
-      "key_share": 0.556,
       "source": "family"
     },
     "modals": {
@@ -4728,28 +4344,12 @@
       "key_share": 0.667,
       "source": "family"
     },
-    "netlify-plugin-cypress": {
-      "brand": "cypress",
-      "brand_share": 0.75,
-      "cohesion": 0.363,
-      "family_size": 4,
-      "key_share": 0.5,
-      "source": "family"
-    },
     "nextjs-toploader": {
       "brand": "nextjs",
       "brand_share": 1.0,
       "cohesion": 0.354,
       "family_size": 5,
       "key_share": 0.4,
-      "source": "family"
-    },
-    "node-telegram-bot-api": {
-      "brand": "telegram",
-      "brand_share": 1.0,
-      "cohesion": 0.612,
-      "family_size": 5,
-      "key_share": 0.6,
       "source": "family"
     },
     "ollama-ai-provider-v2": {
@@ -4824,14 +4424,6 @@
       "key_share": 0.5,
       "source": "family"
     },
-    "passport-instagram": {
-      "brand": "instagram",
-      "brand_share": 1.0,
-      "cohesion": 0.548,
-      "family_size": 4,
-      "key_share": 0.5,
-      "source": "family"
-    },
     "passport-jwt": {
       "brand": "passport",
       "brand_share": 1.0,
@@ -4870,14 +4462,6 @@
       "cohesion": 0.531,
       "family_size": 3,
       "key_share": 0.333,
-      "source": "family"
-    },
-    "plugin-express": {
-      "brand": "express",
-      "brand_share": 1.0,
-      "cohesion": 0.601,
-      "family_size": 4,
-      "key_share": 0.75,
       "source": "family"
     },
     "postcss-loader": {
@@ -4936,14 +4520,6 @@
       "key_share": 0.75,
       "source": "family"
     },
-    "pymilvus": {
-      "brand": "milvus",
-      "brand_share": 1.0,
-      "cohesion": 0.489,
-      "family_size": 3,
-      "key_share": 0.667,
-      "source": "family"
-    },
     "python-docx": {
       "brand": "python",
       "brand_share": 0.857,
@@ -4958,38 +4534,6 @@
       "cohesion": 0.372,
       "family_size": 7,
       "key_share": 0.429,
-      "source": "family"
-    },
-    "python-openid": {
-      "brand": "openid",
-      "brand_share": 1.0,
-      "cohesion": 0.55,
-      "family_size": 3,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "python-telegram-bot": {
-      "brand": "telegram",
-      "brand_share": 1.0,
-      "cohesion": 0.612,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "family"
-    },
-    "python3-openid": {
-      "brand": "openid",
-      "brand_share": 1.0,
-      "cohesion": 0.55,
-      "family_size": 3,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "r2dbc-postgresql": {
-      "brand": "postgresql",
-      "brand_share": 1.0,
-      "cohesion": 0.696,
-      "family_size": 4,
-      "key_share": 0.5,
       "source": "family"
     },
     "remark-cli": {
@@ -5008,22 +4552,6 @@
       "key_share": 0.75,
       "source": "family"
     },
-    "remove-markdown": {
-      "brand": "markdown",
-      "brand_share": 0.933,
-      "cohesion": 0.357,
-      "family_size": 15,
-      "key_share": 0.533,
-      "source": "family"
-    },
-    "restsharp": {
-      "brand": "sharp",
-      "brand_share": 1.0,
-      "cohesion": 0.647,
-      "family_size": 3,
-      "key_share": 0.667,
-      "source": "family"
-    },
     "rustix": {
       "brand": "rust",
       "brand_share": 0.8,
@@ -5038,22 +4566,6 @@
       "cohesion": 0.308,
       "family_size": 5,
       "key_share": 0.4,
-      "source": "family"
-    },
-    "security-framework": {
-      "brand": "framework",
-      "brand_share": 0.5,
-      "cohesion": 0.337,
-      "family_size": 6,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "security-framework-sys": {
-      "brand": "framework",
-      "brand_share": 0.5,
-      "cohesion": 0.337,
-      "family_size": 6,
-      "key_share": 0.333,
       "source": "family"
     },
     "selenium-server": {
@@ -5110,14 +4622,6 @@
       "cohesion": 0.401,
       "family_size": 3,
       "key_share": 0.667,
-      "source": "family"
-    },
-    "strip-markdown": {
-      "brand": "markdown",
-      "brand_share": 0.933,
-      "cohesion": 0.357,
-      "family_size": 15,
-      "key_share": 0.533,
       "source": "family"
     },
     "stripe-js": {
@@ -5240,22 +4744,6 @@
       "key_share": 1.0,
       "source": "family"
     },
-    "time-grunt": {
-      "brand": "grunt",
-      "brand_share": 1.0,
-      "cohesion": 0.398,
-      "family_size": 8,
-      "key_share": 0.875,
-      "source": "family"
-    },
-    "tokio-rustls": {
-      "brand": "rust",
-      "brand_share": 0.8,
-      "cohesion": 0.308,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "family"
-    },
     "tomli": {
       "brand": "toml",
       "brand_share": 1.0,
@@ -5288,22 +4776,6 @@
       "key_share": 0.667,
       "source": "family"
     },
-    "types-aiofiles": {
-      "brand": "files",
-      "brand_share": 1.0,
-      "cohesion": 0.492,
-      "family_size": 3,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "types-toml": {
-      "brand": "toml",
-      "brand_share": 1.0,
-      "cohesion": 0.312,
-      "family_size": 6,
-      "key_share": 0.333,
-      "source": "family"
-    },
     "typescript6": {
       "brand": "typescript",
       "brand_share": 1.0,
@@ -5334,30 +4806,6 @@
       "cohesion": 0.307,
       "family_size": 6,
       "key_share": 0.5,
-      "source": "family"
-    },
-    "vue-cli-plugin-vuetify": {
-      "brand": "vuetify",
-      "brand_share": 1.0,
-      "cohesion": 0.428,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
-    "vue-electron": {
-      "brand": "electron",
-      "brand_share": 1.0,
-      "cohesion": 0.537,
-      "family_size": 3,
-      "key_share": 0.667,
-      "source": "family"
-    },
-    "vue-eslint-parser": {
-      "brand": "eslint",
-      "brand_share": 1.0,
-      "cohesion": 0.417,
-      "family_size": 7,
-      "key_share": 0.571,
       "source": "family"
     },
     "vuetify-loader": {
@@ -5670,7 +5118,6 @@
     "@opentelemetry/exporter-metrics-otlp-grpc": "opentelemetry",
     "@opentelemetry/exporter-metrics-otlp-http": "opentelemetry",
     "@opentelemetry/exporter-metrics-otlp-proto": "opentelemetry",
-    "@opentelemetry/exporter-prometheus": "prometheus",
     "@opentelemetry/exporter-trace-otlp-grpc": "opentelemetry",
     "@opentelemetry/exporter-trace-otlp-http": "opentelemetry",
     "@opentelemetry/exporter-trace-otlp-proto": "opentelemetry",
@@ -5764,36 +5211,25 @@
     "@stripe/stripe-js": "stripe",
     "@svgr/webpack": "webpack",
     "@swc/cli": "swc",
-    "@t3-oss/env-nextjs": "nextjs",
     "@tambo-ai/typescript": "typescript",
     "@tsconfig/docusaurus": "docusaurus",
     "@turbo/gen": "turbo",
     "@turf/circle": "circle",
     "@types/axios": "axios",
     "@types/chrome": "chrome",
-    "@types/dockerode": "docker",
     "@types/eslint": "eslint",
     "@types/express": "express",
     "@types/graphql": "graphql",
     "@types/jasmine": "jasmine",
-    "@types/jasminewd2": "jasmine",
     "@types/jquery": "jquery",
     "@types/leaflet": "leaflet",
     "@types/lodash": "lodash",
-    "@types/markdown-it": "markdown",
-    "@types/markdown-it-footnote": "markdown",
     "@types/mocha": "mocha",
     "@types/nunjucks": "nunjucks",
     "@types/passport": "passport",
-    "@types/passport-http": "passport",
-    "@types/passport-jwt": "passport",
-    "@types/passport-local": "passport",
     "@types/prettier": "prettier",
-    "@types/react-plotly.js": "plotly",
     "@types/semver": "semver",
     "@types/vscode": "vscode",
-    "@types/vscode-notebook-renderer": "vscode",
-    "@types/vscode-webview": "vscode",
     "@types/webdriverio": "webdriverio",
     "@types/webpack": "webpack",
     "@typescript/native": "typescript",
@@ -5857,20 +5293,16 @@
     "@webgpu/types": "webgpu",
     "@wordpress/scripts": "wordpress",
     "@xyflow/react": "xyflow",
-    "aiofiles": "files",
     "angular-aria": "angular",
     "angular-cli": "angular",
     "angular-code-input": "angular",
-    "angular-ui-bootstrap": "bootstrap",
     "angular2": "angular",
-    "astro-mermaid": "mermaid",
     "autoprefixer-rails": "autoprefixer",
     "blackrock": "black",
     "bootstrap-sass": "bootstrap",
     "buffer-fill": "buffer",
     "buffer-from": "buffer",
     "buffer-xor": "buffer",
-    "build-angular": "angular",
     "canvaskit-wasm": "canvas",
     "cocoa": "cocoapods",
     "cocoapods-core": "cocoapods",
@@ -5889,7 +5321,6 @@
     "cypress-plugin-steps": "cypress",
     "django-redis": "django",
     "django-reversion": "django",
-    "dnspython": "python",
     "dockercfg": "docker",
     "dockerode": "docker",
     "dotenv-cli": "dotenv",
@@ -5897,16 +5328,11 @@
     "drizzle orm": "drizzle",
     "drizzle-kit": "drizzle",
     "drizzle-react": "drizzle",
-    "egg-mysql": "mysql",
-    "egg-passport": "passport",
-    "egg-passport-weixin": "passport",
     "electron-log": "electron",
-    "env-nextjs": "nextjs",
     "eslint-parser": "eslint",
     "eslint-plugin": "eslint",
     "eslint-utils": "eslint",
     "ethereum-waffle": "ethereum",
-    "express-handlebars": "handlebars",
     "express-ws": "express",
     "fake": "faker",
     "fastapi-pagination": "fastapi",
@@ -5914,19 +5340,13 @@
     "ffmpeg-static": "ffmpeg",
     "flate2": "flat",
     "flatted": "flat",
-    "fluent-ffmpeg": "ffmpeg",
     "flyway-core": "flyway",
     "flyway-test": "flyway",
-    "fog-terremark": "remark",
     "gatsby-cli": "gatsby",
     "gatsby-link": "gatsby",
-    "git2": "git",
-    "go-toml": "toml",
-    "godotenv": "dotenv",
     "gradle/actions": "gradle",
     "graphql-client": "graphql",
     "graphql-core": "graphql",
-    "grok-mermaid": "mermaid",
     "grpc-js": "grpc",
     "grunt-css": "grunt",
     "grunt-git": "grunt",
@@ -5934,40 +5354,26 @@
     "grunt-html": "grunt",
     "grunt-junit": "grunt",
     "gstreamer-app": "gstreamer",
-    "gulp-autoprefixer": "autoprefixer",
     "hardhat-contract-sizer": "hardhat",
     "hardhat-ethers": "hardhat",
     "hardhat-etherscan": "hardhat",
     "hardhat-waffle": "hardhat",
-    "html-to-markdown": "markdown",
     "huggingface-hub": "huggingface",
     "huggingface_hub": "huggingface",
     "i18next-cli": "i18next",
     "i18next-icu": "i18next",
     "i18next-parser": "i18next",
-    "imageio-ffmpeg": "ffmpeg",
-    "ink-testing-library": "testinglibrary",
     "instagram-node": "instagram",
-    "ipython": "python",
-    "ipython-genutils": "python",
-    "is-docker": "docker",
     "jasmine-core": "jasmine",
     "jasmine-spec-reporter": "jasmine",
-    "javafaker": "faker",
-    "jid3": "d3",
     "jquery-rails": "jquery",
     "jquery-ui": "jquery",
     "junit-bom": "junit",
-    "karma-jasmine": "jasmine",
-    "karma-jasmine-html-reporter": "jasmine",
-    "karma-mocha": "mocha",
     "kotlin-test": "kotlin",
     "kotlin-test-junit": "kotlin",
     "kotlin-test-junit5": "kotlin",
-    "langchain-cloudflare": "cloudflare",
     "langchain-openrouter": "langchain",
     "langchain-qdrant": "langchain",
-    "laravel/framework": "framework",
     "leaflet.heat": "leaflet",
     "livekit-agents": "livekit",
     "livekit-api": "livekit",
@@ -5975,7 +5381,6 @@
     "livekit-plugins-silero": "livekit",
     "livekit-server": "livekit",
     "livekit_api": "livekit",
-    "lovely-mermaid": "mermaid",
     "markdown-it-anchor": "markdown",
     "markdown-it-checkbox": "markdown",
     "markdown-it-footnote": "markdown",
@@ -5983,19 +5388,12 @@
     "markdown-it-py": "markdown",
     "markdown-table": "markdown",
     "markdownify": "markdown",
-    "metalsmith-autoprefixer": "autoprefixer",
-    "micrometer-registry-prometheus": "prometheus",
-    "middleman-autoprefixer": "autoprefixer",
     "milvus-sdk-java": "milvus",
-    "miniredis": "redis",
-    "mobx-angular": "angular",
     "modals": "modal",
     "mysqlclient": "mysql",
     "neon-cli": "neon",
     "neonize": "neon",
-    "netlify-plugin-cypress": "cypress",
     "nextjs-toploader": "nextjs",
-    "node-telegram-bot-api": "telegram",
     "ollama-ai-provider-v2": "ollama",
     "ollama-spring-boot": "ollama",
     "openapi / swagger": "openapi",
@@ -6005,13 +5403,11 @@
     "oracledb": "oracle",
     "passport-github": "passport",
     "passport-github2": "passport",
-    "passport-instagram": "instagram",
     "passport-jwt": "passport",
     "passport-local": "passport",
     "playwright-core": "playwright",
     "playwright-extra": "playwright",
     "plotly.js": "plotly",
-    "plugin-express": "express",
     "postcss-loader": "postcss",
     "postcss-url": "postcss",
     "postgres": "postgresql",
@@ -6019,21 +5415,12 @@
     "posthog-node": "posthog",
     "pre-commit/action": "precommit",
     "prettier-eslint": "prettier",
-    "pymilvus": "milvus",
     "python-docx": "python",
     "python-dotenv": "python",
-    "python-openid": "openid",
-    "python-telegram-bot": "telegram",
-    "python3-openid": "openid",
-    "r2dbc-postgresql": "postgresql",
     "remark-cli": "remark",
     "remark-code-hook": "remark",
-    "remove-markdown": "markdown",
-    "restsharp": "sharp",
     "rustix": "rust",
     "rustls-pki-types": "rust",
-    "security-framework": "framework",
-    "security-framework-sys": "framework",
     "selenium-server": "selenium",
     "selenium-webdriver": "selenium",
     "slack-bolt": "slack",
@@ -6041,7 +5428,6 @@
     "snyk/actions": "snyk",
     "snyk/actions/node": "snyk",
     "streamlit-option-menu": "streamlit",
-    "strip-markdown": "markdown",
     "stripe-js": "stripe",
     "stylelint-config-standard": "stylelint",
     "stylelint-config-standard-scss": "stylelint",
@@ -6057,28 +5443,21 @@
     "thymeleaf-extras-springsecurity5": "thymeleaf",
     "thymeleaf-layout-dialect": "thymeleaf",
     "thymeleaf-spring5": "thymeleaf",
-    "time-grunt": "grunt",
-    "tokio-rustls": "rust",
     "tomli": "toml",
     "tomli-w": "toml",
     "tomlkit": "toml",
     "ts-node-dev": "tsnode",
-    "types-aiofiles": "files",
-    "types-toml": "toml",
     "typescript6": "typescript",
     "vitest-evals": "vitest",
     "vscode-uri": "vscode",
     "vscode_theme": "vscode",
-    "vue-cli-plugin-vuetify": "vuetify",
-    "vue-electron": "electron",
-    "vue-eslint-parser": "eslint",
     "vuetify-loader": "vuetify",
     "vuetify-markdown-editor": "vuetify",
     "wayland-backend": "wayland",
     "wayland-cursor": "wayland",
     "webpack-cli": "webpack"
   },
-  "generated_at": "2026-12-12T12:01:49.692149+00:00",
+  "generated_at": "2026-12-12T18:10:00.402674+00:00",
   "generic_digests": [
     "0f90c847eee452b88d59a953a7867024e2f08a02a1f0983b6ce9cbe4409deeb2",
     "132c26ef2d101127fba66eca3e5b6358f4608845ad0f847c01a5b3e4f76c4126",

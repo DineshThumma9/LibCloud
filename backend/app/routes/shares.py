@@ -208,14 +208,17 @@ def _cache_key(
     return f'{doc["share_id"]}:{version}:{kind}:{theme}:{size}:{sort_by}:{max_logos}:{shape}'
 
 
-def _render_svg(
+async def _render_svg(
     doc: dict, theme: str, size: str, sort_by: str, max_logos: int, shape: str
 ) -> bytes:
     key = _cache_key(doc, "svg", theme, size, sort_by, max_logos, shape)
     cached = render_cache.get(key)
     if cached is not None:
         return cached
-    svg = render_scene(doc["scene"], theme, size, sort_by, max_logos, shape).encode("utf-8")
+    svg_text = await asyncio.to_thread(
+        render_scene, doc["scene"], theme, size, sort_by, max_logos, shape
+    )
+    svg = svg_text.encode("utf-8")
     render_cache.set(key, svg)
     return svg
 
@@ -245,7 +248,7 @@ async def _render_png(
     cached = render_cache.get(key)
     if cached is not None:
         return cached
-    svg = _render_svg(doc, theme, size, sort_by, max_logos, shape)
+    svg = await _render_svg(doc, theme, size, sort_by, max_logos, shape)
     png = await asyncio.to_thread(_rasterize, svg)
     render_cache.set(key, png)
     return png
@@ -282,7 +285,7 @@ async def _warm(doc: dict) -> None:
     shape = defaults.get("shape", "circle")
     for theme in THEMES:
         try:
-            _render_svg(
+            await _render_svg(
                 doc,
                 theme,
                 defaults["size"],
@@ -396,6 +399,31 @@ async def create_share_endpoint(
     )
 
 
+async def _load_share_options(
+    share_id: str,
+    db: DepsDB,
+    *,
+    theme: ThemeId | None = None,
+    size: SizeId | None = None,
+    sort_by: SortId | None = None,
+    max_logos: int | None = None,
+    shape: ShapeId | None = None,
+) -> tuple[dict, str, str, str, int, str]:
+    doc = await db.get_share(share_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Share not found")
+
+    defaults = doc.get("defaults", {})
+    return (
+        doc,
+        resolve_theme(theme or defaults.get("theme")),
+        resolve_size(size or defaults.get("size")),
+        resolve_sort(sort_by or defaults.get("sort_by")),
+        max_logos or int(defaults.get("max_logos", 100)),
+        resolve_shape(shape or defaults.get("shape")),
+    )
+
+
 @router.get("/s/{share_id}/cloud.svg")
 async def share_cloud_svg(
     share_id: str,
@@ -407,18 +435,13 @@ async def share_cloud_svg(
     shape: ShapeId | None = None,
     db: DepsDB = Depends(get_db),
 ):
-    doc = await db.get_share(share_id)
-    if not doc:
-        raise HTTPException(status_code=404, detail="Share not found")
+    doc, resolved_theme, resolved_size, resolved_sort, resolved_max, resolved_shape = (
+        await _load_share_options(
+            share_id, db, theme=theme, size=size, sort_by=sort_by, max_logos=max, shape=shape
+        )
+    )
 
-    defaults = doc.get("defaults", {})
-    resolved_theme = resolve_theme(theme or defaults.get("theme"))
-    resolved_size = resolve_size(size or defaults.get("size"))
-    resolved_sort = resolve_sort(sort_by or defaults.get("sort_by"))
-    resolved_shape = resolve_shape(shape or defaults.get("shape"))
-    resolved_max = max or int(defaults.get("max_logos", 100))
-
-    data = _render_svg(
+    data = await _render_svg(
         doc, resolved_theme, resolved_size, resolved_sort, resolved_max, resolved_shape
     )
     return _image_response(
@@ -448,16 +471,11 @@ async def share_cloud_png(
     shape: ShapeId | None = None,
     db: DepsDB = Depends(get_db),
 ):
-    doc = await db.get_share(share_id)
-    if not doc:
-        raise HTTPException(status_code=404, detail="Share not found")
-
-    defaults = doc.get("defaults", {})
-    resolved_theme = resolve_theme(theme or defaults.get("theme"))
-    resolved_size = resolve_size(size or defaults.get("size"))
-    resolved_sort = resolve_sort(sort_by or defaults.get("sort_by"))
-    resolved_shape = resolve_shape(shape or defaults.get("shape"))
-    resolved_max = max or int(defaults.get("max_logos", 100))
+    doc, resolved_theme, resolved_size, resolved_sort, resolved_max, resolved_shape = (
+        await _load_share_options(
+            share_id, db, theme=theme, size=size, sort_by=sort_by, max_logos=max, shape=shape
+        )
+    )
 
     try:
         data = await _render_png(
@@ -494,15 +512,9 @@ async def share_og_png(
     request: Request,
     db: DepsDB = Depends(get_db),
 ):
-    doc = await db.get_share(share_id)
-    if not doc:
-        raise HTTPException(status_code=404, detail="Share not found")
-
-    defaults = doc.get("defaults", {})
-    resolved_theme = resolve_theme(defaults.get("theme"))
-    resolved_sort = resolve_sort(defaults.get("sort_by"))
-    resolved_shape = resolve_shape(defaults.get("shape"))
-    resolved_max = int(defaults.get("max_logos", 100))
+    doc, resolved_theme, _, resolved_sort, resolved_max, resolved_shape = (
+        await _load_share_options(share_id, db, size="social")
+    )
 
     try:
         data = await _render_png(
@@ -543,15 +555,11 @@ async def public_share_page(
     shape: ShapeId | None = None,
     db: DepsDB = Depends(get_db),
 ):
-    doc = await db.get_share(share_id)
-    if not doc:
-        raise HTTPException(status_code=404, detail="Share not found")
-
-    defaults = doc.get("defaults", {})
-    resolved_theme = resolve_theme(theme or defaults.get("theme"))
-    resolved_size = resolve_size(size or defaults.get("size"))
-    resolved_sort = resolve_sort(sort_by or defaults.get("sort_by"))
-    resolved_shape = resolve_shape(shape or defaults.get("shape"))
+    doc, resolved_theme, resolved_size, resolved_sort, _, resolved_shape = (
+        await _load_share_options(
+            share_id, db, theme=theme, size=size, sort_by=sort_by, shape=shape
+        )
+    )
 
     return HTMLResponse(
         _page_html(
@@ -650,6 +658,11 @@ shape.addEventListener('change', refresh);
 """
 
 
+def _js_literal(value: str) -> str:
+    """Serialize a string for safe embedding inside an HTML <script> block."""
+    return json.dumps(value).replace("</", r"<\/").replace("<!--", r"\u003c!--")
+
+
 def _page_html(
     doc: dict,
     base: str,
@@ -686,15 +699,15 @@ def _page_html(
         for name in CHIP_SHAPES
     )
     prefetch = "".join(
-        f'<link rel="prefetch" as="image" href="{svg_url}?'
-        f'{urlencode({"theme": name, "size": size, "sort_by": sort_by, "shape": shape})}">'
+        f'<link rel="prefetch" as="image" href="{html_lib.escape(svg_url)}?'
+        f'{html_lib.escape(urlencode({"theme": name, "size": size, "sort_by": sort_by, "shape": shape}))}">'
         for name in THEMES
         if name != theme
     )
 
     script = (
-        _PAGE_SCRIPT.replace("__BASE__", json.dumps(initial_img.rsplit("?", 1)[0]))
-        .replace("__THEME__", json.dumps(theme))
+        _PAGE_SCRIPT.replace("__BASE__", _js_literal(initial_img.rsplit("?", 1)[0]))
+        .replace("__THEME__", _js_literal(theme))
     )
 
     return (
@@ -705,8 +718,8 @@ def _page_html(
         f"  <title>{title} — LibCloud</title>\n"
         f'  <meta property="og:title" content="{title} — LibCloud" />\n'
         '  <meta property="og:description" content="View this developer\'s dependency logo cloud." />\n'
-        f'  <meta property="og:image" content="{og_url}" />\n'
-        f'  <meta name="twitter:image" content="{og_url}" />\n'
+        f'  <meta property="og:image" content="{html_lib.escape(og_url)}" />\n'
+        f'  <meta name="twitter:image" content="{html_lib.escape(og_url)}" />\n'
         '  <meta name="twitter:card" content="summary_large_image" />\n'
         f"{prefetch}\n"
         f"  <style>{_PAGE_CSS}</style>\n"

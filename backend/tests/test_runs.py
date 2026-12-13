@@ -31,6 +31,12 @@ class FakeCollection:
     async def insert_many(self, docs):
         self.docs.extend(docs)
 
+    async def delete_many(self, query):
+        self.docs = [
+            doc for doc in self.docs
+            if not all(doc.get(key) == value for key, value in query.items())
+        ]
+
 
 class FakeDB:
     def __init__(self):
@@ -304,3 +310,30 @@ class TestPipelineRecording:
 
         assert [t for t, _ in job_manager.events] == ["error"]
         assert "bad mongo uri" in job_manager.events[0][1]["message"]
+
+
+@pytest.mark.anyio
+async def test_insert_details_replaces_existing_rows_for_run_id():
+    from unittest.mock import MagicMock
+    from app.storage.runs import RunContext, RunStore
+
+    calls = []
+    collection = MagicMock()
+    collection.delete_many = AsyncMock(side_effect=lambda q: calls.append(("delete", q)))
+    collection.insert_many = AsyncMock(side_effect=lambda docs: calls.append(("insert", len(docs))))
+
+    db = MagicMock()
+    db.__getitem__.return_value = collection
+    store = RunStore(db)
+    store._db_available = True
+    store.resolved = collection
+
+    run = RunContext(run_id="run-123", username="octocat", started_at="2026-12-13T00:00:00Z")
+    await store._insert_details("resolved", run, [{"norm_name": "React"}])
+    await store._insert_details("resolved", run, [])
+
+    assert calls == [
+        ("delete", {"run_id": "run-123"}),
+        ("insert", 1),
+        ("delete", {"run_id": "run-123"}),
+    ]

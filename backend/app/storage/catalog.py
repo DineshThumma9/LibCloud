@@ -32,22 +32,19 @@ class CatalogStore(BaseStore):
             return None
 
         try:
-            # Check multikey index on aliases array
-            doc = await self.collection.find_one({"aliases": key})
-            if not doc and "-" in key:
-                # Also try compact format (e.g. "socket-io" -> "socketio")
-                compact = key.replace("-", "")
-                doc = await self.collection.find_one({"aliases": compact})
-            if not doc and "." in key:
-                # E.g. "vue.js" -> "vuejs" or "socket.io" -> "socketdotio"
-                doc = await self.collection.find_one({"aliases": key.replace(".", "")})
-                if not doc:
-                    doc = await self.collection.find_one({"aliases": key.replace(".", "dot")})
-            if not doc and "dot" in key:
-                # E.g. "socketdotio" -> "socket.io" or "socketio"
-                doc = await self.collection.find_one({"aliases": key.replace("dot", ".")})
-                if not doc:
-                    doc = await self.collection.find_one({"aliases": key.replace("dot", "")})
+            candidates = [key]
+            if "-" in key:
+                candidates.append(key.replace("-", ""))
+            if "." in key:
+                candidates.append(key.replace(".", ""))
+                candidates.append(key.replace(".", "dot"))
+            if "dot" in key:
+                candidates.append(key.replace("dot", "."))
+                candidates.append(key.replace("dot", ""))
+            candidates = list(dict.fromkeys(candidates))
+
+            # Check multikey index on aliases array in a single query
+            doc = await self.collection.find_one({"aliases": {"$in": candidates}})
 
             self._mark_db_ok()
             self._lru_set(self._mem_alias_cache, key, doc, self.MAX_MEM_ALIASES)

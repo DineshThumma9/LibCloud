@@ -35,6 +35,17 @@ class TestRunReportWriter:
             "validation_failures.csv",
         }
 
+    def test_dep_ops_logger_escapes_csv_formulas(self, tmp_path):
+        logger = DepOpsLogger(tmp_path)
+        csv_path = logger.export_output_csv(
+            [("=cmd", "data:image/svg+xml;base64,AAA", 2)],
+            {"=cmd": "+method"},
+            {"=cmd": "@url"},
+        )
+        with csv_path.open() as f:
+            rows = list(csv.reader(f))
+        assert rows[1] == ["'=cmd", "2", "'+method", "'@url"]
+
 
 def test_sync_runs_casts_numeric_csv_columns_to_int(tmp_path, monkeypatch):
     import json

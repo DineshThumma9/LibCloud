@@ -253,3 +253,309 @@ async def test_resolve_merges_near_duplicate_icons_and_emits_merge_event(tmp_pat
     assert merged[0]["total_count"] == 3
     assert [a["slug"] for a in merged[0]["absorbed"]] == ["beta"]
     assert resolver.ml_stats["phash_merged"] == 1
+
+
+@pytest.mark.anyio
+async def test_shadow_mode_does_not_mutate_badges_or_emit_phash_merges(tmp_path):
+    import base64
+    import json
+
+    from app.models import PKGInfo
+    from app.services.ml_runtime import MLRuntime
+    from tests.helpers import RecordingJobManager
+
+    def svg(text):
+        return "data:image/svg+xml;base64," + base64.b64encode(text.encode()).decode()
+
+    payload = {
+        "version": 3,
+        "aliases": {},
+        "scope_families": {},
+        "generic_digests": [],
+    }
+    path = tmp_path / "runtime.json"
+    path.write_text(json.dumps(payload))
+
+    jm = RecordingJobManager()
+    resolver = ImageResolver(github_token=None, job_manager=jm)
+    resolver.ml = MLRuntime(path=path, mode="shadow")
+    resolver.db_cache.resolve = AsyncMock(return_value=None)
+
+    async def fake_iconlib(slug, theme=None):
+        icons = {
+            "alpha": '<svg viewBox="0 0 10 10"><path d="M0 0L10 10"/></svg>',
+            "beta": '<svg   viewBox="0 0 10 10" >\n<path  d="M0 0L10 10" /></svg>',
+            "gamma": '<svg viewBox="0 0 10 10"><!-- x --><path d="M0 0L10 10"/></svg>',
+        }
+        if slug in icons:
+            return (svg(icons[slug]), "cdn_catalog", f"https://example.com/{slug}.svg")
+        return None
+
+    resolver.iconlib.resolve = fake_iconlib
+    try:
+        items = await resolver.resolve(
+            {
+                "Alpha": PKGInfo(count=2, dep_origin="py", raw_names={"alpha"}),
+                "Beta": PKGInfo(count=1, dep_origin="py", raw_names={"beta"}),
+                "Gamma": PKGInfo(count=4, dep_origin="py", raw_names={"gamma"}),
+            },
+            export_csv=False,
+        )
+    finally:
+        await resolver.aclose()
+
+    assert [(name, count) for name, _, count in items] == [
+        ("Alpha", 2),
+        ("Beta", 1),
+        ("Gamma", 4),
+    ]
+    assert [d for t, d in jm.events if t == "icon.merged"] == []
+    assert resolver.ml_stats["phash_would_merge"] == 2
+
+
+@pytest.mark.anyio
+async def test_resolve_preserves_root_package_matching_family_group_key(tmp_path):
+    import json
+
+    from app.models import PKGInfo
+    from app.services.ml_runtime import MLRuntime
+
+    payload = {
+        "version": 3,
+        "aliases": {"@biomejs/biome": "biome"},
+        "scope_families": {},
+        "generic_digests": [],
+    }
+    path = tmp_path / "runtime.json"
+    path.write_text(json.dumps(payload))
+
+    resolver = ImageResolver(github_token=None)
+    resolver.ml = MLRuntime(path=path, mode="active")
+    resolver.db_cache.resolve = AsyncMock(return_value=None)
+    resolver.resolve_package = AsyncMock(return_value=None)
+
+    async def fake_iconlib(slug, theme=None):
+        if slug == "biome":
+            return ("data:image/png;base64,BIOME", "cdn_catalog", "https://biomejs.dev/icon.png")
+        return None
+
+    resolver.iconlib.resolve = fake_iconlib
+    try:
+        items = await resolver.resolve(
+            {
+                "@biomejs/biome": PKGInfo(count=1, dep_origin="ts", raw_names={"@biomejs/biome"}),
+                "biome": PKGInfo(count=5, dep_origin="ts", raw_names={"biome"}),
+            },
+            export_csv=False,
+        )
+    finally:
+        await resolver.aclose()
+
+    assert len(items) == 1
+    assert items[0][2] == 6
+
+
+@pytest.mark.anyio
+async def test_resolve_emits_merge_event_for_premerged_family_members(tmp_path):
+    from app.models import PKGInfo
+    from tests.helpers import RecordingJobManager
+
+    jm = RecordingJobManager()
+    resolver = ImageResolver(github_token=None, job_manager=jm)
+    resolver.ml = _ml_runtime_with_remotion_family(tmp_path)
+    resolver.db_cache.resolve = AsyncMock(return_value=None)
+    resolver.iconlib.resolve = AsyncMock(
+        return_value=("data:image/png;base64,REMOTION", "cdn_catalog", "https://remotion.dev/favicon.png")
+    )
+    try:
+        await resolver.resolve(
+            {
+                "@remotion/bundler": PKGInfo(count=2, dep_origin="ts", raw_names={"@remotion/bundler"}),
+                "@remotion/player": PKGInfo(count=3, dep_origin="ts", raw_names={"@remotion/player"}),
+            },
+            export_csv=False,
+        )
+    finally:
+        await resolver.aclose()
+
+    merged = [d for t, d in jm.events if t == "icon.merged"]
+    assert len(merged) == 1
+    assert merged[0]["winner_slug"] == "@remotion/player"
+    assert merged[0]["winner_name"] == "@remotion/player"
+    assert merged[0]["total_count"] == 5
+    assert merged[0]["absorbed"] == [
+        {"slug": "@remotion/bundler", "name": "@remotion/bundler", "count": 2}
+    ]
+
+
+@pytest.mark.anyio
+async def test_active_mode_falls_back_to_registry_when_db_cache_has_generic_icon(tmp_path):
+    import base64
+    import hashlib
+    import json
+
+    from app.models import PKGInfo, ProjectLinks
+    from app.services.ml_runtime import MLRuntime
+
+    generic_bytes = b"generic-placeholder"
+    generic_uri = "data:image/png;base64," + base64.b64encode(generic_bytes).decode()
+    real_uri = "data:image/png;base64," + base64.b64encode(b"real-brand-logo").decode()
+
+    payload = {
+        "version": 3,
+        "aliases": {},
+        "scope_families": {},
+        "generic_digests": [hashlib.sha256(generic_bytes).hexdigest()],
+    }
+    path = tmp_path / "runtime.json"
+    path.write_text(json.dumps(payload))
+
+    resolver = ImageResolver(github_token=None)
+    resolver.ml = MLRuntime(path=path, mode="active")
+    resolver.db_cache.resolve = AsyncMock(
+        return_value=(generic_uri, "db_cache", "https://example.com/generic.png")
+    )
+    resolver.iconlib.resolve = AsyncMock(return_value=None)
+    resolver.registry.get_links = AsyncMock(
+        return_value=ProjectLinks(github_owner="acme", github_repo="widget")
+    )
+    resolver.github.resolve = AsyncMock(
+        return_value=(real_uri, "github", "https://github.com/acme/widget/logo.png")
+    )
+    resolver.cache.save_icon = AsyncMock()
+    try:
+        items = await resolver.resolve(
+            {"widget": PKGInfo(count=2, dep_origin="ts", raw_names={"widget"})},
+            export_csv=False,
+        )
+    finally:
+        await resolver.aclose()
+
+    assert items == [("widget", real_uri, 2)]
+    assert resolver.ml_stats["generic_rejected"] == 1
+    resolver.registry.get_links.assert_awaited_once()
+
+
+@pytest.mark.anyio
+async def test_resolve_tries_ml_alias_before_own_slug_in_active_mode(tmp_path):
+    import json
+
+    from app.models import PKGInfo
+    from app.services.ml_runtime import MLRuntime
+    from tests.helpers import RecordingJobManager
+
+    payload = {
+        "version": 3,
+        "aliases": {"@fortawesome/vue-fontawesome": "fontawesome"},
+        "scope_families": {},
+        "generic_digests": [],
+    }
+    path = tmp_path / "runtime.json"
+    path.write_text(json.dumps(payload))
+
+    jm = RecordingJobManager()
+    resolver = ImageResolver(github_token=None, job_manager=jm)
+    resolver.ml = MLRuntime(path=path, mode="active")
+    resolver.db_cache.resolve = AsyncMock(return_value=None)
+    seen_slugs = []
+
+    async def fake_iconlib(slug, theme=None):
+        seen_slugs.append(slug)
+        if slug == "fontawesome":
+            return ("data:image/svg+xml;base64,FA", "cdn_catalog", "https://cdn.simpleicons.org/fontawesome")
+        return None
+
+    resolver.iconlib.resolve = fake_iconlib
+    try:
+        items = await resolver.resolve(
+            {
+                "@fortawesome/vue-fontawesome": PKGInfo(
+                    count=2, dep_origin="ts", raw_names={"@fortawesome/vue-fontawesome"}
+                )
+            },
+            export_csv=False,
+        )
+    finally:
+        await resolver.aclose()
+
+    assert seen_slugs == ["fontawesome"]
+    assert len(items) == 1
+    assert resolver.ml_stats["alias_applied"] == 1
+    assert resolver.ml_aliases["@fortawesome/vue-fontawesome"] == "fontawesome"
+    resolved = [d for t, d in jm.events if t == "icon.resolved"]
+    assert resolved[0]["ml_alias"] == "fontawesome"
+
+
+@pytest.mark.anyio
+async def test_shadow_mode_records_would_counts_without_applying_alias_or_rejecting_generic(tmp_path):
+    import base64
+    import hashlib
+    import json
+
+    from app.models import PKGInfo
+    from app.services.ml_runtime import MLRuntime
+
+    generic_bytes = b"generic-placeholder"
+    generic_uri = "data:image/png;base64," + base64.b64encode(generic_bytes).decode()
+
+    payload = {
+        "version": 3,
+        "aliases": {"@fortawesome/vue-fontawesome": "fontawesome"},
+        "scope_families": {},
+        "generic_digests": [hashlib.sha256(generic_bytes).hexdigest()],
+    }
+    path = tmp_path / "runtime.json"
+    path.write_text(json.dumps(payload))
+
+    resolver = ImageResolver(github_token=None)
+    resolver.ml = MLRuntime(path=path, mode="shadow")
+    resolver.db_cache.resolve = AsyncMock(
+        return_value=(generic_uri, "db_cache", "https://example.com/generic.png")
+    )
+    resolver.iconlib.resolve = AsyncMock(return_value=None)
+    try:
+        items = await resolver.resolve(
+            {
+                "@fortawesome/vue-fontawesome": PKGInfo(
+                    count=2, dep_origin="ts", raw_names={"@fortawesome/vue-fontawesome"}
+                )
+            },
+            export_csv=False,
+        )
+    finally:
+        await resolver.aclose()
+
+    assert items == [("@fortawesome/vue-fontawesome", generic_uri, 2)]
+    resolver.db_cache.resolve.assert_awaited_once_with("@fortawesome/vue-fontawesome")
+    assert resolver.ml_stats["alias_would_apply"] == 1
+    assert resolver.ml_stats["generic_would_reject"] == 1
+    assert resolver.ml_stats["alias_applied"] == 0
+    assert resolver.ml_stats["generic_rejected"] == 0
+
+
+@pytest.mark.anyio
+async def test_slug_for_preserves_url_case_across_call_sites(monkeypatch):
+    from app.constants import slug_map
+    from app.constants import slug_for
+    from app.models import PKGInfo
+    from app.services.pipeline import _build_details
+    from app.services.scanning import GraphGithubAPI
+    from tests.helpers import RecordingJobManager
+
+    url = "https://example.com/Assets/MyLogo.PNG"
+    monkeypatch.setitem(slug_map.SLUG_MAP, "CustomPkg", url)
+    monkeypatch.setitem(slug_map.SLUG_MAP, "MySQL", "MySQL")
+
+    assert slug_for("CustomPkg") == url
+    assert slug_for("MySQL") == "mysql"
+
+    details = _build_details(
+        None, None, [("CustomPkg", "data:image/png;base64,AAA", 1)]
+    )
+    assert details["resolved"][0]["slug"] == url
+
+    jm = RecordingJobManager()
+    api = GraphGithubAPI("octocat", job_manager=jm)
+    await api._emit_packages("octocat/repo", {"CustomPkg": PKGInfo(count=1, dep_origin="ts")})
+    found = [d for t, d in jm.events if t == "package.found"]
+    assert found[0]["packages"][0]["slug"] == url

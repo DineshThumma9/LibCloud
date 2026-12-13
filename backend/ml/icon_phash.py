@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import base64
 import csv
 import hashlib
 import io
@@ -72,13 +71,10 @@ def _pixels(image: Image.Image) -> list[int]:
 
 
 def decode_data_uri(uri: str) -> bytes | None:
-    try:
-        head, raw = uri.split(",", 1)
-        if ";base64" in head:
-            return base64.b64decode(raw + "=" * (-len(raw) % 4))
-        return unquote(raw).encode()
-    except Exception:
-        return None
+    from app.services.icon_fingerprint import decode_data_uri as _decode_data_uri
+
+    decoded = _decode_data_uri(uri)
+    return decoded[1] if decoded else None
 
 
 def svg_key(data: bytes) -> str | None:

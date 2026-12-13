@@ -32,7 +32,7 @@ from .constants import (
     NOISE_RUST,
     NOISE_TS,
 )
-from .slug_map import SLUG_MAP
+from .slug_map import SLUG_MAP, slug_for
 
 __all__ = [
     "ALL_NOISE",
@@ -64,4 +64,5 @@ __all__ = [
     "NOISE_RUST",
     "NOISE_TS",
     "SLUG_MAP",
+    "slug_for",
 ]

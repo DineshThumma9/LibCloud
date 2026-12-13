@@ -9,7 +9,7 @@ import httpx
 
 from app.client import GraphGithubClient
 from app.config import settings
-from app.constants import ALL_NOISE, NORM, NOISE, SLUG_MAP, is_generic_host
+from app.constants import ALL_NOISE, NORM, NOISE, is_generic_host, slug_for
 from app.deps import get_db
 from app.models import PKGInfo, ProjectLinks, is_wrapper_monorepo
 from app.reporting.ops import DepOpsLogger
@@ -125,13 +125,6 @@ class ImageResolver:
         self.ml_stats["generic_would_reject"] += 1
         return True
 
-    @staticmethod
-    def _slug_for(norm_name: str) -> str:
-        slug = SLUG_MAP.get(norm_name, norm_name)
-        if not slug.startswith(("http://", "https://")):
-            slug = slug.lower()
-        return slug
-
     def _family_group_key(self, entry: dict) -> Optional[str]:
         """Identity under which family members resolve as one badge.
 
@@ -144,34 +137,61 @@ class ImageResolver:
         """
         norm_name = entry["norm_name"]
         alias = self.ml.alias(norm_name)
-        if alias and alias.lower() != self._slug_for(norm_name):
+        if alias and alias.lower() != slug_for(norm_name):
             return alias.lower()
         scope_family = self.ml.scope_family(norm_name)
         if scope_family:
             return scope_family
         return None
 
-    def _merge_family_groups(self, grouped: dict[str, dict]) -> dict[str, dict]:
+    def _build_merge_payload(
+        self,
+        winner_name: str,
+        members: list[tuple[str, int]],
+        total_count: int,
+    ) -> Optional[dict]:
+        """Build an icon.merged payload for members absorbed by winner."""
+        if len(members) <= 1:
+            return None
+        absorbed = [
+            {"slug": slug_for(name), "name": name, "count": cnt}
+            for name, cnt in members
+            if name != winner_name
+        ]
+        if not absorbed:
+            return None
+        return {
+            "winner_slug": slug_for(winner_name),
+            "winner_name": winner_name,
+            "absorbed": absorbed,
+            "total_count": total_count,
+        }
+
+    def _merge_family_groups(self, grouped: dict[str, dict]) -> tuple[dict[str, dict], list[dict]]:
         """Collapse learned-family entries so they resolve (and emit) once."""
         if not self.ml.enabled:
-            return grouped
-        merged: dict[str, dict] = {}
+            return grouped, []
+        merged: dict[tuple[str, str], dict] = {}
+        members_by_key: dict[tuple[str, str], list[tuple[str, int]]] = {}
         absorbed = 0
         for entry in grouped.values():
             group_key = self._family_group_key(entry)
             if group_key is None:
-                merged.setdefault(entry["norm_name"], dict(entry))
+                merged.setdefault(("pkg", entry["norm_name"]), dict(entry))
                 continue
-            current = merged.get(group_key)
+            key = ("group", group_key)
+            current = merged.get(key)
             if current is None:
-                merged[group_key] = dict(entry)
+                merged[key] = dict(entry)
+                members_by_key[key] = [(entry["norm_name"], entry["count"])]
                 continue
             absorbed += 1
             current["count"] += entry["count"]
+            members_by_key[key].append((entry["norm_name"], entry["count"]))
             # Prefer the canonical brand holder as representative, then the
             # most-used member: its name/raw_name drive the single lookup.
-            cur_is_brand = self._slug_for(current["norm_name"]) == group_key
-            new_is_brand = self._slug_for(entry["norm_name"]) == group_key
+            cur_is_brand = slug_for(current["norm_name"]) == group_key
+            new_is_brand = slug_for(entry["norm_name"]) == group_key
             if (new_is_brand and not cur_is_brand) or (
                 new_is_brand == cur_is_brand and entry["count"] > current["count"] - entry["count"]
             ):
@@ -183,10 +203,16 @@ class ImageResolver:
             if absorbed:
                 self.ml_stats["family_merged"] += absorbed
                 log.info("ML family grouping merged %d duplicate entr%s", absorbed, "y" if absorbed == 1 else "ies")
-            return {entry["norm_name"]: entry for entry in merged.values()}
+            merges: list[dict] = []
+            for key, members in members_by_key.items():
+                winner = merged[key]
+                payload = self._build_merge_payload(winner["norm_name"], members, winner["count"])
+                if payload:
+                    merges.append(payload)
+            return {entry["norm_name"]: entry for entry in merged.values()}, merges
         if absorbed:
             self.ml_stats["family_would_merge"] += absorbed
-        return grouped
+        return grouped, []
 
     def _merge_duplicate_badges(self, results) -> tuple[list[tuple[str, str, int]], list[dict]]:
         """Exact-URI dedup, then perceptual-fingerprint dedup (ML active).
@@ -220,46 +246,35 @@ class ImageResolver:
         if self.ml.enabled:
             merged_groups: list[dict] = []
             for entry in order:
-                entry["fingerprint"] = icon_fingerprint(entry["icon"])
+                candidate = dict(entry, members=list(entry["members"]))
+                candidate["fingerprint"] = icon_fingerprint(candidate["icon"])
                 landed = None
                 for group in merged_groups:
-                    if fingerprints_close(group["fingerprint"], entry["fingerprint"]):
+                    if fingerprints_close(group["fingerprint"], candidate["fingerprint"]):
                         landed = group
                         break
                 if landed is None:
-                    merged_groups.append(entry)
+                    merged_groups.append(candidate)
                     continue
-                landed["count"] += entry["count"]
-                landed["members"].extend(entry["members"])
-                landed["phash_absorbed"] += 1 + entry["phash_absorbed"]
+                landed["count"] += candidate["count"]
+                landed["members"].extend(candidate["members"])
+                landed["phash_absorbed"] += 1 + candidate["phash_absorbed"]
             if self.ml.active:
                 groups = merged_groups
                 for group in groups:
                     if group["phash_absorbed"]:
                         self.ml_stats["phash_merged"] += group["phash_absorbed"]
             else:
-                would = sum(1 for g in merged_groups if g["phash_absorbed"])
+                would = sum(g["phash_absorbed"] for g in merged_groups)
                 if would:
                     self.ml_stats["phash_would_merge"] += would
 
         badge_items = [(g["norm_name"], g["icon"], g["count"]) for g in groups]
         merges: list[dict] = []
         for group in groups:
-            if len(group["members"]) <= 1:
-                continue
-            winner_name = group["norm_name"]
-            absorbed = [
-                {"slug": self._slug_for(name), "name": name, "count": cnt}
-                for name, cnt in group["members"]
-                if name != winner_name
-            ]
-            if absorbed:
-                merges.append({
-                    "winner_slug": self._slug_for(winner_name),
-                    "winner_name": winner_name,
-                    "absorbed": absorbed,
-                    "total_count": group["count"],
-                })
+            payload = self._build_merge_payload(group["norm_name"], group["members"], group["count"])
+            if payload:
+                merges.append(payload)
         return badge_items, merges
 
     async def _emit_resolved(
@@ -297,35 +312,60 @@ class ImageResolver:
                 "reason": reason,
             })
 
-    async def resolve_package(self, pkg_name: str, dep_origin: str, norm_name: str) -> Optional[tuple[str, str, str]]:
+    async def _resolve_github_repo_or_avatar(
+        self, owner: str, repo: str, pkg_name: str
+    ) -> Optional[tuple[str, str, str]]:
+        res_h = await self.github.resolve(owner, repo, pkg_name)
+        if res_h:
+            return res_h
+        avatar_owner = self.github.canonical_owner(owner, repo)
+        return await self.github.resolve_avatar(avatar_owner, pkg_name)
+
+    async def _record_hit(
+        self,
+        slug: str,
+        norm_name: str,
+        res: tuple[str, str, str],
+        count: int,
+        *,
+        cache_key: Optional[str] = None,
+        alias: str = "",
+    ) -> tuple[str, str, int]:
+        icon, method, source_url = res
+        self.recovery_stats[method] += 1
+        self.resolved_methods[norm_name] = method
+        self.resolved_urls[norm_name] = source_url or method
+        if cache_key:
+            await self.cache.save_icon(cache_key, icon, source_url=source_url)
+        if alias:
+            self.ml_aliases[norm_name] = alias
+            self.ml_stats["alias_applied"] += 1
+            log.info("ML alias applied: %s -> %s", norm_name, alias)
+        await self._emit_resolved(slug, norm_name, res, ml_alias=alias, count=count)
+        return (norm_name, icon, count)
+
+    async def resolve_package(
+        self, pkg_name: str, dep_origin: str, norm_name: str, *, check_cache: bool = True
+    ) -> Optional[tuple[str, str, str]]:
         """Resolves package to icon via registry -> website favicon -> GitHub heuristic -> GitHub avatar."""
         if not dep_origin:
             return None
 
         # Check in-memory run-scoped miss cache
-        slug = SLUG_MAP.get(norm_name, norm_name).lower()
+        slug = slug_for(norm_name)
         if slug in self._miss_cache:
             return None
 
-        # Check DB cache first
-        cached = await self.db_cache.resolve(slug)
-        if cached:
-            return cached
+        if check_cache:
+            cached = await self.db_cache.resolve(slug)
+            if cached and not (self.ml.active and self.ml.is_generic_icon(cached[0])):
+                return cached
 
         # Direct GitHub Actions repository probe
         if dep_origin == "actions":
             if "/" in pkg_name:
                 parts = pkg_name.split("/")
-                owner = parts[0]
-                repo = parts[1].split("@")[0]
-                res_h = await self.github.resolve(owner, repo, pkg_name)
-                if res_h:
-                    return res_h
-
-                avatar_owner = self.github.canonical_owner(owner, repo)
-                avatar = await self.github.resolve_avatar(avatar_owner, pkg_name)
-                if avatar:
-                    return avatar
+                return await self._resolve_github_repo_or_avatar(parts[0], parts[1].split("@")[0], pkg_name)
             return None
 
         # Direct Go module repository probe
@@ -333,16 +373,7 @@ class ImageResolver:
             if pkg_name.startswith("github.com/"):
                 parts = [p for p in pkg_name.split("/") if p]
                 if len(parts) >= 3:
-                    owner, repo = parts[1], parts[2]
-                    res_h = await self.github.resolve(owner, repo, pkg_name)
-                    if res_h:
-                        return res_h
-
-                    # Fall back to GitHub organization avatar
-                    avatar_owner = self.github.canonical_owner(owner, repo)
-                    avatar = await self.github.resolve_avatar(avatar_owner, pkg_name)
-                    if avatar:
-                        return avatar
+                    return await self._resolve_github_repo_or_avatar(parts[1], parts[2], pkg_name)
                 return None
             elif "/" in pkg_name:
                 parts = [p for p in pkg_name.split("/") if p]
@@ -438,7 +469,7 @@ class ImageResolver:
             # Skip cross-language all_norm remapping when dep_origin is already known
             # (prevents e.g. Python's "mcp" -> "FastMCP" from overwriting "MCP").
             canonical_name = norm_name if dep_origin else all_norm.get(norm_name.lower(), norm_name)
-            slug = SLUG_MAP.get(canonical_name, canonical_name).lower()
+            slug = slug_for(canonical_name)
             key = canonical_name
 
             if _is_noise(canonical_name, slug, dep_origin):
@@ -455,7 +486,14 @@ class ImageResolver:
                     "val_ref": val if isinstance(val, PKGInfo) else None,
                 }
 
-        grouped = self._merge_family_groups(grouped)
+        grouped, family_merges = self._merge_family_groups(grouped)
+        for merge in family_merges:
+            log.info(
+                "Icon merge: %s absorbs %s",
+                merge["winner_name"],
+                ", ".join(a["name"] for a in merge["absorbed"]),
+            )
+            await self._emit_merged(merge)
 
         total = len(grouped)
         semp = get_icon_resolve_semaphore()
@@ -469,9 +507,7 @@ class ImageResolver:
                 log.info("[%d/%d] %s", i, total, norm_name)
 
                 # Check DB cache first
-                slug = SLUG_MAP.get(norm_name, norm_name)
-                if not slug.startswith(("http://", "https://")):
-                    slug = slug.lower()
+                slug = slug_for(norm_name)
 
                 # Family alias: a learned canonical brand is tried before the
                 # package's own slug, because the own slug's cached icon is
@@ -492,59 +528,34 @@ class ImageResolver:
                     if cand in self._miss_cache:
                         continue
 
+                    applied_alias = alias if (self.ml.active and cand == alias_slug) else ""
+
                     cached = await self.db_cache.resolve(cand)
                     if cached and self._ml_allow_icon(cached[0], "db_cache"):
-                        cached_icon, method, cached_url = cached
-                        self.recovery_stats[method] += 1
-                        self.resolved_methods[norm_name] = method
-                        self.resolved_urls[norm_name] = cached_url or method
-                        if self.ml.active and cand == alias_slug:
-                            self.ml_aliases[norm_name] = alias
-                            self.ml_stats["alias_applied"] += 1
-                            log.info("ML alias applied: %s -> %s", norm_name, alias)
-                        await self._emit_resolved(
-                            slug, norm_name, cached,
-                            ml_alias=alias if (self.ml.active and cand == alias_slug) else "",
-                            count=count,
+                        return await self._record_hit(
+                            slug, norm_name, cached, count, alias=applied_alias
                         )
-                        return (norm_name, cached_icon, count)
 
                     # Icon libraries next (Devicon, SimpleIcons, Iconify)
                     res_cdn = await self.iconlib.resolve(cand, theme=theme)
                     if res_cdn and self._ml_allow_icon(res_cdn[0], "iconlib"):
-                        icon, method, source_url = res_cdn
-                        self.recovery_stats[method] += 1
-                        self.resolved_methods[norm_name] = method
-                        self.resolved_urls[norm_name] = source_url
-                        await self.cache.save_icon(cand, icon, source_url=source_url)
-                        if self.ml.active and cand == alias_slug:
-                            self.ml_aliases[norm_name] = alias
-                            self.ml_stats["alias_applied"] += 1
-                            log.info("ML alias applied: %s -> %s", norm_name, alias)
-                        await self._emit_resolved(
-                            slug, norm_name, res_cdn,
-                            ml_alias=alias if (self.ml.active and cand == alias_slug) else "",
-                            count=count,
+                        return await self._record_hit(
+                            slug, norm_name, res_cdn, count, cache_key=cand, alias=applied_alias
                         )
-                        return (norm_name, icon, count)
 
                 # Fall back to package registry & GitHub heuristic lookup
                 res_pkg = None
                 if dep_origin:
-                    res_pkg = await self.resolve_package(raw_name, dep_origin, norm_name)
+                    res_pkg = await self.resolve_package(raw_name, dep_origin, norm_name, check_cache=False)
                     if not res_pkg and slug and slug != raw_name.lower():
-                        res_pkg = await self.resolve_package(slug, dep_origin, norm_name)
+                        res_pkg = await self.resolve_package(slug, dep_origin, norm_name, check_cache=False)
 
                 if res_pkg and self._ml_allow_icon(res_pkg[0], "package"):
-                    icon, method, source_url = res_pkg
-                    self.recovery_stats[method] += 1
-                    self.resolved_methods[norm_name] = method
-                    self.resolved_urls[norm_name] = source_url
                     # Package icon, not the brand icon: keep it under the package
                     # slug so an alias lookup can never poison the brand cache.
-                    await self.cache.save_icon(slug, icon, source_url=source_url)
-                    await self._emit_resolved(slug, norm_name, res_pkg, count=count)
-                    return (norm_name, icon, count)
+                    return await self._record_hit(
+                        slug, norm_name, res_pkg, count, cache_key=slug
+                    )
 
                 log.warning("✗ Missing icon for %r — skipped from cloud", norm_name)
                 for cand in candidates:
