@@ -559,3 +559,83 @@ async def test_slug_for_preserves_url_case_across_call_sites(monkeypatch):
     await api._emit_packages("octocat/repo", {"CustomPkg": PKGInfo(count=1, dep_origin="ts")})
     found = [d for t, d in jm.events if t == "package.found"]
     assert found[0]["packages"][0]["slug"] == url
+
+
+@pytest.mark.anyio
+async def test_cold_run_skips_icon_cache_reads(monkeypatch):
+    """A cold benchmark must ignore the icon cache without clearing it."""
+    resolver = ImageResolver(github_token=None)
+    cached = ("data:image/png;base64,CACHED", "db_cache", "https://example.test/cached.png")
+    resolver.db_cache.resolve = AsyncMock(return_value=cached)
+    resolver.registry.get_links = AsyncMock(return_value=None)
+    resolver.github.resolve = AsyncMock(return_value=None)
+    resolver.github.resolve_avatar = AsyncMock(return_value=None)
+    resolver.favicon.resolve_domain = AsyncMock(return_value=None)
+    monkeypatch.setattr(settings, "icon_cache_read", False)
+    try:
+        res = await resolver.resolve_package("requests", "py", "Requests")
+    finally:
+        await resolver.aclose()
+
+    assert res is None
+    resolver.db_cache.resolve.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_resolve_records_attempt_telemetry_and_taxonomy_reason():
+    """A failed package must carry an actionable reason plus attempt evidence."""
+    from app.models import PKGInfo
+
+    resolver = ImageResolver(github_token=None)
+    resolver.db_cache.resolve = AsyncMock(return_value=None)
+    resolver.resolve_package = AsyncMock(return_value=None)
+    resolver.iconlib.resolve = AsyncMock(return_value=None)
+    try:
+        await resolver.resolve(
+            {"NoSuchBrand": PKGInfo(count=3, dep_origin="ts", raw_names={"no-such-brand"})},
+            export_csv=False,
+        )
+    finally:
+        await resolver.aclose()
+
+    failure = resolver.failed_icons[0]
+    assert failure["reason"] == "provider_missing"
+    assert failure["reason_detail"]
+
+    rows = [r for r in resolver.icon_attempts if r["package"] == "NoSuchBrand"]
+    assert rows
+    assert {row["outcome"] for row in rows} == {"failed"}
+    assert {row["failure_reason"] for row in rows} == {"provider_missing"}
+
+
+@pytest.mark.anyio
+async def test_no_logo_expected_packages_are_not_requested():
+    """Curated no-brand packages (fire, @stomp/stompjs) skip all lookups."""
+    from app.models import PKGInfo
+
+    resolver = ImageResolver(github_token=None)
+    resolver.db_cache.resolve = AsyncMock(return_value=None)
+    resolver.iconlib.resolve = AsyncMock(
+        return_value=("data:image/png;base64,ICON", "cdn_catalog", "https://example.test/i.svg")
+    )
+    resolver.resolve_package = AsyncMock(return_value=None)
+    try:
+        await resolver.resolve(
+            {
+                "fire": PKGInfo(count=1, dep_origin="py", raw_names={"fire"}),
+                "@stomp/stompjs": PKGInfo(count=1, dep_origin="ts", raw_names={"@stomp/stompjs"}),
+            },
+            export_csv=False,
+        )
+    finally:
+        await resolver.aclose()
+
+    resolver.db_cache.resolve.assert_not_awaited()
+    resolver.iconlib.resolve.assert_not_awaited()
+    resolver.resolve_package.assert_not_awaited()
+    assert {f["norm_name"] for f in resolver.no_logo_expected} == {"fire", "@stomp/stompjs"}
+    assert resolver.hard_failures == []
+    rows = resolver.icon_attempts
+    assert len(rows) == 2
+    assert {r["status"] for r in rows} == {"skipped"}
+    assert {r["outcome"] for r in rows} == {"no_logo_expected"}

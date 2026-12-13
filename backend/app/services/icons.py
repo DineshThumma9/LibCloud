@@ -10,9 +10,22 @@ import httpx
 from app.client import GraphGithubClient
 from app.config import settings
 from app.constants import ALL_NOISE, NORM, NOISE, is_generic_host, slug_for
+from app.constants.no_logo import is_no_logo_expected
 from app.deps import get_db
 from app.models import PKGInfo, ProjectLinks, is_wrapper_monorepo
+from app.reporting.attempts import (
+    OUTCOME_FAILED,
+    OUTCOME_NO_LOGO_EXPECTED,
+    OUTCOME_RESOLVED,
+    package_attempts,
+    record_attempt,
+)
 from app.reporting.ops import DepOpsLogger
+from app.reporting.taxonomy import (
+    NO_LOGO_EXPECTED,
+    classify_failure,
+    describe_attempts,
+)
 from app.imaging import ImageProcessor
 from app.services.icon_fingerprint import fingerprints_close, icon_fingerprint
 from app.services.ml_runtime import get_ml_runtime
@@ -80,6 +93,8 @@ class ImageResolver:
         self.recovery_stats = Counter()
         self.resolved_methods: dict[str, str] = {}
         self.resolved_urls: dict[str, str] = {}
+        # Raw per-attempt ledger behind the aggregate metrics above.
+        self.icon_attempts: list[dict] = []
         self.exporter = exporter
 
         # Learned runtime decisions (off unless settings.ml_mode is set)
@@ -113,6 +128,24 @@ class ImageResolver:
     @property
     def validation_failures(self) -> list[dict]:
         return self.processor.validation_failures
+
+    @property
+    def hard_failures(self) -> list[dict]:
+        """Misses that should have produced a logo."""
+        return [
+            failure
+            for failure in self.failed_icons
+            if failure.get("reason") != NO_LOGO_EXPECTED
+        ]
+
+    @property
+    def no_logo_expected(self) -> list[dict]:
+        """Curated packages that never had a brand mark; reported separately."""
+        return [
+            failure
+            for failure in self.failed_icons
+            if failure.get("reason") == NO_LOGO_EXPECTED
+        ]
 
     def _ml_allow_icon(self, icon: str, method: str) -> bool:
         """Reject learned placeholder images in active mode; count in shadow mode."""
@@ -356,7 +389,7 @@ class ImageResolver:
         if slug in self._miss_cache:
             return None
 
-        if check_cache:
+        if check_cache and settings.icon_cache_read:
             cached = await self.db_cache.resolve(slug)
             if cached and not (self.ml.active and self.ml.is_generic_icon(cached[0])):
                 return cached
@@ -441,6 +474,81 @@ class ImageResolver:
         log.warning("✗ Missing icon for %r — no icon found across all sources", pkg_name)
         return None
 
+    async def _resolve_entry(self, entry: dict, theme, slug: str, candidates: list[str], alias: Optional[str], telemetry):
+        """Resolve one grouped package and return (result, outcome, reason)."""
+        norm_name = entry["norm_name"]
+        count = entry["count"]
+        dep_origin = entry["dep_origin"]
+        raw_name = entry["raw_name"]
+        alias_slug = alias.lower() if alias else None
+
+        if is_no_logo_expected(norm_name):
+            # Curated no-brand packages are not requested at all.
+            record_attempt("resolver", url=raw_name, status="skipped")
+            return None, OUTCOME_NO_LOGO_EXPECTED, NO_LOGO_EXPECTED
+
+        for cand in candidates:
+            if cand in self._miss_cache:
+                record_attempt("resolver", url=cand, status="miss_cache")
+                continue
+
+            applied_alias = alias if (self.ml.active and cand == alias_slug) else ""
+
+            if settings.icon_cache_read:
+                cached = await self.db_cache.resolve(cand)
+                if cached:
+                    record_attempt("db_cache", url=cached[2] or cand, status="hit")
+                    if self._ml_allow_icon(cached[0], "db_cache"):
+                        return (
+                            await self._record_hit(
+                                slug, norm_name, cached, count, alias=applied_alias
+                            ),
+                            OUTCOME_RESOLVED,
+                            "",
+                        )
+                    record_attempt("ml", url=cand, status="rejected_generic")
+                else:
+                    record_attempt("db_cache", url=cand, status="miss")
+            else:
+                record_attempt("db_cache", url=cand, status="disabled")
+
+            # Icon libraries next (Devicon, SimpleIcons, Iconify)
+            res_cdn = await self.iconlib.resolve(cand, theme=theme)
+            if res_cdn:
+                if self._ml_allow_icon(res_cdn[0], "iconlib"):
+                    return (
+                        await self._record_hit(
+                            slug, norm_name, res_cdn, count, cache_key=cand, alias=applied_alias
+                        ),
+                        OUTCOME_RESOLVED,
+                        "",
+                    )
+                record_attempt("ml", url=res_cdn[2] or cand, status="rejected_generic")
+
+        # Fall back to package registry & GitHub heuristic lookup
+        res_pkg = None
+        if dep_origin:
+            res_pkg = await self.resolve_package(raw_name, dep_origin, norm_name, check_cache=False)
+            if not res_pkg and slug and slug != raw_name.lower():
+                res_pkg = await self.resolve_package(slug, dep_origin, norm_name, check_cache=False)
+
+        if res_pkg and self._ml_allow_icon(res_pkg[0], "package"):
+            # Package icon, not the brand icon: keep it under the package
+            # slug so an alias lookup can never poison the brand cache.
+            return (
+                await self._record_hit(slug, norm_name, res_pkg, count, cache_key=slug),
+                OUTCOME_RESOLVED,
+                "",
+            )
+        if res_pkg:
+            record_attempt("ml", url=res_pkg[2] or norm_name, status="rejected_generic")
+
+        reason = classify_failure(norm_name, raw_name, dep_origin, telemetry.attempts)
+        outcome = (
+            OUTCOME_NO_LOGO_EXPECTED if reason == NO_LOGO_EXPECTED else OUTCOME_FAILED
+        )
+        return None, outcome, reason
+
     async def resolve(
         self,
         pkg_dic: Union[dict[str, Union[PKGInfo, int]], Iterable[tuple[str, Union[PKGInfo, int]]]],
@@ -524,53 +632,35 @@ class ImageResolver:
                         self.ml_stats["alias_would_apply"] += 1
                 candidates.append(slug)
 
-                for cand in candidates:
-                    if cand in self._miss_cache:
-                        continue
-
-                    applied_alias = alias if (self.ml.active and cand == alias_slug) else ""
-
-                    cached = await self.db_cache.resolve(cand)
-                    if cached and self._ml_allow_icon(cached[0], "db_cache"):
-                        return await self._record_hit(
-                            slug, norm_name, cached, count, alias=applied_alias
-                        )
-
-                    # Icon libraries next (Devicon, SimpleIcons, Iconify)
-                    res_cdn = await self.iconlib.resolve(cand, theme=theme)
-                    if res_cdn and self._ml_allow_icon(res_cdn[0], "iconlib"):
-                        return await self._record_hit(
-                            slug, norm_name, res_cdn, count, cache_key=cand, alias=applied_alias
-                        )
-
-                # Fall back to package registry & GitHub heuristic lookup
-                res_pkg = None
-                if dep_origin:
-                    res_pkg = await self.resolve_package(raw_name, dep_origin, norm_name, check_cache=False)
-                    if not res_pkg and slug and slug != raw_name.lower():
-                        res_pkg = await self.resolve_package(slug, dep_origin, norm_name, check_cache=False)
-
-                if res_pkg and self._ml_allow_icon(res_pkg[0], "package"):
-                    # Package icon, not the brand icon: keep it under the package
-                    # slug so an alias lookup can never poison the brand cache.
-                    return await self._record_hit(
-                        slug, norm_name, res_pkg, count, cache_key=slug
+                with package_attempts(norm_name, dep_origin) as telemetry:
+                    res, outcome, reason = await self._resolve_entry(
+                        entry, theme, slug, candidates, alias, telemetry
                     )
+                    self.icon_attempts.extend(telemetry.finalize(outcome, reason))
 
-                log.warning("✗ Missing icon for %r — skipped from cloud", norm_name)
+                if res:
+                    return res
+
+                log.warning(
+                    "✗ Missing icon for %r (%s) — skipped from cloud",
+                    norm_name,
+                    reason,
+                )
                 for cand in candidates:
                     self._miss_cache.add(cand)
                 if norm_name not in self._seen_failed:
                     self._seen_failed.add(norm_name)
+                    reason_detail = describe_attempts(telemetry.attempts)
                     self.failed_icons.append({
                         "norm_name": norm_name,
                         "raw_name": raw_name,
                         "dep_origin": dep_origin,
                         "count": count,
                         "slug_tried": slug,
-                        "reason": "no_icon_found",
+                        "reason": reason,
+                        "reason_detail": reason_detail,
                     })
-                await self._emit_failed(slug, norm_name, "no_icon_found")
+                await self._emit_failed(slug, norm_name, reason)
                 return None
 
         results = await asyncio.gather(*(task(i, k, v) for i, (k, v) in enumerate(grouped.items(), 1)))
@@ -594,9 +684,11 @@ class ImageResolver:
         """Exports all report CSVs and HTML visual audit via exporter if should_export is True."""
         if not should_export or not self.exporter:
             return
-        self.exporter.export_failed_icons_csv(self.failed_icons)
+        self.exporter.export_failed_icons_csv(self.hard_failures)
+        self.exporter.export_no_logo_expected_csv(self.no_logo_expected)
         self.exporter.export_output_csv(badge_items, self.resolved_methods, self.resolved_urls)
         self.exporter.export_resolution_metrics_csv(self.recovery_stats, self.failed_icons)
+        self.exporter.export_icon_attempts_csv(self.icon_attempts)
         if self.validation_failures:
             self.exporter.export_validation_failures_csv(self.validation_failures)
 

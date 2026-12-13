@@ -270,9 +270,11 @@ export function StatusPill({ status }: { status?: string | null }) {
 const KIND_STYLES: Record<OpsDetailKind, string> = {
   resolved: "border-accent/30 bg-accent/10 text-accent",
   failures: "border-red-400/30 bg-red-400/10 text-red-300",
+  no_logo: "border-line bg-canvas text-muted",
   unnormalized: "border-amber-400/30 bg-amber-400/10 text-amber-200",
   filtered: "border-sky-400/30 bg-sky-400/10 text-sky-200",
   validation: "border-violet-400/30 bg-violet-400/10 text-violet-200",
+  attempts: "border-emerald-400/30 bg-emerald-400/10 text-emerald-200",
 };
 
 export function KindPill({ kind }: { kind: OpsDetailKind }) {

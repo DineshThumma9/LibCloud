@@ -10,6 +10,8 @@ log = logging.getLogger(__name__)
 
 
 class IconLib(BaseStrategy):
+    attempt_source = "catalog"
+
     def __init__(
         self,
         client: httpx.AsyncClient,

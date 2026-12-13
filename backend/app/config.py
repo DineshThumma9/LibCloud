@@ -81,6 +81,9 @@ class Settings(BaseSettings):
     request_timeout_seconds: float = 10.0
     runs_dir: str = str(Path(__file__).resolve().parent.parent / "data" / "runs")
     persist_run_reports: bool = True
+    # Set ICON_CACHE_READ=false for a cold benchmark: reads are skipped, but
+    # successful resolutions are still written so normal warm runs are unaffected.
+    icon_cache_read: bool = True
 
     # Offline-learned artifact applied by the runtime (see app/services/ml_runtime.py).
     # off    -- never load or apply it

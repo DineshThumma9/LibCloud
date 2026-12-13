@@ -1,6 +1,8 @@
 import logging
 import os
+import time
 from typing import Optional
+from app.reporting.attempts import record_attempt
 from app.services.ratelimit import RateLimitedClient
 
 log = logging.getLogger(__name__)
@@ -55,12 +57,25 @@ class GraphGithubClient:
         request_headers = dict(self._headers)
         if headers:
             request_headers.update(headers)
+        started = time.perf_counter()
         try:
             response = await self.client.post(self.url, json=variables or {}, headers=request_headers)
         except Exception as e:
+            record_attempt(
+                "github_graphql",
+                url=self.url,
+                status="exception",
+                elapsed_ms=int((time.perf_counter() - started) * 1000),
+            )
             log.error("GitHub GraphQL request failed: %s", e)
             raise GitHubAPIError(f"GitHub API request failed: {e}") from e
 
+        record_attempt(
+            "github_graphql",
+            url=self.url,
+            status=str(response.status_code),
+            elapsed_ms=int((time.perf_counter() - started) * 1000),
+        )
         if response.status_code != 200:
             msg = _HTTP_ERROR_MESSAGES.get(
                 response.status_code,

@@ -17,23 +17,27 @@ from app.storage.base import BaseStore
 log = logging.getLogger(__name__)
 
 # Public detail kinds exposed by the dashboard and ops API.
-DETAIL_KINDS = ("resolved", "failures", "unnormalized", "filtered", "validation")
+DETAIL_KINDS = ("resolved", "failures", "no_logo", "unnormalized", "filtered", "validation", "attempts")
 
 _SEARCH_FIELDS = {
     "resolved": ("norm_name", "slug"),
-    "failures": ("norm_name", "raw_name", "slug_tried"),
+    "failures": ("norm_name", "raw_name", "slug_tried", "reason"),
+    "no_logo": ("norm_name", "raw_name", "slug_tried", "reason"),
     "unnormalized": ("cleaned_name", "raw_name"),
     "filtered": ("raw_name", "cleaned_name", "norm_name"),
     "validation": ("url", "reason"),
+    "attempts": ("package", "source", "url", "failure_reason"),
 }
 
 _MAX_LIST_LIMIT = 200
 _MAX_DETAIL_LIMIT = 5000
+_ATTEMPT_PREVIEW_LIMIT = 2000
 _TOTAL_FIELDS = (
     "repo_count",
     "package_count",
     "resolved_count",
     "failed_count",
+    "no_logo_expected_count",
     "unnormalized_count",
     "filtered_count",
     "validation_failure_count",
@@ -110,6 +114,8 @@ class RunStore(BaseStore):
         self.unnormalized = db["run_unnormalized"]
         self.filtered = db["run_filtered"]
         self.validation = db["run_validation"]
+        self.no_logo = db["run_no_logo"]
+        self.attempts = db["run_attempts"]
         self._indexes_ready = False
         self._mem_runs: dict[str, dict] = {}
         self._mem_details: dict[str, dict[str, list[dict]]] = {}
@@ -135,6 +141,10 @@ class RunStore(BaseStore):
             await self.resolved.create_index("run_id")
             await self.filtered.create_index("run_id")
             await self.validation.create_index("run_id")
+            await self.no_logo.create_index("run_id")
+            await self.no_logo.create_index([("username", 1), ("norm_name", 1)])
+            await self.attempts.create_index("run_id")
+            await self.attempts.create_index([("username", 1), ("package", 1)])
             self._mark_db_ok()
             self._indexes_ready = True
         except Exception as e:
@@ -160,9 +170,11 @@ class RunStore(BaseStore):
         *,
         resolved: Iterable[dict] = (),
         failures: Iterable[dict] = (),
+        no_logo: Iterable[dict] = (),
         unnormalized: Iterable[dict] = (),
         filtered: Iterable[dict] = (),
         validation: Iterable[dict] = (),
+        attempts: Iterable[dict] = (),
     ):
         doc = {
             **summary,
@@ -176,9 +188,11 @@ class RunStore(BaseStore):
         details = {
             "resolved": list(resolved),
             "failures": list(failures),
+            "no_logo": list(no_logo),
             "unnormalized": list(unnormalized),
             "filtered": list(filtered),
             "validation": list(validation),
+            "attempts": list(attempts),
         }
         self._remember_details(run.run_id, details)
         for kind, rows in details.items():
@@ -325,8 +339,12 @@ class RunStore(BaseStore):
         doc = self._mem_runs.get(run_id)
         return _public_run(dict(doc)) if doc else None
 
-    async def get_details(self, run_id: str) -> dict[str, list[dict]]:
+    async def get_details(
+        self, run_id: str, *, attempt_limit: int = _ATTEMPT_PREVIEW_LIMIT
+    ) -> dict[str, list[dict]]:
         memory = self._memory_details(run_id)
+        if len(memory.get("attempts", [])) > attempt_limit:
+            memory["attempts"] = memory["attempts"][:attempt_limit]
 
         if not self._db_available:
             return memory
@@ -334,6 +352,11 @@ class RunStore(BaseStore):
         async def _fetch_kind(kind: str) -> tuple[str, list[dict]]:
             collection = getattr(self, kind)
             cursor = collection.find({"run_id": run_id}, {"_id": 0})
+            # Attempt rows are much denser than the other detail kinds. Keep the
+            # run payload browsable; the full set is available via CSV export
+            # and the /details/{kind} endpoint.
+            if kind == "attempts":
+                cursor = cursor.limit(attempt_limit)
             return kind, [_public_row(row) for row in await cursor.to_list(None)]
 
         try:
@@ -371,7 +394,12 @@ class RunStore(BaseStore):
                 query["run_id"] = run_id
             try:
                 collection = getattr(self, kind)
-                cursor = collection.find(query, {"_id": 0}).sort("count", -1).limit(limit)
+                cursor = collection.find(query, {"_id": 0})
+                if kind == "attempts":
+                    # Preserve resolution order: package A's attempts, then B's.
+                    cursor = cursor.sort("_id", 1).limit(limit)
+                else:
+                    cursor = cursor.sort("count", -1).limit(limit)
                 rows = await cursor.to_list(None)
                 self._mark_db_ok()
                 return [_public_row(row) for row in rows]
@@ -383,7 +411,8 @@ class RunStore(BaseStore):
             rows = [row for row in rows if row.get("username") == username]
         if run_id:
             rows = [row for row in rows if row.get("run_id") == run_id]
-        rows.sort(key=lambda row: int(row.get("count") or 0), reverse=True)
+        if kind != "attempts":
+            rows.sort(key=lambda row: int(row.get("count") or 0), reverse=True)
         return [_public_row(row) for row in rows[:limit]]
 
     async def search(self, query: str, limit: int = 100) -> list[dict[str, Any]]:

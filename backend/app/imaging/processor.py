@@ -25,8 +25,14 @@ class ImageProcessor:
     def same_pixels(cls, a: bytes, b: bytes) -> bool:
         return same_png_pixels(a, b)
 
-    def to_data_uri(self, content: bytes, mime: str = "", source: str = "") -> Optional[str]:
-        val = self.validate_image(content, mime)
+    def to_data_uri(
+        self,
+        content: bytes,
+        mime: str = "",
+        source: str = "",
+        validation: Optional[ValidationResult] = None,
+    ) -> Optional[str]:
+        val = validation or self.validate_image(content, mime)
         if not val.is_valid:
             log.info("Validation rejected image from %s: %s", source, val.reason)
             if source and source not in self._seen_validation_failures:

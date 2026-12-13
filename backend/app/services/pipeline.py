@@ -11,6 +11,7 @@ from app.deps import get_db
 from app.jobs import JobManager
 from app.reporting.persist import persist_run_reports
 from app.reporting.runs import RunContext
+from app.reporting.taxonomy import NO_LOGO_EXPECTED, summarize_failures
 from app.services.icons import ImageResolver
 from app.services.scanning import GraphGithubAPI
 
@@ -30,7 +31,9 @@ def _build_summary(
     finished_at = datetime.now(timezone.utc)
     parser = api.parser if api else None
     failed_icons = resolver.failed_icons if resolver else []
+    failure_summary = summarize_failures(failed_icons)
     validation_failures = resolver.validation_failures if resolver else []
+    icon_attempts = getattr(resolver, "icon_attempts", []) if resolver else []
     unnormalized = parser.unnormalized_rows() if parser else []
     filtered = parser.can_records if parser else []
 
@@ -41,12 +44,17 @@ def _build_summary(
         "repo_count": api.repo_count if api else 0,
         "package_count": package_count,
         "resolved_count": resolved_count,
-        "failed_count": len(failed_icons),
+        # Real misses only. Packages with no logo expected are counted
+        # separately below and are not failures.
+        "failed_count": failure_summary["hard_failure_count"],
+        "no_logo_expected_count": failure_summary["no_logo_expected_count"],
         "unnormalized_count": len(unnormalized),
         "filtered_count": len(filtered),
         "validation_failure_count": len(validation_failures),
+        "icon_attempt_count": len(icon_attempts),
         "resolution_methods": dict(resolver.recovery_stats) if resolver else {},
     }
+    summary.update(failure_summary)
     ml = getattr(resolver, "ml", None) if resolver else None
     ml_summary = ml.summary() if ml is not None else {"mode": settings.ml_mode}
     if ml is not None:
@@ -82,12 +90,18 @@ def _build_details(
             "ml_alias": (getattr(resolver, "ml_aliases", {}) or {}).get(norm_name, "") if resolver else "",
         })
 
+    all_failures = list(resolver.failed_icons) if resolver else []
+    failures = [f for f in all_failures if f.get("reason") != NO_LOGO_EXPECTED]
+    no_logo = [f for f in all_failures if f.get("reason") == NO_LOGO_EXPECTED]
+
     return {
         "resolved": resolved,
-        "failures": list(resolver.failed_icons) if resolver else [],
+        "failures": failures,
+        "no_logo": no_logo,
         "unnormalized": parser.unnormalized_rows() if parser else [],
         "filtered": list(parser.can_records) if parser else [],
         "validation": list(resolver.validation_failures) if resolver else [],
+        "attempts": list(getattr(resolver, "icon_attempts", [])) if resolver else [],
     }
 
 

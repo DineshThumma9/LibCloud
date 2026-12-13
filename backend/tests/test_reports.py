@@ -23,16 +23,30 @@ class TestRunReportWriter:
 
         logger.export_output_csv(badge_items, {"FastAPI": "cdn_catalog"}, {})
         logger.export_failed_icons_csv(
-            [{"norm_name": "Nope", "raw_name": "nope", "dep_origin": "ts", "count": 1, "slug_tried": "nope", "reason": "no_icon_found"}]
+            [{"norm_name": "Nope", "raw_name": "nope", "dep_origin": "ts", "count": 1, "slug_tried": "nope", "reason": "provider_missing"}]
         )
         logger.export_resolution_metrics_csv({"cdn_catalog": 1}, [])
         logger.export_validation_failures_csv([{"url": "https://x.test/a.svg", "reason": "bad", "size_bytes": 10}])
+        logger.export_no_logo_expected_csv(
+            [{"norm_name": "commander", "raw_name": "commander", "dep_origin": "ts", "count": 2, "slug_tried": "commander", "reason": "no_logo_expected"}]
+        )
+        logger.export_icon_attempts_csv(
+            [{
+                "package": "Nope", "dep_origin": "ts", "attempt_no": 1,
+                "source": "catalog", "url": "https://cdn.simpleicons.org/nope",
+                "status": "404", "validation_reason": "", "elapsed_ms": 5,
+                "fallback_used": False, "outcome": "failed",
+                "failure_reason": "provider_missing",
+            }]
+        )
 
         assert {p.name for p in tmp_path.iterdir()} == {
             "resolved.csv",
             "failed_icons.csv",
             "resolution_metrics.csv",
             "validation_failures.csv",
+            "no_logo_expected.csv",
+            "icon_attempts.csv",
         }
 
     def test_dep_ops_logger_escapes_csv_formulas(self, tmp_path):

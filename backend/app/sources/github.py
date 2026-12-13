@@ -8,6 +8,7 @@ from app.client import GitHubAPIError, GraphGithubClient
 from app.constants import is_generic_host
 from app.queries import IMAGE_QUERY
 from app.imaging import ImageProcessor
+from app.reporting.attempts import record_attempt
 from app.sources.base import BaseStrategy, GOOGLE_FAVICON_URL
 
 log = logging.getLogger(__name__)
@@ -39,6 +40,8 @@ def _topic_name(pkg_name: str, repo: str) -> str:
 
 
 class HeuristicStrategy(BaseStrategy):
+    attempt_source = "github"
+
     def __init__(
         self,
         client: httpx.AsyncClient,
@@ -329,6 +332,12 @@ class HeuristicStrategy(BaseStrategy):
             log.info("Skipping unverifiable GitHub avatar for %r (%s)", pkg_name or owner, owner)
             return None
         if self.processor.same_pixels(_data_uri_bytes(icon), _data_uri_bytes(identicon)):
+            record_attempt(
+                "github",
+                url=avatar_url,
+                status="rejected_default_avatar",
+                validation_reason="rejected_default_github_avatar",
+            )
             log.info("Skipping default GitHub avatar for %r (%s)", pkg_name or owner, owner)
             return None
         log.info("✓ Icon hit for %r via GitHub organization avatar (%s)", pkg_name or owner, owner)

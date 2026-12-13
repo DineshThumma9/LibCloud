@@ -21,9 +21,13 @@ _CSV_KINDS = {
     "resolved": "resolved",
     "failures": "failures",
     "failed": "failures",
+    "no_logo": "no_logo",
+    "no_logo_expected": "no_logo",
     "unnormalized": "unnormalized",
     "filtered": "filtered",
     "validation": "validation",
+    "attempts": "attempts",
+    "icon_attempts": "attempts",
 }
 
 
@@ -92,6 +96,7 @@ async def ops_run(run_id: str, db: DepsDB = Depends(get_db)):
 async def ops_details(
     kind: str,
     username: Optional[str] = None,
+    run_id: Optional[str] = None,
     limit: int = Query(2000, ge=1, le=5000),
     db: DepsDB = Depends(get_db),
 ):
@@ -100,6 +105,7 @@ async def ops_details(
     rows = await db.run_store.list_detail(
         kind,
         username=_clean_username(username),
+        run_id=(run_id or "").strip() or None,
         limit=limit,
     )
     return {"kind": kind, "rows": rows, "count": len(rows)}
@@ -125,7 +131,7 @@ async def ops_run_csv(run_id: str, kind: str, db: DepsDB = Depends(get_db)):
     if not run:
         raise HTTPException(status_code=404, detail="Run not found")
 
-    details = await db.run_store.get_details(run_id)
+    details = await db.run_store.get_details(run_id, attempt_limit=100_000)
     content = render_detail_csv(
         details.get(detail_kind, []),
         run_id,

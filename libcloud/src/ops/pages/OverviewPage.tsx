@@ -104,7 +104,7 @@ export function OverviewPage({ credentials }: { credentials: OpsCredentials }) {
         <Metric
           label="Failed rate"
           value={formatPercent(rates.failed)}
-          hint={`${formatNumber(totals.failed_count)} unresolved icon hits`}
+          hint={`${formatNumber(totals.failed_count)} unresolved icon hits · ${formatNumber(totals.no_logo_expected_count)} no logo expected`}
           icon={CircleOff}
           tone="danger"
         />
@@ -246,6 +246,12 @@ export function OverviewPage({ credentials }: { credentials: OpsCredentials }) {
             value={totals.failed_count}
             icon={CircleOff}
             tone="text-red-300"
+          />
+          <TotalTile
+            label="No logo expected"
+            value={totals.no_logo_expected_count}
+            icon={Package}
+            tone="text-muted"
           />
           <TotalTile
             label="Unnormalized"

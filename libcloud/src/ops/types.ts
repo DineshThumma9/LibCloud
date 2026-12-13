@@ -6,9 +6,11 @@ export type OpsCredentials = {
 export type OpsDetailKind =
   | "resolved"
   | "failures"
+  | "no_logo"
   | "unnormalized"
   | "filtered"
-  | "validation";
+  | "validation"
+  | "attempts";
 
 export type OpsRun = {
   run_id: string;
@@ -24,6 +26,10 @@ export type OpsRun = {
   unnormalized_count?: number;
   filtered_count?: number;
   validation_failure_count?: number;
+  hard_failure_count?: number;
+  no_logo_expected_count?: number;
+  icon_attempt_count?: number;
+  failure_reasons?: Record<string, number>;
   resolution_methods?: Record<string, number>;
   error?: string | null;
 };
@@ -33,6 +39,7 @@ export type OpsTotals = {
   package_count: number;
   resolved_count: number;
   failed_count: number;
+  no_logo_expected_count: number;
   unnormalized_count: number;
   filtered_count: number;
   validation_failure_count: number;
@@ -75,6 +82,17 @@ export type OpsDetailRow = {
   origin_path?: string;
   url?: string;
   size_bytes?: number;
+  // Per-attempt telemetry ("attempts" kind)
+  package?: string;
+  attempt_no?: number;
+  source?: string;
+  status?: string;
+  validation_reason?: string;
+  elapsed_ms?: number;
+  fallback_used?: boolean;
+  outcome?: string;
+  failure_reason?: string;
+  reason_detail?: string;
 };
 
 export type OpsDetails = Record<OpsDetailKind, OpsDetailRow[]>;

@@ -39,6 +39,14 @@ class TestPersistRunReports:
                 "slug_tried": "zap",
                 "reason": "no_icon_found",
             }],
+            "no_logo": [{
+                "norm_name": "commander",
+                "raw_name": "commander",
+                "dep_origin": "ts",
+                "count": 2,
+                "slug_tried": "commander",
+                "reason": "no_logo_expected",
+            }],
             "unnormalized": [{
                 "cleaned_name": "=cmd()",
                 "raw_name": "=cmd()",
@@ -53,6 +61,19 @@ class TestPersistRunReports:
                 "reason": "bad",
                 "size_bytes": 10,
             }],
+            "attempts": [{
+                "package": "zap",
+                "dep_origin": "go",
+                "attempt_no": 1,
+                "source": "catalog",
+                "url": "https://cdn.simpleicons.org/zap",
+                "status": "404",
+                "validation_reason": "",
+                "elapsed_ms": 12,
+                "fallback_used": False,
+                "outcome": "failed",
+                "failure_reason": "provider_missing",
+            }],
         }
 
         report_dir = persist_run_reports(run, summary, details, root=tmp_path)
@@ -61,9 +82,11 @@ class TestPersistRunReports:
         assert {path.name for path in report_dir.iterdir()} == {
             "resolved.csv",
             "failed_icons.csv",
+            "no_logo_expected.csv",
             "unnormalized.csv",
             "filtered.csv",
             "validation_failures.csv",
+            "icon_attempts.csv",
             "summary.json",
         }
 
@@ -72,6 +95,14 @@ class TestPersistRunReports:
         assert rows[0]["run_id"] == run.run_id
         assert rows[0]["username"] == "octocat"
         assert rows[0]["norm_name"] == "React"
+
+        with (report_dir / "no_logo_expected.csv").open() as f:
+            rows = list(csv.DictReader(f))
+        assert [r["norm_name"] for r in rows] == ["commander"]
+
+        with (report_dir / "failed_icons.csv").open() as f:
+            rows = list(csv.DictReader(f))
+        assert [r["norm_name"] for r in rows] == ["zap"]
 
         with (report_dir / "unnormalized.csv").open() as f:
             rows = list(csv.DictReader(f))

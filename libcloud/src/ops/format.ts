@@ -143,7 +143,9 @@ export function mergeUnique(
 export const DETAIL_LABELS: Record<OpsDetailKind, string> = {
   resolved: "Resolved",
   failures: "Failures",
+  no_logo: "No logo expected",
   unnormalized: "Unnormalized",
   filtered: "Filtered",
   validation: "Validation",
+  attempts: "Attempt log",
 };

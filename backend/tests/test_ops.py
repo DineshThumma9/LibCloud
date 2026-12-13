@@ -422,6 +422,7 @@ class TestRunStoreReads:
             "package_count": 10,
             "resolved_count": 8,
             "failed_count": 2,
+            "no_logo_expected_count": 0,
             "unnormalized_count": 1,
             "filtered_count": 3,
             "validation_failure_count": 1,

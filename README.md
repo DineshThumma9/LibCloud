@@ -14,7 +14,7 @@ LibCloud scans repositories you own, extracts dependencies from manifests, norma
 - **Presets**: Paper (default), Ink, Graph, Techy, and Space, with matching SVG/PNG export.
 - **Sizes**: Web (1400×900), README card (920×540), and Social (1200×630).
 - **Share snapshots**: Stores a theme-agnostic layout scene and renders any preset/size/sort on demand, with public pages, README Markdown, and cached SVG/PNG/OG images.
-- **Ops dashboard**: Protected run history with failure, unnormalized, filtered, and validation views plus CSV exports.
+- **Ops dashboard**: Protected run history with resolved, failure, unnormalized, filtered, validation, and per-attempt log views plus CSV exports.
 
 ## Stack
 
@@ -97,6 +97,7 @@ Copy `backend/.env.example` to `backend/.env` (do not create `backend/app/.env`)
 | `RATE_LIMIT_MAX_RETRIES` / `RATE_LIMIT_BACKOFF_*` | `3` / `1.0s`–`30.0s` | Retry count and exponential backoff caps for `429`/`403` rate limits and `5xx` errors. |
 | `RUNS_DIR` | `backend/data/runs` | Run report and CLI artifact directory. |
 | `PERSIST_RUN_REPORTS` | `true` | When true, web runs also write the `/ops` detail CSVs plus `summary.json` under `RUNS_DIR/<username>/<run_id>/`. |
+| `ICON_CACHE_READ` | `true` | Set to `false` for a cold benchmark: icon-cache reads are skipped, but successful lookups are still written. |
 | `LOG_FILE` | `backend/run.log` | Log file destination alongside stdout. |
 
 The frontend uses relative paths, so the simplest production setup serves it from the same origin as the API (or rewrites `/libcloud`, `/api`, and `/s/` via `libcloud/vercel.json`). `FRONTEND_URL` only opens CORS; it does not rewrite API requests.
@@ -137,17 +138,38 @@ Artifacts are written to `backend/data/runs/<username>/<run_id>/`:
 | `output_readme.svg` | README card, 920×540 |
 | `resolved.csv` | Resolved technologies, counts, methods, and source URLs |
 | `resolution_metrics.csv` | Resolution method breakdown |
-| `failed_icons.csv` | Packages with no icon |
+| `failed_icons.csv` | Real icon misses, classified by failure reason |
+| `no_logo_expected.csv` | Curated packages not expected to have a logo (separate from failures) |
+| `icon_attempts.csv` | Per-package attempt log: source, URL, status, validation verdict, elapsed, fallback |
 | `validation_failures.csv` | Rejected image URLs and reasons |
 | `filtered.csv` | Noise/unsupported manifest records |
 | `unnormalized.csv` | Packages that could not be normalized |
 
-Web runs store summaries and detail rows in MongoDB (`runs`, `run_resolved`, `run_failures`, `run_unnormalized`, `run_filtered`, `run_validation`) and—while `PERSIST_RUN_REPORTS=true` (the default)—also write the detail CSVs plus `summary.json` under `RUNS_DIR/<username>/<run_id>/`. Set `PERSIST_RUN_REPORTS=false` to keep web reports in MongoDB only.
+Web runs store summaries and detail rows in MongoDB (`runs`, `run_resolved`, `run_failures`, `run_no_logo`, `run_unnormalized`, `run_filtered`, `run_validation`, `run_attempts`) and—while `PERSIST_RUN_REPORTS=true` (the default)—also write the detail CSVs plus `summary.json` under `RUNS_DIR/<username>/<run_id>/`. Set `PERSIST_RUN_REPORTS=false` to keep web reports in MongoDB only.
+
+### Failure taxonomy
+
+`failed_icons.csv` no longer reports every miss as `no_icon_found`. Each row gets one reason from the per-attempt evidence:
+
+| Reason | Meaning |
+| :--- | :--- |
+| `no_logo_expected` | Curated utility/CLI/helper with no brand mark; not requested at all, written to `no_logo_expected.csv`, counted separately, never in `failed_count`. |
+| `identity_unmapped` | The lookup name is a scope/role word (`core`, `web`, `v1`) rather than a brand. |
+| `provider_missing` | Every source returned 404/410 or the package does not publish a logo. |
+| `rejected_banner` | A candidate was fetched but rejected as a wide GitHub OpenGraph banner. |
+| `rejected_placeholder` | A candidate was rejected as a default/placeholder favicon or learned generic icon. |
+| `rate_limited` | GitHub returned 403/429, or any host returned 429. |
+| `provider_error` | Timeout, empty response, invalid JSON, or 5xx. |
+| `deferred` | Reserved for the deferred-resolution queue. |
+| `wrong_icon` | Reserved for correctness audits; never emitted as a miss. |
+
+`summary.json` carries `failed_count` (real misses only), `no_logo_expected_count`, `failure_reasons`, and `icon_attempt_count`. No-logo packages have their own count and CSV and are not part of any failure total or rate.
 
 Local maintenance scripts in `backend/scripts/` (ignored by `.gitignore` except `pipeline_demo.py`):
 - `uv run python scripts/seed_catalog.py`: compiles `app/catalog/*.json` (Devicon, SimpleIcons, Iconify) into MongoDB `tech_catalog`.
 - `uv run python scripts/sync_runs_to_db.py`: imports historical `RUNS_DIR` reports into MongoDB.
 - `uv run python scripts/compare_runs.py [username...]`: benchmarks pipeline metrics against the latest saved run.
+- `uv run python scripts/cold_benchmark.py`: runs a fixed user set with `ICON_CACHE_READ=false` and writes `baseline.json`/`baseline.csv` under `backend/data/benchmarks/`.
 - `uv run python scripts/delete_target_icons.py`: clears cached Go/Kotlin/Rust icons and repos from MongoDB.
 
 ## API
@@ -164,7 +186,7 @@ Local maintenance scripts in `backend/scripts/` (ignored by `.gitignore` except 
 | `GET` | `/api/ops/summary` | Ops overview. |
 | `GET` | `/api/ops/runs` | Run history (`username`, `limit`). |
 | `GET` | `/api/ops/runs/{run_id}` | Run summary and detail rows. |
-| `GET` | `/api/ops/details/{kind}` | Detail rows by kind (`resolved`, `failures`, `unnormalized`, `filtered`, `validation`). |
+| `GET` | `/api/ops/details/{kind}` | Detail rows by kind (`resolved`, `failures`, `unnormalized`, `filtered`, `validation`, `attempts`; optional `username`/`run_id`). |
 | `GET` | `/api/ops/search?q=` | Search run details. |
 | `GET` | `/api/ops/runs/{run_id}/{kind}.csv` | CSV export. |
 

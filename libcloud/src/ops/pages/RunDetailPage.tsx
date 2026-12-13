@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import {
+  Activity,
   ArrowLeft,
   CheckCircle2,
   CircleOff,
@@ -52,9 +53,11 @@ import {
 const TABS: Array<{ kind: OpsDetailKind; icon: LucideIcon; tone: string }> = [
   { kind: "resolved", icon: CheckCircle2, tone: "text-accent" },
   { kind: "failures", icon: CircleOff, tone: "text-red-300" },
+  { kind: "no_logo", icon: Package, tone: "text-muted" },
   { kind: "unnormalized", icon: ShieldAlert, tone: "text-amber-200" },
   { kind: "filtered", icon: Filter, tone: "text-sky-200" },
   { kind: "validation", icon: ShieldCheck, tone: "text-violet-200" },
+  { kind: "attempts", icon: Activity, tone: "text-emerald-200" },
 ];
 
 export function RunDetailPage({
@@ -73,6 +76,11 @@ export function RunDetailPage({
 
   const methods = useMemo(() => {
     const entries = Object.entries(data?.run.resolution_methods ?? {});
+    return entries.sort((a, b) => b[1] - a[1]);
+  }, [data]);
+
+  const failureReasons = useMemo(() => {
+    const entries = Object.entries(data?.run.failure_reasons ?? {});
     return entries.sort((a, b) => b[1] - a[1]);
   }, [data]);
 
@@ -190,7 +198,7 @@ export function RunDetailPage({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-9">
         <StatTile
           label="Repositories"
           value={formatNumber(run.repo_count)}
@@ -214,6 +222,12 @@ export function RunDetailPage({
           value={formatNumber(run.failed_count)}
           icon={CircleOff}
           tone="text-red-300"
+        />
+        <StatTile
+          label="No logo expected"
+          value={formatNumber(run.no_logo_expected_count ?? 0)}
+          icon={Package}
+          tone="text-muted"
         />
         <StatTile
           label="Unnormalized"
@@ -253,6 +267,27 @@ export function RunDetailPage({
                 className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-2.5 py-1 text-xs"
               >
                 <span className="text-muted">{humanizeMethod(method)}</span>
+                <span className="font-medium text-ink tabular-nums">
+                  {formatNumber(count)}
+                </span>
+              </span>
+            ))}
+          </div>
+        </Panel>
+      )}
+
+      {failureReasons.length > 0 && (
+        <Panel
+          title="Failure reasons"
+          description="Why icons could not be resolved during this run"
+        >
+          <div className="flex flex-wrap gap-2 p-4">
+            {failureReasons.map(([reason, count]) => (
+              <span
+                key={reason}
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-2.5 py-1 text-xs"
+              >
+                <span className="text-muted">{humanize(reason)}</span>
                 <span className="font-medium text-ink tabular-nums">
                   {formatNumber(count)}
                 </span>
@@ -389,7 +424,7 @@ function DetailTable({
     );
   }
 
-  if (kind === "failures") {
+  if (kind === "failures" || kind === "no_logo") {
     return (
       <TableFrame minWidth="min-w-[54rem]">
         <thead className="border-b border-line bg-canvas/40">
@@ -410,13 +445,26 @@ function DetailTable({
               <Td className="text-xs text-muted">{row.dep_origin || "—"}</Td>
               <Td>
                 {row.reason ? (
-                  <Tag tone="danger">{humanize(row.reason)}</Tag>
+                  <span className="inline-flex flex-col gap-0.5" title={row.reason_detail}>
+                    <Tag tone={kind === "no_logo" ? "neutral" : "danger"}>
+                      {humanize(row.reason)}
+                    </Tag>
+                    {row.reason_detail ? (
+                      <span className="max-w-[20rem] truncate text-[10px] text-muted">
+                        {row.reason_detail}
+                      </span>
+                    ) : null}
+                  </span>
                 ) : (
                   <Muted />
                 )}
               </Td>
               <Td className="font-mono text-[11px] text-muted">{row.slug_tried || "—"}</Td>
-              <Td className="text-right font-medium text-red-300 tabular-nums">
+              <Td
+                className={`text-right font-medium tabular-nums ${
+                  kind === "no_logo" ? "text-muted" : "text-red-300"
+                }`}
+              >
                 {countText(row)}
               </Td>
             </tr>
@@ -488,6 +536,74 @@ function DetailTable({
               </Td>
               <Td className="text-right font-medium text-sky-200 tabular-nums">
                 {countText(row)}
+              </Td>
+            </tr>
+          ))}
+        </tbody>
+      </TableFrame>
+    );
+  }
+
+  if (kind === "attempts") {
+    return (
+      <TableFrame minWidth="min-w-[64rem]">
+        <thead className="border-b border-line bg-canvas/40">
+          <tr>
+            <Th className="text-right">#</Th>
+            <Th>Package</Th>
+            <Th>Source</Th>
+            <Th>Status</Th>
+            <Th>Validation</Th>
+            <Th className="text-right">Elapsed</Th>
+            <Th>Outcome</Th>
+            <Th>URL</Th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {rows.map((row, index) => (
+            <tr
+              key={`${row.package}-${row.attempt_no}-${index}`}
+              className="transition hover:bg-canvas/50"
+            >
+              <Td className="text-right text-[11px] text-muted tabular-nums">
+                {row.attempt_no ?? "—"}
+              </Td>
+              <Td className="font-medium text-ink">
+                <span className="block truncate" title={row.package}>
+                  {row.package || "—"}
+                </span>
+                <span className="text-[11px] font-normal text-muted">
+                  {row.dep_origin || "—"}
+                </span>
+              </Td>
+              <Td className="font-mono text-[11px] text-muted">{row.source || "—"}</Td>
+              <Td>
+                {row.status ? (
+                  <Tag tone={row.status === "200" || row.status === "hit" ? "success" : "danger"}>
+                    {row.status}
+                  </Tag>
+                ) : (
+                  <Muted />
+                )}
+              </Td>
+              <Td className="max-w-[16rem] truncate text-[11px] text-muted" title={row.validation_reason}>
+                {row.validation_reason ? humanize(row.validation_reason) : "—"}
+              </Td>
+              <Td className="text-right text-[11px] text-muted tabular-nums">
+                {typeof row.elapsed_ms === "number" ? `${row.elapsed_ms} ms` : "—"}
+              </Td>
+              <Td>
+                <Tag tone={row.outcome === "resolved" ? "success" : "violet"}>
+                  {humanize(row.outcome || "—")}
+                </Tag>
+                {row.failure_reason ? (
+                  <span className="mt-1 block text-[11px] text-muted">
+                    {humanize(row.failure_reason)}
+                  </span>
+                ) : null}
+              </Td>
+              <Td className="max-w-[18rem]">
+                <SourceLink url={row.url} />
               </Td>
             </tr>
           ))}
@@ -576,14 +692,16 @@ function Tag({
   tone = "neutral",
 }: {
   children: ReactNode;
-  tone?: "neutral" | "danger" | "violet";
+  tone?: "neutral" | "danger" | "violet" | "success";
 }) {
   const toneClass =
     tone === "danger"
       ? "border-red-400/25 bg-red-400/10 text-red-200"
       : tone === "violet"
         ? "border-violet-400/25 bg-violet-400/10 text-violet-200"
-        : "border-line bg-canvas text-muted";
+        : tone === "success"
+          ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-200"
+          : "border-line bg-canvas text-muted";
   return (
     <span
       className={`inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] ${toneClass}`}

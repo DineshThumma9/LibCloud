@@ -10,6 +10,8 @@ log = logging.getLogger(__name__)
 
 
 class RegistryStrategy(BaseStrategy):
+    attempt_source = "registry"
+
     async def get_links(
         self,
         pkg_name: str,

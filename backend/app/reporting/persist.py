@@ -21,9 +21,11 @@ log = logging.getLogger(__name__)
 REPORT_FILES: dict[str, str] = {
     "resolved": "resolved.csv",
     "failures": "failed_icons.csv",
+    "no_logo": "no_logo_expected.csv",
     "unnormalized": "unnormalized.csv",
     "filtered": "filtered.csv",
     "validation": "validation_failures.csv",
+    "attempts": "icon_attempts.csv",
 }
 
 

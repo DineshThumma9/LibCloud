@@ -3,6 +3,7 @@ import ipaddress
 import logging
 import re
 import socket
+import time
 from typing import Optional
 from urllib.parse import urljoin, urlparse
 import httpx
@@ -19,6 +20,8 @@ class SSRFBlockedError(Exception):
 
 
 class FaviconStrategy(BaseStrategy):
+    attempt_source = "favicon"
+
     favicon_url: str = GOOGLE_FAVICON_URL
 
     async def _is_safe_host(self, host: str) -> bool:
@@ -117,7 +120,14 @@ class FaviconStrategy(BaseStrategy):
 
         # 1. Probe domain homepage for high-res vector/SVG brand logo via BeautifulSoup
         try:
+            homepage_started = time.perf_counter()
             r = await self._safe_get(f"https://{domain}/")
+            self._record_attempt(
+                f"https://{domain}/",
+                str(r.status_code) if r is not None else "no_response",
+                elapsed_ms=int((time.perf_counter() - homepage_started) * 1000),
+                source="favicon_homepage",
+            )
             if r and r.status_code == 200:
                 html = r.text
                 base_url = str(r.url)
