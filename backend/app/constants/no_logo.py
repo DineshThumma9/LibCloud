@@ -71,18 +71,30 @@ NO_LOGO_EXPECTED: frozenset[str] = frozenset(
         "superb", "svg-parser", "through2", "unique-random-array",
         "unused-filename", "user-home", "vd", "vinyl-buffer",
         "vinyl-source-stream",
+        "bgutils-js", "blue-tape", "cronstrue", "ipaddr.js", "iron-session",
+        "locale", "ogl", "pdf-parse", "pdfkit", "safe-utils", "set-value",
+        "zombie",
         # Python tooling / libraries without a brand mark
         "edge-tts", "flash-attn", "jieba", "kafka-logging-handler",
         "material-ui-dropzone", "mathruler", "protobuf", "pydensecrf", "pydub",
         "pylatexenc", "rouge-chinese", "sentencepiece", "soundfile",
         "tensorboardx", "tyro", "whitenoise", "yapf",
+        "automat", "branca", "codespell", "docx2txt", "httpx-socks", "iso639",
+        "json-logger", "langdetect", "ordered-set", "pathlib", "pdfplumber",
+        "pycountry", "pyperclip", "pyproject-toml", "simplification",
+        "socksio", "speech-recognition",
         # Go / Rust low-level helpers
         "afero", "doublestar", "flume", "foreign-types", "godotenv",
         "grep-searcher", "lumberjack.v2", "logr", "logrus", "os_pipe",
         "procfs", "reflect2", "rlimit", "slog-shim", "stdr", "strcase",
         "viper", "vt100", "ureq", "x11rb",
+        "ansi-parser", "cascadia", "circl", "cron", "debounce", "fasttemplate",
+        "gomusicbrainz", "goquery", "gosod", "keyring", "nanojson", "native-tls",
+        "reflector", "safehtml", "smbj", "streaming-iterator", "stringish",
+        "uritemplate", "webview2-com", "winloader", "winres", "wiremock",
         # GitHub Actions utilities without a brand mark
-        "ad-m/github-push-action", "dorny/paths-filter", "taiki-e/install-action",
+        "ad-m/github-push-action", "dorny/paths-filter",
+        "ilammy/setup-nasm", "platane/snk", "taiki-e/install-action",
         # Ruby helpers
         "highline", "public_suffix", "redcarpet", "kramdown", "tzinfo-data",
     }

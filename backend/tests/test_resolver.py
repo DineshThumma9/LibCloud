@@ -562,6 +562,39 @@ async def test_slug_for_preserves_url_case_across_call_sites(monkeypatch):
 
 
 @pytest.mark.anyio
+async def test_fallback_brand_candidates_and_resolution():
+    from app.constants import fallback_brand_candidates
+    from app.models import PKGInfo
+
+    assert fallback_brand_candidates("codecov.io", "codecov.io") == ["codecov"]
+    assert fallback_brand_candidates("nextra-theme-docs", "nextra-theme-docs") == ["nextra"]
+    assert fallback_brand_candidates("zod-to-json-schema", "zod-to-json-schema") == ["zod"]
+    assert fallback_brand_candidates("mdx-deck-theme-berkshire", "mdx-deck-theme-berkshire") == ["mdx-deck", "mdx"]
+    assert fallback_brand_candidates("jekyll-tagging", "jekyll-tagging") == ["jekyll"]
+    assert fallback_brand_candidates("@google-cloud/storage", "@google-cloud/storage") == ["google-cloud", "storage"]
+
+    resolver = ImageResolver(github_token=None)
+    resolver.db_cache.resolve = AsyncMock(return_value=None)
+    resolver.resolve_package = AsyncMock(return_value=None)
+
+    async def fake_iconlib(slug, theme=None):
+        if slug == "codecov":
+            return ("data:image/svg+xml;base64,CC", "cdn_catalog", "https://cdn.simpleicons.org/codecov")
+        return None
+
+    resolver.iconlib.resolve = AsyncMock(side_effect=fake_iconlib)
+    try:
+        items = await resolver.resolve(
+            {"codecov.io": PKGInfo(count=1, dep_origin="ts", raw_names={"codecov.io"})},
+            export_csv=False,
+        )
+    finally:
+        await resolver.aclose()
+
+    assert items == [("codecov.io", "data:image/svg+xml;base64,CC", 1)]
+
+
+@pytest.mark.anyio
 async def test_cold_run_skips_icon_cache_reads(monkeypatch):
     """A cold benchmark must ignore the icon cache without clearing it."""
     resolver = ImageResolver(github_token=None)

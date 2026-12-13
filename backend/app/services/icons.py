@@ -9,7 +9,7 @@ import httpx
 
 from app.client import GraphGithubClient
 from app.config import settings
-from app.constants import ALL_NOISE, NORM, NOISE, is_generic_host, slug_for
+from app.constants import ALL_NOISE, NORM, NOISE, fallback_brand_candidates, is_generic_host, slug_for
 from app.constants.no_logo import is_no_logo_expected
 from app.deps import get_db
 from app.models import PKGInfo, ProjectLinks, is_wrapper_monorepo
@@ -542,6 +542,26 @@ class ImageResolver:
             )
         if res_pkg:
             record_attempt("ml", url=res_pkg[2] or norm_name, status="rejected_generic")
+
+        # Token/affix & @scope fallback against verified catalog / cache before failing
+        for fb in fallback_brand_candidates(norm_name, slug):
+            if fb in self._miss_cache:
+                continue
+            if settings.icon_cache_read:
+                cached_fb = await self.db_cache.resolve(fb)
+                if cached_fb and self._ml_allow_icon(cached_fb[0], "db_cache"):
+                    return (
+                        await self._record_hit(slug, norm_name, cached_fb, count),
+                        OUTCOME_RESOLVED,
+                        "",
+                    )
+            res_fb = await self.iconlib.resolve(fb, theme=theme)
+            if res_fb and self._ml_allow_icon(res_fb[0], "iconlib"):
+                return (
+                    await self._record_hit(slug, norm_name, res_fb, count, cache_key=fb),
+                    OUTCOME_RESOLVED,
+                    "",
+                )
 
         reason = classify_failure(norm_name, raw_name, dep_origin, telemetry.attempts)
         outcome = (

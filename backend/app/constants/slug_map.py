@@ -1,3 +1,5 @@
+import re
+
 SLUG_MAP = {
     # Java / Spring
     "Spring Boot": "springboot",
@@ -235,4 +237,42 @@ def slug_for(norm_name: str) -> str:
     if not slug.startswith(("http://", "https://")):
         slug = slug.lower()
     return slug
+
+
+_DOMAIN_SUFFIX_RE = re.compile(r"\.(?:io|js|ts|py|rs|dev|org|com)$")
+_AFFIX_RE = re.compile(
+    r"(?:-theme-.*|-plugin-.*|-preset-.*|-adapter-.*|-to-.*"
+    r"|-(?:theme|plugin|preset|loader|adapter|client|sdk|core|cli|tagging|seo|linter|deck|sass|stylus))$"
+)
+
+
+def fallback_brand_candidates(norm_name: str, slug: str) -> list[str]:
+    """Generate ordered parent-brand fallback slugs from affixes and @scope."""
+    seen: list[str] = []
+    base_inputs = [s.strip().lower() for s in (slug, norm_name) if s and not s.startswith(("http://", "https://"))]
+    primary = set(base_inputs)
+
+    def _add(cand: str) -> None:
+        cand = cand.strip("-._/")
+        if len(cand) >= 3 and cand not in primary and cand not in seen:
+            seen.append(cand)
+
+    for item in base_inputs:
+        if item.startswith("@") and "/" in item:
+            scope, leaf = item[1:].split("/", 1)
+            _add(scope)
+            stripped_leaf = _AFFIX_RE.sub("", _DOMAIN_SUFFIX_RE.sub("", leaf))
+            _add(stripped_leaf)
+            continue
+
+        cur = _DOMAIN_SUFFIX_RE.sub("", item)
+        _add(cur)
+        while True:
+            nxt = _AFFIX_RE.sub("", cur)
+            if nxt == cur or len(nxt) < 3:
+                break
+            _add(nxt)
+            cur = nxt
+
+    return seen
 

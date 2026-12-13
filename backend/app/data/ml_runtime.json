@@ -1,219 +1,11 @@
 {
   "alias_meta": {
-    "@android-skills/core": {
-      "brand": "android",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@angular-devkit/build-angular": {
-      "brand": "angular",
-      "brand_share": 1.0,
-      "cohesion": 0.412,
-      "family_size": 9,
-      "key_share": 0.556,
-      "source": "family"
-    },
-    "@ant-design/plots": {
-      "brand": "antdesign",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/bedrock": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.553,
-      "family_size": 5,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/claude-agent": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.782,
-      "family_size": 9,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/claude-agent-sdk-darwin-arm64": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.782,
-      "family_size": 9,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/claude-agent-sdk-darwin-x64": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.782,
-      "family_size": 9,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/claude-agent-sdk-linux-arm64": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.782,
-      "family_size": 9,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/claude-agent-sdk-linux-arm64-musl": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.782,
-      "family_size": 9,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/claude-agent-sdk-linux-x64": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.782,
-      "family_size": 9,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/claude-agent-sdk-linux-x64-musl": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.782,
-      "family_size": 9,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/claude-agent-sdk-win32-arm64": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.782,
-      "family_size": 9,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/claude-agent-sdk-win32-x64": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.782,
-      "family_size": 9,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/foundry": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.553,
-      "family_size": 5,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/mcpb": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.553,
-      "family_size": 5,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/sandbox-runtime": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/sdk": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.553,
-      "family_size": 5,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@anthropic-ai/vertex": {
-      "brand": "anthropic",
-      "brand_share": 1.0,
-      "cohesion": 0.553,
-      "family_size": 5,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@antv/g6": {
-      "brand": "antv",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@apache-arrow/esnext-esm": {
-      "brand": "apachearrow",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@apify/tsconfig": {
-      "brand": "apify",
-      "brand_share": 1.0,
-      "cohesion": 0.254,
-      "family_size": 12,
-      "key_share": 0.25,
-      "source": "scope"
-    },
-    "@auth0/auth0-auth-js": {
-      "brand": "auth0",
-      "brand_share": 1.0,
-      "cohesion": 0.531,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@auth0/auth0-react": {
-      "brand": "auth0",
-      "brand_share": 1.0,
-      "cohesion": 0.531,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@auth0/auth0-spa-js": {
-      "brand": "auth0",
-      "brand_share": 1.0,
-      "cohesion": 0.531,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "scope"
-    },
     "@axe-core/playwright": {
       "brand": "playwright",
       "brand_share": 1.0,
-      "cohesion": 0.317,
-      "family_size": 9,
-      "key_share": 0.333,
-      "source": "scope"
-    },
-    "@azure-rest/core": {
-      "brand": "azure",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@better-auth/cli": {
-      "brand": "betterauth",
-      "brand_share": 1.0,
-      "cohesion": 0.181,
-      "family_size": 17,
-      "key_share": 0.176,
+      "cohesion": 0.605,
+      "family_size": 3,
+      "key_share": 0.667,
       "source": "scope"
     },
     "@biomejs/biome": {
@@ -224,967 +16,71 @@
       "key_share": 0.0,
       "source": "scope"
     },
-    "@capacitor-community/safe-area": {
-      "brand": "capacitor",
+    "@codesandbox/nodebox": {
+      "brand": "codesandbox",
       "brand_share": 1.0,
       "cohesion": 0.0,
       "family_size": 0,
       "key_share": 0.0,
-      "source": "scope"
-    },
-    "@capacitor/android": {
-      "brand": "capacitor",
-      "brand_share": 1.0,
-      "cohesion": 0.587,
-      "family_size": 7,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@capacitor/app": {
-      "brand": "capacitor",
-      "brand_share": 1.0,
-      "cohesion": 0.587,
-      "family_size": 7,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@capacitor/cli": {
-      "brand": "capacitor",
-      "brand_share": 1.0,
-      "cohesion": 0.587,
-      "family_size": 7,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@capacitor/core": {
-      "brand": "capacitor",
-      "brand_share": 1.0,
-      "cohesion": 0.587,
-      "family_size": 7,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@capacitor/docgen": {
-      "brand": "capacitor",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@capacitor/haptics": {
-      "brand": "capacitor",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@capacitor/ios": {
-      "brand": "capacitor",
-      "brand_share": 1.0,
-      "cohesion": 0.587,
-      "family_size": 7,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@capacitor/keyboard": {
-      "brand": "capacitor",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@capacitor/share": {
-      "brand": "capacitor",
-      "brand_share": 1.0,
-      "cohesion": 0.587,
-      "family_size": 7,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@capacitor/status-bar": {
-      "brand": "capacitor",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@clerk/nextjs": {
-      "brand": "nextjs",
-      "brand_share": 1.0,
-      "cohesion": 0.354,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "scope"
-    },
-    "@clerk/themes": {
-      "brand": "clerk",
-      "brand_share": 1.0,
-      "cohesion": 0.377,
-      "family_size": 4,
-      "key_share": 0.25,
       "source": "scope"
     },
     "@commitlint/cli": {
       "brand": "commitlint",
       "brand_share": 1.0,
-      "cohesion": 0.522,
-      "family_size": 14,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@commitlint/config-validator": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.486,
-      "family_size": 3,
-      "key_share": 0.667,
+      "cohesion": 0.0,
+      "family_size": 0,
+      "key_share": 0.0,
       "source": "scope"
     },
-    "@commitlint/ensure": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.522,
-      "family_size": 14,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@commitlint/execute-rule": {
-      "brand": "commitlint",
+    "@deepgram/sdk": {
+      "brand": "deepgram",
       "brand_share": 1.0,
       "cohesion": 0.0,
       "family_size": 0,
       "key_share": 0.0,
       "source": "scope"
     },
-    "@commitlint/format": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.522,
-      "family_size": 14,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@commitlint/is-ignored": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@commitlint/lint": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.522,
-      "family_size": 14,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@commitlint/load": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.522,
-      "family_size": 14,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@commitlint/message": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.522,
-      "family_size": 14,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@commitlint/parse": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.522,
-      "family_size": 14,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@commitlint/read": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.522,
-      "family_size": 14,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@commitlint/resolve-extends": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.522,
-      "family_size": 14,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@commitlint/rules": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.522,
-      "family_size": 14,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@commitlint/to-lines": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.522,
-      "family_size": 14,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@commitlint/top-level": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.522,
-      "family_size": 14,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@commitlint/types": {
-      "brand": "commitlint",
-      "brand_share": 1.0,
-      "cohesion": 0.522,
-      "family_size": 14,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@contentful/rich-text-html-renderer": {
-      "brand": "contentful",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@cursor-proxy/shared": {
-      "brand": "cursor",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/cordis": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.691,
-      "family_size": 5,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/cordis-plugin-group": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.691,
-      "family_size": 5,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/cordis-plugin-include": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.691,
-      "family_size": 5,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/cordis-plugin-loader": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.691,
-      "family_size": 5,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/cordis-plugin-timer": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.691,
-      "family_size": 5,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/cosmokit": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.643,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-agent": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.729,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-agent-loop": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.729,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-agent-loop-testkit": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.729,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-agent-preset-registry": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-app-boot": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-atomic-write": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-attachment": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-brand": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-client-runtime": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-client-ui-slots": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.701,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-cmdline": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-command-compact": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.641,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-commands": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.641,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-compaction-basic": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.641,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-compaction-tool-result-pruner": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-cordis-host-runner": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-credentials": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.559,
-      "family_size": 4,
-      "key_share": 0.25,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-deepseek-account": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-deepseek-auth": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-fs": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.643,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-home-paths": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-host-webserver": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-http-proxy": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.46,
-      "family_size": 9,
-      "key_share": 0.222,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-invariants": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-jobs": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-launch-environment": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-llm": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-llm-pi-ai": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-persona": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-plan-mode": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-plugin-manager": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-plugin-market-index": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-ptc-runtime": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-sandbox-policy": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-scope": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-settings": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-skill": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-skill-filesystem": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-storage": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.762,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-storage-domain": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.762,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-storage-json": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.762,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-subprocess": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-system-prompt": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-timeout": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-tool-ask-user": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-tool-cordis": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.667,
-      "family_size": 8,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-tool-fs": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.667,
-      "family_size": 8,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-tool-fs-search": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.667,
-      "family_size": 8,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-tool-goal": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-tool-jobs": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.667,
-      "family_size": 8,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-tool-ralph": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-tool-str-replace-editor": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-tool-subagent": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-tool-todo": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.667,
-      "family_size": 8,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-tool-web": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.667,
-      "family_size": 8,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-tools": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.667,
-      "family_size": 8,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-typert-protocol": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-user-approval": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-user-questions": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-web": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.643,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-web-app": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.643,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-web-deepseek-api": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.643,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-workflow-ptc": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-working-directory": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/dsh-workspace": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-ai/schemastery": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@deepseek-harness-tui/dsh-tui": {
-      "brand": "deepseek",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@devops-nodejs-packages/base-monitor": {
-      "brand": "nodejs",
-      "brand_share": 1.0,
-      "cohesion": 0.745,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@devops-nodejs-packages/cipher": {
-      "brand": "nodejs",
-      "brand_share": 1.0,
-      "cohesion": 0.745,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@devops-nodejs-packages/cli": {
-      "brand": "nodejs",
-      "brand_share": 1.0,
-      "cohesion": 0.745,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@docusaurus/core": {
-      "brand": "docusaurus",
-      "brand_share": 1.0,
-      "cohesion": 0.459,
-      "family_size": 7,
-      "key_share": 0.857,
-      "source": "scope"
-    },
-    "@docusaurus/module-type-aliases": {
-      "brand": "docusaurus",
-      "brand_share": 1.0,
-      "cohesion": 0.459,
-      "family_size": 7,
-      "key_share": 0.857,
-      "source": "scope"
-    },
-    "@docusaurus/plugin-client-redirects": {
-      "brand": "docusaurus",
-      "brand_share": 1.0,
-      "cohesion": 0.459,
-      "family_size": 7,
-      "key_share": 0.857,
-      "source": "scope"
-    },
-    "@docusaurus/preset-classic": {
-      "brand": "docusaurus",
-      "brand_share": 1.0,
-      "cohesion": 0.459,
-      "family_size": 7,
-      "key_share": 0.857,
-      "source": "scope"
-    },
-    "@docusaurus/tsconfig": {
-      "brand": "docusaurus",
-      "brand_share": 1.0,
-      "cohesion": 0.459,
-      "family_size": 7,
-      "key_share": 0.857,
-      "source": "scope"
-    },
-    "@docusaurus/types": {
-      "brand": "docusaurus",
-      "brand_share": 1.0,
-      "cohesion": 0.459,
-      "family_size": 7,
-      "key_share": 0.857,
-      "source": "scope"
-    },
-    "@duckdb/duckdb-wasm": {
-      "brand": "duckdb",
-      "brand_share": 1.0,
-      "cohesion": 0.293,
-      "family_size": 4,
-      "key_share": 0.5,
-      "source": "scope"
-    },
-    "@elastic/elasticsearch": {
-      "brand": "elasticsearch",
-      "brand_share": 1.0,
-      "cohesion": 0.836,
-      "family_size": 3,
-      "key_share": 0.667,
+    "@dojo/framework": {
+      "brand": "framework",
+      "brand_share": 1.0,
+      "cohesion": 0.129,
+      "family_size": 13,
+      "key_share": 0.462,
       "source": "scope"
     },
     "@electron-toolkit/eslint-config-ts": {
       "brand": "electron",
       "brand_share": 1.0,
-      "cohesion": 0.582,
-      "family_size": 3,
-      "key_share": 0.667,
+      "cohesion": 0.596,
+      "family_size": 5,
+      "key_share": 1.0,
       "source": "scope"
     },
     "@electron-toolkit/preload": {
       "brand": "electron",
       "brand_share": 1.0,
-      "cohesion": 0.635,
-      "family_size": 3,
+      "cohesion": 0.596,
+      "family_size": 5,
       "key_share": 1.0,
       "source": "scope"
     },
     "@electron-toolkit/tsconfig": {
       "brand": "electron",
       "brand_share": 1.0,
-      "cohesion": 0.635,
-      "family_size": 3,
+      "cohesion": 0.596,
+      "family_size": 5,
       "key_share": 1.0,
       "source": "scope"
     },
     "@electron-toolkit/utils": {
       "brand": "electron",
       "brand_share": 1.0,
-      "cohesion": 0.635,
-      "family_size": 3,
+      "cohesion": 0.596,
+      "family_size": 5,
       "key_share": 1.0,
       "source": "scope"
     },
-    "@electron/osx-sign": {
+    "@electron/remote": {
       "brand": "electron",
       "brand_share": 1.0,
       "cohesion": 0.0,
@@ -1192,1408 +88,408 @@
       "key_share": 0.0,
       "source": "scope"
     },
-    "@electron/rebuild": {
-      "brand": "electron",
+    "@elevenlabs/elevenlabs-js": {
+      "brand": "elevenlabs",
       "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@emailjs/browser": {
-      "brand": "emailjs",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@esbuild/aix-ppc64": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@esbuild/darwin-arm64": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@esbuild/darwin-x64": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@esbuild/linux-arm": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.701,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@esbuild/linux-arm64": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.701,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@esbuild/linux-ia32": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.701,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@esbuild/linux-loong64": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@esbuild/linux-mips64el": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@esbuild/linux-ppc64": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.701,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@esbuild/linux-riscv64": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@esbuild/linux-s390x": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.701,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@esbuild/linux-x64": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.701,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@esbuild/sunos-x64": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@esbuild/win32-arm64": {
-      "brand": "esbuild",
-      "brand_share": 1.0,
-      "cohesion": 0.734,
+      "cohesion": 0.673,
       "family_size": 3,
       "key_share": 1.0,
-      "source": "scope"
+      "source": "family"
     },
-    "@esbuild/win32-ia32": {
-      "brand": "esbuild",
+    "@elevenlabs/react": {
+      "brand": "elevenlabs",
       "brand_share": 1.0,
-      "cohesion": 0.734,
+      "cohesion": 0.673,
       "family_size": 3,
       "key_share": 1.0,
+      "source": "family"
+    },
+    "@elgato/cli": {
+      "brand": "elgato",
+      "brand_share": 1.0,
+      "cohesion": 0.0,
+      "family_size": 0,
+      "key_share": 0.0,
       "source": "scope"
     },
-    "@esbuild/win32-x64": {
+    "@esbuild-plugins/node-resolve": {
       "brand": "esbuild",
       "brand_share": 1.0,
-      "cohesion": 0.734,
-      "family_size": 3,
-      "key_share": 1.0,
+      "cohesion": 0.0,
+      "family_size": 0,
+      "key_share": 0.0,
       "source": "scope"
     },
     "@faker-js/faker": {
       "brand": "faker",
       "brand_share": 1.0,
-      "cohesion": 0.481,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "family"
-    },
-    "@feathersjs/adapter-commons": {
-      "brand": "feathersjs",
-      "brand_share": 1.0,
-      "cohesion": 0.437,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@feathersjs/authentication": {
-      "brand": "feathersjs",
-      "brand_share": 1.0,
-      "cohesion": 0.437,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@feathersjs/authentication-client": {
-      "brand": "feathersjs",
-      "brand_share": 1.0,
-      "cohesion": 0.437,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@feathersjs/commons": {
-      "brand": "feathersjs",
-      "brand_share": 1.0,
-      "cohesion": 0.437,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@feathersjs/errors": {
-      "brand": "feathersjs",
-      "brand_share": 1.0,
-      "cohesion": 0.437,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@feathersjs/feathers": {
-      "brand": "feathersjs",
-      "brand_share": 1.0,
-      "cohesion": 0.437,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@feathersjs/hooks": {
-      "brand": "feathersjs",
-      "brand_share": 1.0,
-      "cohesion": 0.437,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@feathersjs/rest-client": {
-      "brand": "feathersjs",
-      "brand_share": 1.0,
-      "cohesion": 0.437,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@feathersjs/schema": {
-      "brand": "feathersjs",
-      "brand_share": 1.0,
-      "cohesion": 0.437,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@feathersjs/socketio-client": {
-      "brand": "feathersjs",
-      "brand_share": 1.0,
-      "cohesion": 0.437,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@feathersjs/transport-commons": {
-      "brand": "feathersjs",
-      "brand_share": 1.0,
-      "cohesion": 0.437,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@fortawesome/fontawesome-free": {
-      "brand": "fontawesome",
-      "brand_share": 1.0,
-      "cohesion": 0.474,
-      "family_size": 7,
-      "key_share": 0.714,
-      "source": "scope"
-    },
-    "@fortawesome/fontawesome-svg-core": {
-      "brand": "fontawesome",
-      "brand_share": 1.0,
-      "cohesion": 0.474,
-      "family_size": 7,
-      "key_share": 0.714,
-      "source": "scope"
-    },
-    "@graphql-codegen/cli": {
-      "brand": "graphql",
-      "brand_share": 1.0,
-      "cohesion": 0.267,
-      "family_size": 16,
-      "key_share": 0.562,
-      "source": "scope"
-    },
-    "@graphql-codegen/near-operation-file-preset": {
-      "brand": "graphql",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@graphql-codegen/plugin-helpers": {
-      "brand": "graphql",
-      "brand_share": 1.0,
-      "cohesion": 0.267,
-      "family_size": 16,
-      "key_share": 0.562,
-      "source": "scope"
-    },
-    "@graphql-codegen/schema-ast": {
-      "brand": "graphql",
-      "brand_share": 1.0,
-      "cohesion": 0.267,
-      "family_size": 16,
-      "key_share": 0.562,
-      "source": "scope"
-    },
-    "@graphql-codegen/typed-document": {
-      "brand": "graphql",
-      "brand_share": 1.0,
-      "cohesion": 0.267,
-      "family_size": 16,
-      "key_share": 0.562,
-      "source": "scope"
-    },
-    "@graphql-codegen/typescript-graphql-request": {
-      "brand": "graphql",
-      "brand_share": 1.0,
-      "cohesion": 0.267,
-      "family_size": 16,
-      "key_share": 0.562,
-      "source": "scope"
-    },
-    "@grpc/grpc-js": {
-      "brand": "grpc",
-      "brand_share": 1.0,
-      "cohesion": 0.435,
+      "cohesion": 0.377,
       "family_size": 3,
-      "key_share": 1.0,
+      "key_share": 0.333,
       "source": "family"
+    },
+    "@ffmpeg.wasm/core-mt": {
+      "brand": "ffmpeg",
+      "brand_share": 1.0,
+      "cohesion": 0.343,
+      "family_size": 8,
+      "key_share": 0.375,
+      "source": "scope"
+    },
+    "@ffmpeg.wasm/core-st": {
+      "brand": "ffmpeg",
+      "brand_share": 1.0,
+      "cohesion": 0.343,
+      "family_size": 8,
+      "key_share": 0.375,
+      "source": "scope"
+    },
+    "@ffmpeg.wasm/main": {
+      "brand": "ffmpeg",
+      "brand_share": 1.0,
+      "cohesion": 0.343,
+      "family_size": 8,
+      "key_share": 0.375,
+      "source": "scope"
+    },
+    "@ffmpeg/core": {
+      "brand": "ffmpeg",
+      "brand_share": 1.0,
+      "cohesion": 0.343,
+      "family_size": 8,
+      "key_share": 0.375,
+      "source": "scope"
+    },
+    "@ffmpeg/ffmpeg": {
+      "brand": "ffmpeg",
+      "brand_share": 1.0,
+      "cohesion": 0.343,
+      "family_size": 8,
+      "key_share": 0.375,
+      "source": "scope"
     },
     "@html-eslint/eslint-plugin": {
       "brand": "eslint",
       "brand_share": 1.0,
-      "cohesion": 0.417,
-      "family_size": 7,
-      "key_share": 0.571,
+      "cohesion": 0.0,
+      "family_size": 0,
+      "key_share": 0.0,
       "source": "scope"
     },
     "@html-eslint/parser": {
       "brand": "eslint",
       "brand_share": 1.0,
-      "cohesion": 0.417,
-      "family_size": 7,
-      "key_share": 0.571,
-      "source": "scope"
-    },
-    "@iconify-json/ic": {
-      "brand": "iconify",
-      "brand_share": 1.0,
-      "cohesion": 0.351,
-      "family_size": 12,
-      "key_share": 0.75,
-      "source": "scope"
-    },
-    "@iconify-json/mdi": {
-      "brand": "iconify",
-      "brand_share": 1.0,
-      "cohesion": 0.351,
-      "family_size": 12,
-      "key_share": 0.75,
-      "source": "scope"
-    },
-    "@iconify-json/octicon": {
-      "brand": "iconify",
-      "brand_share": 1.0,
-      "cohesion": 0.351,
-      "family_size": 12,
-      "key_share": 0.75,
-      "source": "scope"
-    },
-    "@iconify-json/ph": {
-      "brand": "iconify",
-      "brand_share": 1.0,
-      "cohesion": 0.351,
-      "family_size": 12,
-      "key_share": 0.75,
-      "source": "scope"
-    },
-    "@iconify-json/ri": {
-      "brand": "iconify",
-      "brand_share": 1.0,
-      "cohesion": 0.351,
-      "family_size": 12,
-      "key_share": 0.75,
-      "source": "scope"
-    },
-    "@iconify-json/svg-spinners": {
-      "brand": "iconify",
-      "brand_share": 1.0,
-      "cohesion": 0.351,
-      "family_size": 12,
-      "key_share": 0.75,
-      "source": "scope"
-    },
-    "@iconify/vue": {
-      "brand": "iconify",
-      "brand_share": 1.0,
       "cohesion": 0.0,
       "family_size": 0,
       "key_share": 0.0,
+      "source": "scope"
+    },
+    "@huggingface/transformers": {
+      "brand": "huggingface",
+      "brand_share": 1.0,
+      "cohesion": 0.471,
+      "family_size": 6,
+      "key_share": 0.167,
+      "source": "scope"
+    },
+    "@inertiajs/react": {
+      "brand": "inertiajs",
+      "brand_share": 1.0,
+      "cohesion": 0.638,
+      "family_size": 4,
+      "key_share": 1.0,
+      "source": "scope"
+    },
+    "@inertiajs/svelte": {
+      "brand": "inertiajs",
+      "brand_share": 1.0,
+      "cohesion": 0.638,
+      "family_size": 4,
+      "key_share": 1.0,
+      "source": "scope"
+    },
+    "@inertiajs/vite": {
+      "brand": "inertiajs",
+      "brand_share": 1.0,
+      "cohesion": 0.638,
+      "family_size": 4,
+      "key_share": 1.0,
+      "source": "scope"
+    },
+    "@inertiajs/vue3": {
+      "brand": "inertiajs",
+      "brand_share": 1.0,
+      "cohesion": 0.638,
+      "family_size": 4,
+      "key_share": 1.0,
+      "source": "scope"
+    },
+    "@inquirer/core": {
+      "brand": "inquirer",
+      "brand_share": 1.0,
+      "cohesion": 0.531,
+      "family_size": 3,
+      "key_share": 1.0,
       "source": "scope"
     },
     "@inquirer/prompts": {
       "brand": "inquirer",
       "brand_share": 1.0,
-      "cohesion": 0.181,
-      "family_size": 10,
-      "key_share": 0.2,
-      "source": "scope"
-    },
-    "@linear/sdk": {
-      "brand": "linear",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@livekit/components-react": {
-      "brand": "livekit",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@lmstudio/sdk": {
-      "brand": "lmstudio",
-      "brand_share": 1.0,
-      "cohesion": 0.279,
-      "family_size": 8,
-      "key_share": 0.25,
-      "source": "scope"
-    },
-    "@lottiefiles/react-lottie-player": {
-      "brand": "lottiefiles",
-      "brand_share": 1.0,
-      "cohesion": 0.444,
+      "cohesion": 0.531,
       "family_size": 3,
-      "key_share": 0.667,
+      "key_share": 1.0,
+      "source": "scope"
+    },
+    "@inquirer/search": {
+      "brand": "inquirer",
+      "brand_share": 1.0,
+      "cohesion": 0.531,
+      "family_size": 3,
+      "key_share": 1.0,
+      "source": "scope"
+    },
+    "@kadira/storybook": {
+      "brand": "storybook",
+      "brand_share": 1.0,
+      "cohesion": 0.502,
+      "family_size": 7,
+      "key_share": 0.857,
+      "source": "scope"
+    },
+    "@keystone-next/admin-ui": {
+      "brand": "keystone",
+      "brand_share": 1.0,
+      "cohesion": 0.38,
+      "family_size": 11,
+      "key_share": 0.545,
+      "source": "scope"
+    },
+    "@keystone-next/auth": {
+      "brand": "keystone",
+      "brand_share": 1.0,
+      "cohesion": 0.38,
+      "family_size": 11,
+      "key_share": 0.545,
+      "source": "scope"
+    },
+    "@keystone-next/cloudinary": {
+      "brand": "cloudinary",
+      "brand_share": 1.0,
+      "cohesion": 0.38,
+      "family_size": 11,
+      "key_share": 0.545,
+      "source": "scope"
+    },
+    "@keystone-next/fields": {
+      "brand": "keystone",
+      "brand_share": 1.0,
+      "cohesion": 0.38,
+      "family_size": 11,
+      "key_share": 0.545,
+      "source": "scope"
+    },
+    "@keystone-next/keystone": {
+      "brand": "keystone",
+      "brand_share": 1.0,
+      "cohesion": 0.38,
+      "family_size": 11,
+      "key_share": 0.545,
+      "source": "scope"
+    },
+    "@keystone-next/types": {
+      "brand": "keystone",
+      "brand_share": 1.0,
+      "cohesion": 0.38,
+      "family_size": 11,
+      "key_share": 0.545,
+      "source": "scope"
+    },
+    "@keystonejs/keystone": {
+      "brand": "keystone",
+      "brand_share": 1.0,
+      "cohesion": 0.38,
+      "family_size": 11,
+      "key_share": 0.545,
+      "source": "scope"
+    },
+    "@laravel/multiplex": {
+      "brand": "laravel",
+      "brand_share": 1.0,
+      "cohesion": 0.0,
+      "family_size": 0,
+      "key_share": 0.0,
+      "source": "scope"
+    },
+    "@laravel/passkeys": {
+      "brand": "laravel",
+      "brand_share": 1.0,
+      "cohesion": 0.0,
+      "family_size": 0,
+      "key_share": 0.0,
+      "source": "scope"
+    },
+    "@laravel/vite-plugin-wayfinder": {
+      "brand": "laravel",
+      "brand_share": 1.0,
+      "cohesion": 0.129,
+      "family_size": 13,
+      "key_share": 0.462,
+      "source": "scope"
+    },
+    "@mapbox/node-pre-gyp": {
+      "brand": "mapbox",
+      "brand_share": 1.0,
+      "cohesion": 0.275,
+      "family_size": 4,
+      "key_share": 0.5,
       "source": "scope"
     },
     "@mapbox/rehype-prism": {
       "brand": "mapbox",
       "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
+      "cohesion": 0.275,
+      "family_size": 4,
+      "key_share": 0.5,
       "source": "scope"
     },
-    "@mermaid-js/layout-elk": {
-      "brand": "mermaid",
+    "@mdx-js/esbuild": {
+      "brand": "esbuild",
       "brand_share": 1.0,
-      "cohesion": 0.395,
-      "family_size": 6,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "@mermaid-js/mermaid-cli": {
-      "brand": "mermaid",
-      "brand_share": 1.0,
-      "cohesion": 0.395,
-      "family_size": 6,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "@mistralai/mistralai": {
-      "brand": "mistralai",
-      "brand_share": 1.0,
-      "cohesion": 0.347,
+      "cohesion": 0.388,
       "family_size": 5,
-      "key_share": 0.4,
+      "key_share": 0.6,
       "source": "scope"
     },
-    "@mozilla/readability": {
-      "brand": "mozilla",
+    "@mdx-js/mdx": {
+      "brand": "mdx",
       "brand_share": 1.0,
-      "cohesion": 0.586,
-      "family_size": 3,
-      "key_share": 0.333,
-      "source": "scope"
-    },
-    "@napi-rs/canvas": {
-      "brand": "canvas",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oclif/command": {
-      "brand": "oclif",
-      "brand_share": 1.0,
-      "cohesion": 0.694,
-      "family_size": 3,
+      "cohesion": 0.513,
+      "family_size": 5,
       "key_share": 1.0,
       "source": "scope"
     },
-    "@oclif/config": {
-      "brand": "oclif",
+    "@mdx-js/rollup": {
+      "brand": "rollup",
       "brand_share": 1.0,
-      "cohesion": 0.694,
-      "family_size": 3,
+      "cohesion": 0.513,
+      "family_size": 5,
       "key_share": 1.0,
       "source": "scope"
     },
-    "@oclif/core": {
-      "brand": "oclif",
+    "@mediapipe/drawing_utils": {
+      "brand": "mediapipe",
       "brand_share": 1.0,
-      "cohesion": 0.694,
-      "family_size": 3,
+      "cohesion": 0.463,
+      "family_size": 4,
       "key_share": 1.0,
       "source": "scope"
     },
-    "@oclif/plugin-help": {
-      "brand": "oclif",
+    "@mediapipe/hands": {
+      "brand": "mediapipe",
       "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/account-core": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/agents-md-core": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/ast-grep-mcp": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/boulder-state": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/claude-code-compat-core": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/comment-checker-core": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.659,
-      "family_size": 8,
-      "key_share": 0.75,
-      "source": "scope"
-    },
-    "@oh-my-opencode/delegate-core": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/device-service-core": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/git-bash-mcp": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/hashline-core": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/isolation-core": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/lsp-core": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.508,
-      "family_size": 8,
+      "cohesion": 0.463,
+      "family_size": 4,
       "key_share": 1.0,
       "source": "scope"
     },
-    "@oh-my-opencode/mcp-client-core": {
-      "brand": "opencode",
+    "@mediapipe/pose": {
+      "brand": "mediapipe",
       "brand_share": 1.0,
-      "cohesion": 0.508,
-      "family_size": 8,
+      "cohesion": 0.463,
+      "family_size": 4,
       "key_share": 1.0,
       "source": "scope"
     },
-    "@oh-my-opencode/mcp-stdio-core": {
-      "brand": "opencode",
+    "@mediapipe/tasks-vision": {
+      "brand": "mediapipe",
       "brand_share": 1.0,
-      "cohesion": 0.508,
-      "family_size": 8,
+      "cohesion": 0.463,
+      "family_size": 4,
       "key_share": 1.0,
       "source": "scope"
     },
-    "@oh-my-opencode/memory-core": {
-      "brand": "opencode",
+    "@netlify/edge-functions": {
+      "brand": "netlify",
       "brand_share": 1.0,
-      "cohesion": 0.508,
-      "family_size": 8,
-      "key_share": 1.0,
+      "cohesion": 0.166,
+      "family_size": 14,
+      "key_share": 0.571,
       "source": "scope"
     },
-    "@oh-my-opencode/model-core": {
-      "brand": "opencode",
+    "@netlify/functions": {
+      "brand": "netlify",
       "brand_share": 1.0,
-      "cohesion": 0.508,
-      "family_size": 8,
-      "key_share": 1.0,
+      "cohesion": 0.166,
+      "family_size": 14,
+      "key_share": 0.571,
       "source": "scope"
     },
-    "@oh-my-opencode/omo-computer": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.642,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@oh-my-opencode/omo-computer-carriers": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.642,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@oh-my-opencode/omo-computer-engine": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.642,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@oh-my-opencode/omo-computer-hand": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.642,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@oh-my-opencode/omo-computer-prelude": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.642,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@oh-my-opencode/omo-computer-tool": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.642,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@oh-my-opencode/omo-config-core": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.642,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@oh-my-opencode/omo-opencode": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.642,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@oh-my-opencode/omo-senpi": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.642,
-      "family_size": 12,
-      "key_share": 0.917,
-      "source": "scope"
-    },
-    "@oh-my-opencode/openclaw-core": {
-      "brand": "opencode",
+    "@netlify/remix-adapter": {
+      "brand": "netlify",
       "brand_share": 1.0,
       "cohesion": 0.0,
       "family_size": 0,
       "key_share": 0.0,
       "source": "scope"
     },
-    "@oh-my-opencode/prompts-core": {
-      "brand": "opencode",
+    "@netlify/remix-edge-adapter": {
+      "brand": "netlify",
       "brand_share": 1.0,
       "cohesion": 0.0,
       "family_size": 0,
       "key_share": 0.0,
       "source": "scope"
     },
-    "@oh-my-opencode/rules-engine": {
-      "brand": "opencode",
+    "@netlify/zip-it-and-ship-it": {
+      "brand": "netlify",
       "brand_share": 1.0,
       "cohesion": 0.0,
       "family_size": 0,
       "key_share": 0.0,
       "source": "scope"
     },
-    "@oh-my-opencode/senpi-desktop": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.72,
-      "family_size": 7,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/senpi-desktop-engine": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.72,
-      "family_size": 7,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/senpi-desktop-prelude": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.72,
-      "family_size": 7,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/senpi-desktop-protocol": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.72,
-      "family_size": 7,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/senpi-desktop-service": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.72,
-      "family_size": 7,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/senpi-desktop-tool": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.72,
-      "family_size": 7,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/senpi-task": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.72,
-      "family_size": 7,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/skills-loader-core": {
-      "brand": "opencode",
+    "@octokit/graphql": {
+      "brand": "graphql",
       "brand_share": 1.0,
       "cohesion": 0.0,
       "family_size": 0,
       "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/team-core": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.508,
-      "family_size": 8,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/thread-address-core": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/tmux-core": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.508,
-      "family_size": 8,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@oh-my-opencode/utils": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@opencode-ai/plugin": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.494,
-      "family_size": 3,
-      "key_share": 0.667,
-      "source": "scope"
-    },
-    "@opencode-ai/sdk": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.494,
-      "family_size": 3,
-      "key_share": 0.667,
-      "source": "scope"
-    },
-    "@opencode/plugin": {
-      "brand": "opencode",
-      "brand_share": 1.0,
-      "cohesion": 0.494,
-      "family_size": 3,
-      "key_share": 0.667,
       "source": "scope"
     },
     "@opennextjs/cloudflare": {
       "brand": "cloudflare",
       "brand_share": 1.0,
-      "cohesion": 0.473,
-      "family_size": 4,
-      "key_share": 0.5,
-      "source": "scope"
-    },
-    "@opentelemetry/api": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.558,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@opentelemetry/api-logs": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.558,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@opentelemetry/auto-instrumentations": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/configuration": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.558,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@opentelemetry/context-async-hooks": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@opentelemetry/core": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.558,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@opentelemetry/exporter-logs-otlp-grpc": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.822,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@opentelemetry/exporter-logs-otlp-http": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.822,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@opentelemetry/exporter-logs-otlp-proto": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.822,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@opentelemetry/exporter-metrics-otlp-grpc": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.836,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@opentelemetry/exporter-metrics-otlp-http": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.836,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@opentelemetry/exporter-metrics-otlp-proto": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.836,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@opentelemetry/exporter-trace-otlp-grpc": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.737,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "scope"
-    },
-    "@opentelemetry/exporter-trace-otlp-http": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.737,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "scope"
-    },
-    "@opentelemetry/exporter-trace-otlp-proto": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.737,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-amqplib": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-aws": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-aws-lambda": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-bunyan": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-connect": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-dataloader": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-dns": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-express": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-fs": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-generic-pool": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-graphql": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-grpc": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-hapi": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-http": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-ioredis": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-kafkajs": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-knex": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-koa": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-lru-memoizer": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-mongodb": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-mysql": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-mysql2": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-nestjs-core": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-net": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-openai": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-oracledb": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-pg": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-pino": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-redis": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-restify": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-router": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-runtime": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-tedious": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-undici": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/instrumentation-winston": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.661,
-      "family_size": 44,
-      "key_share": 0.977,
-      "source": "scope"
-    },
-    "@opentelemetry/otlp-exporter-base": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@opentelemetry/otlp-grpc-exporter-base": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@opentelemetry/otlp-transformer": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@opentelemetry/propagator-b3": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@opentelemetry/propagator-jaeger": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@opentelemetry/redis-common": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@opentelemetry/resource-detector-alibaba-cloud": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.455,
-      "family_size": 9,
-      "key_share": 0.667,
-      "source": "scope"
-    },
-    "@opentelemetry/resource-detector-aws": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.455,
-      "family_size": 9,
-      "key_share": 0.667,
-      "source": "scope"
-    },
-    "@opentelemetry/resource-detector-azure": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.455,
-      "family_size": 9,
-      "key_share": 0.667,
-      "source": "scope"
-    },
-    "@opentelemetry/resource-detector-container": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.455,
-      "family_size": 9,
-      "key_share": 0.667,
-      "source": "scope"
-    },
-    "@opentelemetry/resource-detector-gcp": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.455,
-      "family_size": 9,
-      "key_share": 0.667,
-      "source": "scope"
-    },
-    "@opentelemetry/resources": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.455,
-      "family_size": 9,
-      "key_share": 0.667,
-      "source": "scope"
-    },
-    "@opentelemetry/sdk-logs": {
-      "brand": "opentelemetry",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@opentui/core": {
-      "brand": "opentui",
-      "brand_share": 1.0,
-      "cohesion": 0.465,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@opentui/keymap": {
-      "brand": "opentui",
-      "brand_share": 1.0,
-      "cohesion": 0.465,
-      "family_size": 3,
-      "key_share": 1.0,
+      "cohesion": 0.184,
+      "family_size": 11,
+      "key_share": 0.545,
       "source": "scope"
     },
     "@phosphor-icons/react": {
       "brand": "phosphoricons",
       "brand_share": 1.0,
-      "cohesion": 0.348,
-      "family_size": 3,
-      "key_share": 0.333,
-      "source": "scope"
-    },
-    "@plausible-analytics/tracker": {
-      "brand": "plausibleanalytics",
-      "brand_share": 1.0,
       "cohesion": 0.0,
       "family_size": 0,
       "key_share": 0.0,
       "source": "scope"
     },
-    "@primeng/themes": {
-      "brand": "primeng",
+    "@planetscale/database": {
+      "brand": "planetscale",
+      "brand_share": 1.0,
+      "cohesion": 0.164,
+      "family_size": 5,
+      "key_share": 0.2,
+      "source": "scope"
+    },
+    "@playwright-testing-library/test": {
+      "brand": "playwright",
+      "brand_share": 1.0,
+      "cohesion": 0.504,
+      "family_size": 5,
+      "key_share": 0.2,
+      "source": "scope"
+    },
+    "@pulumi/pulumi": {
+      "brand": "pulumi",
       "brand_share": 1.0,
       "cohesion": 0.0,
       "family_size": 0,
@@ -2603,292 +499,284 @@
     "@puppeteer/browsers": {
       "brand": "puppeteer",
       "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
+      "cohesion": 0.444,
+      "family_size": 4,
+      "key_share": 0.75,
+      "source": "family"
     },
-    "@qdrant/js-client-rest": {
-      "brand": "qdrant",
+    "@reach/accordion": {
+      "brand": "reach",
       "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@quasar/app-vite": {
-      "brand": "quasar",
-      "brand_share": 1.0,
-      "cohesion": 0.226,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "scope"
-    },
-    "@quasar/extras": {
-      "brand": "quasar",
-      "brand_share": 1.0,
-      "cohesion": 0.226,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "scope"
-    },
-    "@salesforce/eslint-config-lwc": {
-      "brand": "salesforce",
-      "brand_share": 1.0,
-      "cohesion": 0.64,
+      "cohesion": 0.374,
       "family_size": 3,
       "key_share": 1.0,
       "source": "scope"
     },
-    "@salesforce/eslint-plugin-aura": {
-      "brand": "salesforce",
+    "@reach/alert": {
+      "brand": "reach",
       "brand_share": 1.0,
-      "cohesion": 0.64,
+      "cohesion": 0.374,
       "family_size": 3,
       "key_share": 1.0,
       "source": "scope"
     },
-    "@salesforce/sfdx-lwc-jest": {
-      "brand": "salesforce",
+    "@reach/auto-id": {
+      "brand": "reach",
+      "brand_share": 1.0,
+      "cohesion": 0.374,
+      "family_size": 3,
+      "key_share": 1.0,
+      "source": "scope"
+    },
+    "@reach/checkbox": {
+      "brand": "reach",
       "brand_share": 1.0,
       "cohesion": 0.0,
       "family_size": 0,
       "key_share": 0.0,
       "source": "scope"
     },
-    "@sanity/diff-match-patch": {
+    "@reach/tabs": {
+      "brand": "reach",
+      "brand_share": 1.0,
+      "cohesion": 0.284,
+      "family_size": 7,
+      "key_share": 0.571,
+      "source": "scope"
+    },
+    "@reach/tooltip": {
+      "brand": "reach",
+      "brand_share": 1.0,
+      "cohesion": 0.284,
+      "family_size": 7,
+      "key_share": 0.571,
+      "source": "scope"
+    },
+    "@redwoodjs/api": {
+      "brand": "redwoodjs",
+      "brand_share": 1.0,
+      "cohesion": 0.284,
+      "family_size": 7,
+      "key_share": 0.571,
+      "source": "scope"
+    },
+    "@redwoodjs/core": {
+      "brand": "redwoodjs",
+      "brand_share": 1.0,
+      "cohesion": 0.284,
+      "family_size": 7,
+      "key_share": 0.571,
+      "source": "scope"
+    },
+    "@redwoodjs/router": {
+      "brand": "redwoodjs",
+      "brand_share": 1.0,
+      "cohesion": 0.284,
+      "family_size": 7,
+      "key_share": 0.571,
+      "source": "scope"
+    },
+    "@redwoodjs/web": {
+      "brand": "redwoodjs",
+      "brand_share": 1.0,
+      "cohesion": 0.284,
+      "family_size": 7,
+      "key_share": 0.571,
+      "source": "scope"
+    },
+    "@sanity/base": {
       "brand": "sanity",
       "brand_share": 1.0,
-      "cohesion": 0.369,
-      "family_size": 5,
-      "key_share": 0.6,
+      "cohesion": 0.265,
+      "family_size": 8,
+      "key_share": 0.5,
       "source": "scope"
     },
-    "@scalar/hono-api-reference": {
-      "brand": "scalar",
+    "@sanity/client": {
+      "brand": "sanity",
       "brand_share": 1.0,
-      "cohesion": 0.331,
-      "family_size": 6,
-      "key_share": 0.167,
+      "cohesion": 0.265,
+      "family_size": 8,
+      "key_share": 0.5,
       "source": "scope"
     },
-    "@solidjs/router": {
-      "brand": "solidjs",
+    "@sanity/core": {
+      "brand": "sanity",
       "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
+      "cohesion": 0.265,
+      "family_size": 8,
+      "key_share": 0.5,
       "source": "scope"
     },
-    "@sqlite.org/sqlite-wasm": {
-      "brand": "sqlite",
+    "@sanity/default-layout": {
+      "brand": "sanity",
       "brand_share": 1.0,
-      "cohesion": 0.181,
-      "family_size": 17,
-      "key_share": 0.176,
-      "source": "scope"
-    },
-    "@stablyai/playwright-test": {
-      "brand": "playwright",
-      "brand_share": 1.0,
-      "cohesion": 0.317,
-      "family_size": 9,
-      "key_share": 0.333,
-      "source": "scope"
-    },
-    "@stackbit/gatsby-plugin-menus": {
-      "brand": "stackbit",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@storybook/addon-a11y": {
-      "brand": "storybook",
-      "brand_share": 1.0,
-      "cohesion": 0.668,
-      "family_size": 10,
+      "cohesion": 0.488,
+      "family_size": 3,
       "key_share": 1.0,
+      "source": "scope"
+    },
+    "@sanity/default-login": {
+      "brand": "sanity",
+      "brand_share": 1.0,
+      "cohesion": 0.488,
+      "family_size": 3,
+      "key_share": 1.0,
+      "source": "scope"
+    },
+    "@sanity/desk-tool": {
+      "brand": "sanity",
+      "brand_share": 1.0,
+      "cohesion": 0.488,
+      "family_size": 3,
+      "key_share": 1.0,
+      "source": "scope"
+    },
+    "@sanity/google-maps-input": {
+      "brand": "sanity",
+      "brand_share": 1.0,
+      "cohesion": 0.0,
+      "family_size": 0,
+      "key_share": 0.0,
+      "source": "scope"
+    },
+    "@sanity/image-url": {
+      "brand": "sanity",
+      "brand_share": 1.0,
+      "cohesion": 0.0,
+      "family_size": 0,
+      "key_share": 0.0,
+      "source": "scope"
+    },
+    "@sanity/vision": {
+      "brand": "sanity",
+      "brand_share": 1.0,
+      "cohesion": 0.0,
+      "family_size": 0,
+      "key_share": 0.0,
+      "source": "scope"
+    },
+    "@semantic-release/commit-analyzer": {
+      "brand": "semanticrelease",
+      "brand_share": 0.857,
+      "cohesion": 0.406,
+      "family_size": 7,
+      "key_share": 0.571,
+      "source": "family"
+    },
+    "@semantic-release/github": {
+      "brand": "semanticrelease",
+      "brand_share": 0.857,
+      "cohesion": 0.406,
+      "family_size": 7,
+      "key_share": 0.571,
+      "source": "family"
+    },
+    "@semantic-release/npm": {
+      "brand": "semanticrelease",
+      "brand_share": 0.857,
+      "cohesion": 0.406,
+      "family_size": 7,
+      "key_share": 0.571,
+      "source": "family"
+    },
+    "@semantic-release/release-notes-generator": {
+      "brand": "semanticrelease",
+      "brand_share": 0.857,
+      "cohesion": 0.406,
+      "family_size": 7,
+      "key_share": 0.571,
+      "source": "family"
+    },
+    "@snowpack/app-scripts-svelte": {
+      "brand": "snowpack",
+      "brand_share": 1.0,
+      "cohesion": 0.0,
+      "family_size": 0,
+      "key_share": 0.0,
       "source": "scope"
     },
     "@storybook/addon-actions": {
       "brand": "storybook",
       "brand_share": 1.0,
-      "cohesion": 0.668,
-      "family_size": 10,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@storybook/addon-docs": {
-      "brand": "storybook",
-      "brand_share": 1.0,
-      "cohesion": 0.668,
-      "family_size": 10,
-      "key_share": 1.0,
+      "cohesion": 0.502,
+      "family_size": 7,
+      "key_share": 0.857,
       "source": "scope"
     },
     "@storybook/addon-essentials": {
       "brand": "storybook",
       "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@storybook/addon-info": {
-      "brand": "storybook",
-      "brand_share": 1.0,
-      "cohesion": 0.668,
-      "family_size": 10,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@storybook/addon-interactions": {
-      "brand": "storybook",
-      "brand_share": 1.0,
-      "cohesion": 0.668,
-      "family_size": 10,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@storybook/addon-knobs": {
-      "brand": "storybook",
-      "brand_share": 1.0,
-      "cohesion": 0.668,
-      "family_size": 10,
-      "key_share": 1.0,
+      "cohesion": 0.502,
+      "family_size": 7,
+      "key_share": 0.857,
       "source": "scope"
     },
     "@storybook/addon-links": {
       "brand": "storybook",
       "brand_share": 1.0,
-      "cohesion": 0.668,
-      "family_size": 10,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@storybook/addon-notes": {
-      "brand": "storybook",
-      "brand_share": 1.0,
-      "cohesion": 0.668,
-      "family_size": 10,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@storybook/addon-onboarding": {
-      "brand": "storybook",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@storybook/addon-options": {
-      "brand": "storybook",
-      "brand_share": 1.0,
-      "cohesion": 0.668,
-      "family_size": 10,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@storybook/addon-storysource": {
-      "brand": "storybook",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
+      "cohesion": 0.502,
+      "family_size": 7,
+      "key_share": 0.857,
       "source": "scope"
     },
     "@storybook/addons": {
       "brand": "storybook",
       "brand_share": 1.0,
-      "cohesion": 0.668,
-      "family_size": 10,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@storybook/blocks": {
-      "brand": "storybook",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@storybook/preset-create-react-app": {
-      "brand": "storybook",
-      "brand_share": 1.0,
-      "cohesion": 0.347,
-      "family_size": 11,
-      "key_share": 0.545,
+      "cohesion": 0.502,
+      "family_size": 7,
+      "key_share": 0.857,
       "source": "scope"
     },
     "@storybook/react": {
       "brand": "storybook",
       "brand_share": 1.0,
-      "cohesion": 0.494,
-      "family_size": 3,
-      "key_share": 0.667,
+      "cohesion": 0.502,
+      "family_size": 7,
+      "key_share": 0.857,
       "source": "scope"
     },
-    "@storybook/react-vite": {
+    "@storybook/vue": {
       "brand": "storybook",
       "brand_share": 1.0,
-      "cohesion": 0.494,
-      "family_size": 3,
-      "key_share": 0.667,
-      "source": "scope"
-    },
-    "@storybook/test": {
-      "brand": "storybook",
-      "brand_share": 1.0,
-      "cohesion": 0.658,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@storybook/test-runner": {
-      "brand": "storybook",
-      "brand_share": 1.0,
-      "cohesion": 0.658,
-      "family_size": 3,
-      "key_share": 1.0,
+      "cohesion": 0.502,
+      "family_size": 7,
+      "key_share": 0.857,
       "source": "scope"
     },
     "@stripe/react-stripe-js": {
       "brand": "stripe",
       "brand_share": 1.0,
-      "cohesion": 0.605,
-      "family_size": 5,
+      "cohesion": 0.527,
+      "family_size": 3,
       "key_share": 1.0,
       "source": "family"
     },
     "@stripe/stripe-js": {
       "brand": "stripe",
       "brand_share": 1.0,
-      "cohesion": 0.605,
-      "family_size": 5,
+      "cohesion": 0.527,
+      "family_size": 3,
       "key_share": 1.0,
       "source": "family"
     },
-    "@svgr/webpack": {
-      "brand": "webpack",
+    "@tensorflow-models/coco-ssd": {
+      "brand": "tensorflow",
       "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
+      "cohesion": 0.307,
+      "family_size": 5,
+      "key_share": 0.4,
+      "source": "family"
     },
-    "@swc/cli": {
-      "brand": "swc",
+    "@tensorflow-models/pose-detection": {
+      "brand": "tensorflow",
       "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
+      "cohesion": 0.307,
+      "family_size": 5,
+      "key_share": 0.4,
+      "source": "family"
     },
-    "@tambo-ai/typescript": {
+    "@total-typescript/ts-reset": {
       "brand": "typescript",
       "brand_share": 1.0,
       "cohesion": 0.0,
@@ -2896,90 +784,34 @@
       "key_share": 0.0,
       "source": "scope"
     },
-    "@tsconfig/docusaurus": {
-      "brand": "docusaurus",
-      "brand_share": 1.0,
-      "cohesion": 0.459,
-      "family_size": 7,
-      "key_share": 0.857,
-      "source": "scope"
-    },
-    "@turbo/gen": {
-      "brand": "turbo",
-      "brand_share": 1.0,
-      "cohesion": 0.299,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "scope"
-    },
-    "@turf/circle": {
-      "brand": "circle",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@types/axios": {
-      "brand": "axios",
-      "brand_share": 1.0,
-      "cohesion": 0.32,
-      "family_size": 4,
-      "key_share": 0.25,
-      "source": "scope"
-    },
     "@types/chrome": {
       "brand": "chrome",
       "brand_share": 1.0,
-      "cohesion": 0.445,
-      "family_size": 4,
-      "key_share": 0.25,
+      "cohesion": 0.181,
+      "family_size": 9,
+      "key_share": 0.333,
       "source": "scope"
     },
     "@types/eslint": {
       "brand": "eslint",
       "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
+      "cohesion": 0.326,
+      "family_size": 3,
+      "key_share": 0.667,
       "source": "scope"
     },
     "@types/express": {
       "brand": "express",
       "brand_share": 1.0,
-      "cohesion": 0.495,
-      "family_size": 4,
-      "key_share": 0.5,
+      "cohesion": 0.304,
+      "family_size": 6,
+      "key_share": 0.667,
       "source": "scope"
     },
-    "@types/graphql": {
-      "brand": "graphql",
+    "@types/inquirer": {
+      "brand": "inquirer",
       "brand_share": 1.0,
-      "cohesion": 0.475,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "scope"
-    },
-    "@types/jasmine": {
-      "brand": "jasmine",
-      "brand_share": 1.0,
-      "cohesion": 0.353,
-      "family_size": 8,
-      "key_share": 0.375,
-      "source": "scope"
-    },
-    "@types/jquery": {
-      "brand": "jquery",
-      "brand_share": 1.0,
-      "cohesion": 0.478,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "scope"
-    },
-    "@types/leaflet": {
-      "brand": "leaflet",
-      "brand_share": 1.0,
-      "cohesion": 0.524,
+      "cohesion": 0.588,
       "family_size": 3,
       "key_share": 0.333,
       "source": "scope"
@@ -2987,538 +819,82 @@
     "@types/lodash": {
       "brand": "lodash",
       "brand_share": 1.0,
-      "cohesion": 0.195,
-      "family_size": 13,
-      "key_share": 0.154,
+      "cohesion": 0.0,
+      "family_size": 0,
+      "key_share": 0.0,
       "source": "scope"
     },
     "@types/mocha": {
       "brand": "mocha",
       "brand_share": 1.0,
-      "cohesion": 0.457,
+      "cohesion": 0.447,
       "family_size": 3,
       "key_share": 0.333,
-      "source": "scope"
-    },
-    "@types/nunjucks": {
-      "brand": "nunjucks",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@types/passport": {
-      "brand": "passport",
-      "brand_share": 1.0,
-      "cohesion": 0.462,
-      "family_size": 12,
-      "key_share": 0.5,
-      "source": "scope"
-    },
-    "@types/prettier": {
-      "brand": "prettier",
-      "brand_share": 1.0,
-      "cohesion": 0.654,
-      "family_size": 4,
-      "key_share": 0.75,
       "source": "scope"
     },
     "@types/semver": {
       "brand": "semver",
       "brand_share": 1.0,
-      "cohesion": 0.248,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "scope"
-    },
-    "@types/vscode": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.307,
-      "family_size": 6,
-      "key_share": 0.5,
-      "source": "scope"
-    },
-    "@types/webdriverio": {
-      "brand": "webdriverio",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@types/webpack": {
-      "brand": "webpack",
-      "brand_share": 1.0,
-      "cohesion": 0.594,
-      "family_size": 3,
-      "key_share": 0.667,
+      "cohesion": 0.215,
+      "family_size": 10,
+      "key_share": 0.3,
       "source": "scope"
     },
     "@typescript/native": {
       "brand": "typescript",
       "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@typescript/native-preview": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@typescript/typescript-aix-ppc64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
+      "cohesion": 0.396,
+      "family_size": 5,
+      "key_share": 0.8,
       "source": "family"
     },
-    "@typescript/typescript-darwin-arm64": {
+    "@typescript/vfs": {
       "brand": "typescript",
       "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
+      "cohesion": 0.396,
+      "family_size": 5,
+      "key_share": 0.8,
       "source": "family"
-    },
-    "@typescript/typescript-darwin-x64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
-      "source": "family"
-    },
-    "@typescript/typescript-freebsd-arm64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.708,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@typescript/typescript-freebsd-x64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.708,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@typescript/typescript-linux-arm": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
-      "source": "family"
-    },
-    "@typescript/typescript-linux-arm64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
-      "source": "family"
-    },
-    "@typescript/typescript-linux-loong64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
-      "source": "family"
-    },
-    "@typescript/typescript-linux-mips64el": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
-      "source": "family"
-    },
-    "@typescript/typescript-linux-ppc64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
-      "source": "family"
-    },
-    "@typescript/typescript-linux-riscv64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
-      "source": "family"
-    },
-    "@typescript/typescript-linux-s390x": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
-      "source": "family"
-    },
-    "@typescript/typescript-linux-x64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
-      "source": "family"
-    },
-    "@typescript/typescript-netbsd-arm64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.708,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@typescript/typescript-netbsd-x64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.708,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@typescript/typescript-openbsd-arm64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.708,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@typescript/typescript-openbsd-x64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.708,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@typescript/typescript-sunos-x64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@typescript/typescript-win32-arm64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
-      "source": "family"
-    },
-    "@typescript/typescript-win32-x64": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
-      "source": "family"
-    },
-    "@typescript/typescript6": {
-      "brand": "typescript",
-      "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
-      "source": "family"
-    },
-    "@unocss/nuxt": {
-      "brand": "unocss",
-      "brand_share": 1.0,
-      "cohesion": 0.518,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@unocss/reset": {
-      "brand": "unocss",
-      "brand_share": 1.0,
-      "cohesion": 0.518,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@vanilla-extract/babel-plugin": {
-      "brand": "vanillaextract",
-      "brand_share": 1.0,
-      "cohesion": 0.658,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@vanilla-extract/css": {
-      "brand": "vanillaextract",
-      "brand_share": 1.0,
-      "cohesion": 0.695,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@vanilla-extract/css-utils": {
-      "brand": "vanillaextract",
-      "brand_share": 1.0,
-      "cohesion": 0.695,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@vanilla-extract/dynamic": {
-      "brand": "vanillaextract",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@vanilla-extract/next-plugin": {
-      "brand": "vanillaextract",
-      "brand_share": 1.0,
-      "cohesion": 0.658,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@vanilla-extract/recipes": {
-      "brand": "vanillaextract",
-      "brand_share": 1.0,
-      "cohesion": 0.695,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@vanilla-extract/sprinkles": {
-      "brand": "vanillaextract",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@vanilla-extract/vite-plugin": {
-      "brand": "vanillaextract",
-      "brand_share": 1.0,
-      "cohesion": 0.658,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@vanilla-extract/webpack-plugin": {
-      "brand": "vanillaextract",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
     },
     "@vercel/blob": {
       "brand": "vercel",
       "brand_share": 1.0,
-      "cohesion": 0.483,
-      "family_size": 4,
-      "key_share": 1.0,
+      "cohesion": 0.166,
+      "family_size": 14,
+      "key_share": 0.571,
       "source": "scope"
     },
-    "@vercel/edge": {
+    "@vercel/functions": {
       "brand": "vercel",
       "brand_share": 1.0,
-      "cohesion": 0.483,
-      "family_size": 4,
-      "key_share": 1.0,
+      "cohesion": 0.166,
+      "family_size": 14,
+      "key_share": 0.571,
       "source": "scope"
     },
-    "@vercel/ncc": {
+    "@vercel/kv": {
       "brand": "vercel",
       "brand_share": 1.0,
-      "cohesion": 0.483,
-      "family_size": 4,
-      "key_share": 1.0,
+      "cohesion": 0.166,
+      "family_size": 14,
+      "key_share": 0.571,
+      "source": "scope"
+    },
+    "@vercel/nft": {
+      "brand": "vercel",
+      "brand_share": 1.0,
+      "cohesion": 0.166,
+      "family_size": 14,
+      "key_share": 0.571,
       "source": "scope"
     },
     "@vercel/og": {
       "brand": "vercel",
       "brand_share": 1.0,
-      "cohesion": 0.483,
-      "family_size": 4,
-      "key_share": 1.0,
+      "cohesion": 0.166,
+      "family_size": 14,
+      "key_share": 0.571,
       "source": "scope"
-    },
-    "@visx/shape": {
-      "brand": "visx",
-      "brand_share": 1.0,
-      "cohesion": 0.22,
-      "family_size": 7,
-      "key_share": 0.714,
-      "source": "scope"
-    },
-    "@vitest-evals/core": {
-      "brand": "vitest",
-      "brand_share": 0.75,
-      "cohesion": 0.414,
-      "family_size": 4,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "@vscode/codicons": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@vscode/deviceid": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@vscode/iconv-lite-umd": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@vscode/l10n-dev": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@vscode/policy-watcher": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@vscode/proxy-agent": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.46,
-      "family_size": 9,
-      "key_share": 0.222,
-      "source": "scope"
-    },
-    "@vscode/ripgrep": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.304,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "scope"
-    },
-    "@vscode/ripgrep-universal": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.304,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "scope"
-    },
-    "@vscode/spdlog": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.181,
-      "family_size": 17,
-      "key_share": 0.176,
-      "source": "scope"
-    },
-    "@vscode/sudo-prompt": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@vscode/test-cli": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.467,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "scope"
-    },
-    "@vscode/test-web": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.467,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "scope"
-    },
-    "@vscode/v8-heap-parser": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.0,
-      "family_size": 0,
-      "key_share": 0.0,
-      "source": "scope"
-    },
-    "@vscode/vsce": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.575,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@vscode/vscode-perf": {
-      "brand": "vscode",
-      "brand_share": 1.0,
-      "cohesion": 0.575,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "scope"
-    },
-    "@vueuse/core": {
-      "brand": "vueuse",
-      "brand_share": 1.0,
-      "cohesion": 0.436,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@vueuse/integrations": {
-      "brand": "vueuse",
-      "brand_share": 1.0,
-      "cohesion": 0.436,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "@vueuse/router": {
-      "brand": "vueuse",
-      "brand_share": 1.0,
-      "cohesion": 0.436,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "family"
     },
     "@webgpu/types": {
       "brand": "webgpu",
@@ -3528,7 +904,7 @@
       "key_share": 0.0,
       "source": "scope"
     },
-    "@wordpress/scripts": {
+    "@wordpress/block-library": {
       "brand": "wordpress",
       "brand_share": 1.0,
       "cohesion": 0.0,
@@ -3536,1951 +912,831 @@
       "key_share": 0.0,
       "source": "scope"
     },
-    "@xyflow/react": {
-      "brand": "xyflow",
+    "@xstate/react": {
+      "brand": "xstate",
       "brand_share": 1.0,
       "cohesion": 0.0,
       "family_size": 0,
       "key_share": 0.0,
       "source": "scope"
     },
+    "angular-animate": {
+      "brand": "angular",
+      "brand_share": 1.0,
+      "cohesion": 0.427,
+      "family_size": 8,
+      "key_share": 0.875,
+      "source": "family"
+    },
     "angular-aria": {
       "brand": "angular",
       "brand_share": 1.0,
-      "cohesion": 0.412,
-      "family_size": 9,
-      "key_share": 0.556,
+      "cohesion": 0.427,
+      "family_size": 8,
+      "key_share": 0.875,
       "source": "family"
     },
-    "angular-cli": {
+    "angular-formly": {
       "brand": "angular",
       "brand_share": 1.0,
-      "cohesion": 0.412,
-      "family_size": 9,
-      "key_share": 0.556,
+      "cohesion": 0.427,
+      "family_size": 8,
+      "key_share": 0.875,
       "source": "family"
     },
-    "angular-code-input": {
+    "angular-mocks": {
       "brand": "angular",
       "brand_share": 1.0,
-      "cohesion": 0.412,
-      "family_size": 9,
-      "key_share": 0.556,
+      "cohesion": 0.427,
+      "family_size": 8,
+      "key_share": 0.875,
+      "source": "family"
+    },
+    "angular-route": {
+      "brand": "angular",
+      "brand_share": 1.0,
+      "cohesion": 0.427,
+      "family_size": 8,
+      "key_share": 0.875,
+      "source": "family"
+    },
+    "angular-ui-router": {
+      "brand": "angular",
+      "brand_share": 1.0,
+      "cohesion": 0.427,
+      "family_size": 8,
+      "key_share": 0.875,
       "source": "family"
     },
     "angular2": {
       "brand": "angular",
       "brand_share": 1.0,
-      "cohesion": 0.412,
-      "family_size": 9,
-      "key_share": 0.556,
+      "cohesion": 0.427,
+      "family_size": 8,
+      "key_share": 0.875,
       "source": "family"
     },
-    "autoprefixer-rails": {
+    "autoprefixer-core": {
       "brand": "autoprefixer",
       "brand_share": 1.0,
-      "cohesion": 0.602,
-      "family_size": 5,
-      "key_share": 0.4,
+      "cohesion": 0.731,
+      "family_size": 3,
+      "key_share": 1.0,
       "source": "family"
     },
-    "blackrock": {
-      "brand": "black",
-      "brand_share": 0.667,
-      "cohesion": 0.423,
+    "autoprefixer-stylus": {
+      "brand": "autoprefixer",
+      "brand_share": 1.0,
+      "cohesion": 0.731,
       "family_size": 3,
-      "key_share": 0.333,
+      "key_share": 1.0,
       "source": "family"
     },
     "bootstrap-sass": {
       "brand": "bootstrap",
       "brand_share": 1.0,
-      "cohesion": 0.629,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
-    "buffer-fill": {
-      "brand": "buffer",
-      "brand_share": 1.0,
-      "cohesion": 0.494,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "buffer-from": {
-      "brand": "buffer",
-      "brand_share": 1.0,
-      "cohesion": 0.494,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "buffer-xor": {
-      "brand": "buffer",
-      "brand_share": 1.0,
-      "cohesion": 0.494,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "canvaskit-wasm": {
-      "brand": "canvas",
-      "brand_share": 1.0,
-      "cohesion": 0.42,
-      "family_size": 3,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "cocoa": {
-      "brand": "cocoapods",
-      "brand_share": 1.0,
-      "cohesion": 0.546,
-      "family_size": 11,
-      "key_share": 0.909,
-      "source": "family"
-    },
-    "cocoapods-core": {
-      "brand": "cocoapods",
-      "brand_share": 1.0,
-      "cohesion": 0.546,
-      "family_size": 11,
-      "key_share": 0.909,
-      "source": "family"
-    },
-    "cocoapods-deintegrate": {
-      "brand": "cocoapods",
-      "brand_share": 1.0,
-      "cohesion": 0.546,
-      "family_size": 11,
-      "key_share": 0.909,
-      "source": "family"
-    },
-    "cocoapods-downloader": {
-      "brand": "cocoapods",
-      "brand_share": 1.0,
-      "cohesion": 0.546,
-      "family_size": 11,
-      "key_share": 0.909,
-      "source": "family"
-    },
-    "cocoapods-plugins": {
-      "brand": "cocoapods",
-      "brand_share": 1.0,
-      "cohesion": 0.546,
-      "family_size": 11,
-      "key_share": 0.909,
-      "source": "family"
-    },
-    "cocoapods-search": {
-      "brand": "cocoapods",
-      "brand_share": 1.0,
-      "cohesion": 0.546,
-      "family_size": 11,
-      "key_share": 0.909,
-      "source": "family"
-    },
-    "cocoapods-stats": {
-      "brand": "cocoapods",
-      "brand_share": 1.0,
-      "cohesion": 0.546,
-      "family_size": 11,
-      "key_share": 0.909,
-      "source": "family"
-    },
-    "cocoapods-trunk": {
-      "brand": "cocoapods",
-      "brand_share": 1.0,
-      "cohesion": 0.546,
-      "family_size": 11,
-      "key_share": 0.909,
-      "source": "family"
-    },
-    "cocoapods-try": {
-      "brand": "cocoapods",
-      "brand_share": 1.0,
-      "cohesion": 0.546,
-      "family_size": 11,
-      "key_share": 0.909,
-      "source": "family"
-    },
-    "container": {
-      "brand": "containerd",
-      "brand_share": 1.0,
-      "cohesion": 0.615,
-      "family_size": 3,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "contentful-cli": {
-      "brand": "contentful",
-      "brand_share": 1.0,
-      "cohesion": 0.563,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
-    "contentful-import": {
-      "brand": "contentful",
-      "brand_share": 1.0,
-      "cohesion": 0.563,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
-    "contentful_middleman": {
-      "brand": "contentful",
-      "brand_share": 1.0,
-      "cohesion": 0.563,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
-    "cypress-io/github-action": {
-      "brand": "cypress",
-      "brand_share": 0.75,
-      "cohesion": 0.363,
-      "family_size": 4,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "cypress-plugin-steps": {
-      "brand": "cypress",
-      "brand_share": 0.75,
-      "cohesion": 0.363,
-      "family_size": 4,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "django-redis": {
-      "brand": "django",
-      "brand_share": 1.0,
-      "cohesion": 0.509,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "django-reversion": {
-      "brand": "django",
-      "brand_share": 1.0,
-      "cohesion": 0.509,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "dockercfg": {
-      "brand": "docker",
-      "brand_share": 1.0,
-      "cohesion": 0.446,
-      "family_size": 6,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "dockerode": {
-      "brand": "docker",
-      "brand_share": 1.0,
-      "cohesion": 0.446,
-      "family_size": 6,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "dotenv-cli": {
-      "brand": "dotenv",
-      "brand_share": 0.833,
-      "cohesion": 0.352,
-      "family_size": 6,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "dotenvy": {
-      "brand": "dotenv",
-      "brand_share": 0.833,
-      "cohesion": 0.352,
-      "family_size": 6,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "drizzle orm": {
-      "brand": "drizzle",
-      "brand_share": 0.8,
-      "cohesion": 0.433,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "family"
-    },
-    "drizzle-kit": {
-      "brand": "drizzle",
-      "brand_share": 0.8,
-      "cohesion": 0.433,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "family"
-    },
-    "drizzle-react": {
-      "brand": "drizzle",
-      "brand_share": 0.8,
-      "cohesion": 0.433,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "family"
-    },
-    "electron-log": {
-      "brand": "electron",
-      "brand_share": 1.0,
-      "cohesion": 0.537,
+      "cohesion": 0.58,
       "family_size": 3,
       "key_share": 0.667,
       "source": "family"
     },
-    "eslint-parser": {
-      "brand": "eslint",
+    "buffer-to-arraybuffer": {
+      "brand": "buffer",
       "brand_share": 1.0,
-      "cohesion": 0.417,
-      "family_size": 7,
-      "key_share": 0.571,
-      "source": "family"
-    },
-    "eslint-plugin": {
-      "brand": "eslint",
-      "brand_share": 1.0,
-      "cohesion": 0.417,
-      "family_size": 7,
-      "key_share": 0.571,
-      "source": "family"
-    },
-    "eslint-utils": {
-      "brand": "eslint",
-      "brand_share": 1.0,
-      "cohesion": 0.417,
-      "family_size": 7,
-      "key_share": 0.571,
-      "source": "family"
-    },
-    "ethereum-waffle": {
-      "brand": "ethereum",
-      "brand_share": 0.75,
-      "cohesion": 0.581,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
-    "express-ws": {
-      "brand": "express",
-      "brand_share": 1.0,
-      "cohesion": 0.601,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
-    "fake": {
-      "brand": "faker",
-      "brand_share": 1.0,
-      "cohesion": 0.481,
+      "cohesion": 0.452,
       "family_size": 5,
       "key_share": 0.4,
       "source": "family"
     },
-    "fastapi-pagination": {
-      "brand": "fastapi",
-      "brand_share": 0.667,
-      "cohesion": 0.357,
-      "family_size": 3,
-      "key_share": 0.667,
+    "codecov.io": {
+      "brand": "codecov",
+      "brand_share": 0.75,
+      "cohesion": 0.47,
+      "family_size": 4,
+      "key_share": 0.5,
       "source": "family"
     },
-    "fastify-plugin": {
-      "brand": "fastify",
+    "electron-debug": {
+      "brand": "electron",
       "brand_share": 1.0,
-      "cohesion": 0.46,
-      "family_size": 3,
-      "key_share": 0.667,
+      "cohesion": 0.537,
+      "family_size": 4,
+      "key_share": 1.0,
       "source": "family"
     },
-    "ffmpeg-static": {
-      "brand": "ffmpeg",
+    "electron-dl": {
+      "brand": "electron",
       "brand_share": 1.0,
-      "cohesion": 0.397,
+      "cohesion": 0.537,
+      "family_size": 4,
+      "key_share": 1.0,
+      "source": "family"
+    },
+    "electron-util": {
+      "brand": "electron",
+      "brand_share": 1.0,
+      "cohesion": 0.537,
+      "family_size": 4,
+      "key_share": 1.0,
+      "source": "family"
+    },
+    "esbuild-register": {
+      "brand": "esbuild",
+      "brand_share": 0.6,
+      "cohesion": 0.388,
       "family_size": 5,
       "key_share": 0.6,
       "source": "family"
     },
-    "flate2": {
-      "brand": "flat",
-      "brand_share": 1.0,
-      "cohesion": 0.387,
-      "family_size": 3,
-      "key_share": 0.333,
+    "esbuild-wasm": {
+      "brand": "esbuild",
+      "brand_share": 0.6,
+      "cohesion": 0.388,
+      "family_size": 5,
+      "key_share": 0.6,
       "source": "family"
     },
-    "flatted": {
-      "brand": "flat",
-      "brand_share": 1.0,
-      "cohesion": 0.387,
-      "family_size": 3,
-      "key_share": 0.333,
+    "express-jwt": {
+      "brand": "express",
+      "brand_share": 0.5,
+      "cohesion": 0.304,
+      "family_size": 6,
+      "key_share": 0.667,
       "source": "family"
     },
-    "flyway-core": {
-      "brand": "flyway",
-      "brand_share": 1.0,
-      "cohesion": 0.669,
-      "family_size": 4,
-      "key_share": 1.0,
+    "express-messages": {
+      "brand": "express",
+      "brand_share": 0.5,
+      "cohesion": 0.304,
+      "family_size": 6,
+      "key_share": 0.667,
       "source": "family"
     },
-    "flyway-test": {
-      "brand": "flyway",
-      "brand_share": 1.0,
-      "cohesion": 0.669,
-      "family_size": 4,
-      "key_share": 1.0,
+    "express-session": {
+      "brand": "express",
+      "brand_share": 0.5,
+      "cohesion": 0.304,
+      "family_size": 6,
+      "key_share": 0.667,
       "source": "family"
     },
-    "gatsby-cli": {
-      "brand": "gatsby",
-      "brand_share": 1.0,
-      "cohesion": 0.593,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "gatsby-link": {
-      "brand": "gatsby",
-      "brand_share": 1.0,
-      "cohesion": 0.593,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "gradle/actions": {
-      "brand": "gradle",
+    "graphql-got": {
+      "brand": "graphql",
       "brand_share": 0.75,
-      "cohesion": 0.491,
+      "cohesion": 0.522,
       "family_size": 4,
       "key_share": 0.75,
       "source": "family"
     },
-    "graphql-client": {
+    "graphql-tag": {
       "brand": "graphql",
-      "brand_share": 0.8,
-      "cohesion": 0.585,
-      "family_size": 5,
-      "key_share": 0.8,
-      "source": "family"
-    },
-    "graphql-core": {
-      "brand": "graphql",
-      "brand_share": 0.8,
-      "cohesion": 0.585,
-      "family_size": 5,
-      "key_share": 0.8,
-      "source": "family"
-    },
-    "grpc-js": {
-      "brand": "grpc",
-      "brand_share": 1.0,
-      "cohesion": 0.435,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "grunt-css": {
-      "brand": "grunt",
-      "brand_share": 1.0,
-      "cohesion": 0.398,
-      "family_size": 8,
-      "key_share": 0.875,
-      "source": "family"
-    },
-    "grunt-git": {
-      "brand": "grunt",
-      "brand_share": 1.0,
-      "cohesion": 0.398,
-      "family_size": 8,
-      "key_share": 0.875,
-      "source": "family"
-    },
-    "grunt-git-authors": {
-      "brand": "grunt",
-      "brand_share": 1.0,
-      "cohesion": 0.398,
-      "family_size": 8,
-      "key_share": 0.875,
-      "source": "family"
-    },
-    "grunt-html": {
-      "brand": "grunt",
-      "brand_share": 1.0,
-      "cohesion": 0.398,
-      "family_size": 8,
-      "key_share": 0.875,
-      "source": "family"
-    },
-    "grunt-junit": {
-      "brand": "grunt",
-      "brand_share": 1.0,
-      "cohesion": 0.398,
-      "family_size": 8,
-      "key_share": 0.875,
-      "source": "family"
-    },
-    "gstreamer-app": {
-      "brand": "gstreamer",
       "brand_share": 0.75,
-      "cohesion": 0.321,
+      "cohesion": 0.522,
       "family_size": 4,
-      "key_share": 0.5,
+      "key_share": 0.75,
       "source": "family"
     },
-    "hardhat-contract-sizer": {
-      "brand": "hardhat",
-      "brand_share": 1.0,
-      "cohesion": 0.517,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "hardhat-ethers": {
-      "brand": "hardhat",
-      "brand_share": 1.0,
-      "cohesion": 0.517,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "hardhat-etherscan": {
-      "brand": "hardhat",
-      "brand_share": 1.0,
-      "cohesion": 0.517,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "hardhat-waffle": {
-      "brand": "hardhat",
-      "brand_share": 1.0,
-      "cohesion": 0.517,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "huggingface-hub": {
-      "brand": "huggingface",
-      "brand_share": 1.0,
-      "cohesion": 0.556,
+    "grpc-gateway": {
+      "brand": "grpc",
+      "brand_share": 0.667,
+      "cohesion": 0.304,
       "family_size": 3,
-      "key_share": 0.333,
+      "key_share": 0.667,
       "source": "family"
     },
-    "huggingface_hub": {
-      "brand": "huggingface",
+    "i18next-browser-languagedetector": {
+      "brand": "i18next",
       "brand_share": 1.0,
-      "cohesion": 0.556,
+      "cohesion": 0.363,
       "family_size": 3,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "i18next-cli": {
-      "brand": "i18next",
-      "brand_share": 1.0,
-      "cohesion": 0.577,
-      "family_size": 4,
       "key_share": 1.0,
       "source": "family"
     },
-    "i18next-icu": {
+    "i18next-xhr-backend": {
       "brand": "i18next",
       "brand_share": 1.0,
-      "cohesion": 0.577,
-      "family_size": 4,
+      "cohesion": 0.363,
+      "family_size": 3,
       "key_share": 1.0,
-      "source": "family"
-    },
-    "i18next-parser": {
-      "brand": "i18next",
-      "brand_share": 1.0,
-      "cohesion": 0.577,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "instagram-node": {
-      "brand": "instagram",
-      "brand_share": 1.0,
-      "cohesion": 0.548,
-      "family_size": 4,
-      "key_share": 0.5,
       "source": "family"
     },
     "jasmine-core": {
       "brand": "jasmine",
-      "brand_share": 0.875,
-      "cohesion": 0.353,
-      "family_size": 8,
-      "key_share": 0.375,
+      "brand_share": 1.0,
+      "cohesion": 0.505,
+      "family_size": 3,
+      "key_share": 1.0,
       "source": "family"
     },
-    "jasmine-spec-reporter": {
+    "jasmine-terminal-reporter": {
       "brand": "jasmine",
-      "brand_share": 0.875,
-      "cohesion": 0.353,
-      "family_size": 8,
-      "key_share": 0.375,
-      "source": "family"
-    },
-    "jquery-rails": {
-      "brand": "jquery",
       "brand_share": 1.0,
-      "cohesion": 0.478,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
-    "jquery-ui": {
-      "brand": "jquery",
-      "brand_share": 1.0,
-      "cohesion": 0.478,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
-    "junit-bom": {
-      "brand": "junit",
-      "brand_share": 1.0,
-      "cohesion": 0.673,
+      "cohesion": 0.505,
       "family_size": 3,
       "key_share": 1.0,
       "source": "family"
     },
-    "kotlin-test": {
-      "brand": "kotlin",
-      "brand_share": 0.6,
-      "cohesion": 0.467,
+    "jekyll-archives": {
+      "brand": "jekyll",
+      "brand_share": 1.0,
+      "cohesion": 0.442,
       "family_size": 5,
-      "key_share": 0.8,
-      "source": "family"
-    },
-    "kotlin-test-junit": {
-      "brand": "kotlin",
-      "brand_share": 0.6,
-      "cohesion": 0.467,
-      "family_size": 5,
-      "key_share": 0.8,
-      "source": "family"
-    },
-    "kotlin-test-junit5": {
-      "brand": "kotlin",
-      "brand_share": 0.6,
-      "cohesion": 0.467,
-      "family_size": 5,
-      "key_share": 0.8,
-      "source": "family"
-    },
-    "langchain-openrouter": {
-      "brand": "langchain",
-      "brand_share": 0.75,
-      "cohesion": 0.614,
-      "family_size": 4,
       "key_share": 1.0,
       "source": "family"
     },
-    "langchain-qdrant": {
-      "brand": "langchain",
-      "brand_share": 0.75,
-      "cohesion": 0.614,
-      "family_size": 4,
+    "jekyll-feed": {
+      "brand": "jekyll",
+      "brand_share": 1.0,
+      "cohesion": 0.442,
+      "family_size": 5,
       "key_share": 1.0,
       "source": "family"
     },
-    "leaflet.heat": {
-      "brand": "leaflet",
+    "jekyll-menus": {
+      "brand": "jekyll",
       "brand_share": 1.0,
-      "cohesion": 0.524,
-      "family_size": 3,
-      "key_share": 0.333,
+      "cohesion": 0.442,
+      "family_size": 5,
+      "key_share": 1.0,
       "source": "family"
     },
-    "livekit-agents": {
-      "brand": "livekit",
+    "jekyll-tagging": {
+      "brand": "jekyll",
       "brand_share": 1.0,
-      "cohesion": 0.517,
-      "family_size": 8,
-      "key_share": 0.875,
+      "cohesion": 0.442,
+      "family_size": 5,
+      "key_share": 1.0,
       "source": "family"
     },
-    "livekit-api": {
-      "brand": "livekit",
-      "brand_share": 1.0,
-      "cohesion": 0.517,
-      "family_size": 8,
-      "key_share": 0.875,
-      "source": "family"
-    },
-    "livekit-plugins-openai": {
-      "brand": "livekit",
-      "brand_share": 1.0,
-      "cohesion": 0.517,
-      "family_size": 8,
-      "key_share": 0.875,
-      "source": "family"
-    },
-    "livekit-plugins-silero": {
-      "brand": "livekit",
-      "brand_share": 1.0,
-      "cohesion": 0.517,
-      "family_size": 8,
-      "key_share": 0.875,
-      "source": "family"
-    },
-    "livekit-server": {
-      "brand": "livekit",
-      "brand_share": 1.0,
-      "cohesion": 0.517,
-      "family_size": 8,
-      "key_share": 0.875,
-      "source": "family"
-    },
-    "livekit_api": {
-      "brand": "livekit",
-      "brand_share": 1.0,
-      "cohesion": 0.517,
-      "family_size": 8,
-      "key_share": 0.875,
-      "source": "family"
-    },
-    "markdown-it-anchor": {
+    "markdown-extensions": {
       "brand": "markdown",
-      "brand_share": 0.933,
-      "cohesion": 0.357,
-      "family_size": 15,
-      "key_share": 0.533,
-      "source": "family"
-    },
-    "markdown-it-checkbox": {
-      "brand": "markdown",
-      "brand_share": 0.933,
-      "cohesion": 0.357,
-      "family_size": 15,
-      "key_share": 0.533,
-      "source": "family"
-    },
-    "markdown-it-footnote": {
-      "brand": "markdown",
-      "brand_share": 0.933,
-      "cohesion": 0.357,
-      "family_size": 15,
-      "key_share": 0.533,
-      "source": "family"
-    },
-    "markdown-it-plantuml": {
-      "brand": "markdown",
-      "brand_share": 0.933,
-      "cohesion": 0.357,
-      "family_size": 15,
-      "key_share": 0.533,
-      "source": "family"
-    },
-    "markdown-it-py": {
-      "brand": "markdown",
-      "brand_share": 0.933,
-      "cohesion": 0.357,
-      "family_size": 15,
-      "key_share": 0.533,
-      "source": "family"
-    },
-    "markdown-table": {
-      "brand": "markdown",
-      "brand_share": 0.933,
-      "cohesion": 0.357,
-      "family_size": 15,
-      "key_share": 0.533,
-      "source": "family"
-    },
-    "markdownify": {
-      "brand": "markdown",
-      "brand_share": 0.933,
-      "cohesion": 0.357,
-      "family_size": 15,
-      "key_share": 0.533,
-      "source": "family"
-    },
-    "milvus-sdk-java": {
-      "brand": "milvus",
       "brand_share": 1.0,
-      "cohesion": 0.489,
-      "family_size": 3,
+      "cohesion": 0.464,
+      "family_size": 6,
       "key_share": 0.667,
       "source": "family"
     },
-    "modals": {
-      "brand": "modal",
-      "brand_share": 0.667,
-      "cohesion": 0.385,
-      "family_size": 3,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "mysqlclient": {
-      "brand": "mysql",
+    "markdown-it": {
+      "brand": "markdown",
       "brand_share": 1.0,
-      "cohesion": 0.527,
-      "family_size": 4,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "neon-cli": {
-      "brand": "neon",
-      "brand_share": 1.0,
-      "cohesion": 0.406,
-      "family_size": 3,
+      "cohesion": 0.464,
+      "family_size": 6,
       "key_share": 0.667,
       "source": "family"
     },
-    "neonize": {
-      "brand": "neon",
+    "markdown-pdf": {
+      "brand": "markdown",
       "brand_share": 1.0,
-      "cohesion": 0.406,
-      "family_size": 3,
+      "cohesion": 0.464,
+      "family_size": 6,
       "key_share": 0.667,
       "source": "family"
     },
-    "nextjs-toploader": {
-      "brand": "nextjs",
+    "markdownlint-cli": {
+      "brand": "markdown",
+      "brand_share": 1.0,
+      "cohesion": 0.464,
+      "family_size": 6,
+      "key_share": 0.667,
+      "source": "family"
+    },
+    "nextra-theme-docs": {
+      "brand": "nextra",
       "brand_share": 1.0,
       "cohesion": 0.354,
-      "family_size": 5,
-      "key_share": 0.4,
+      "family_size": 4,
+      "key_share": 0.5,
       "source": "family"
     },
-    "ollama-ai-provider-v2": {
-      "brand": "ollama",
-      "brand_share": 0.8,
-      "cohesion": 0.355,
-      "family_size": 5,
-      "key_share": 0.8,
-      "source": "family"
-    },
-    "ollama-spring-boot": {
-      "brand": "ollama",
-      "brand_share": 0.8,
-      "cohesion": 0.355,
-      "family_size": 5,
-      "key_share": 0.8,
-      "source": "family"
-    },
-    "openapi / swagger": {
-      "brand": "openapi",
-      "brand_share": 0.8,
-      "cohesion": 0.606,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "family"
-    },
-    "openapi-core": {
-      "brand": "openapi",
-      "brand_share": 0.8,
-      "cohesion": 0.606,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "family"
-    },
-    "openapi3": {
-      "brand": "openapi",
-      "brand_share": 0.8,
-      "cohesion": 0.606,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "family"
-    },
-    "oracle-xe": {
-      "brand": "oracle",
+    "oauth-1.0a": {
+      "brand": "oauth",
       "brand_share": 1.0,
-      "cohesion": 0.576,
+      "cohesion": 0.496,
       "family_size": 3,
       "key_share": 0.667,
       "source": "family"
     },
-    "oracledb": {
-      "brand": "oracle",
+    "oauth2": {
+      "brand": "oauth",
       "brand_share": 1.0,
-      "cohesion": 0.576,
+      "cohesion": 0.496,
       "family_size": 3,
       "key_share": 0.667,
-      "source": "family"
-    },
-    "passport-github": {
-      "brand": "passport",
-      "brand_share": 1.0,
-      "cohesion": 0.462,
-      "family_size": 12,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "passport-github2": {
-      "brand": "passport",
-      "brand_share": 1.0,
-      "cohesion": 0.462,
-      "family_size": 12,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "passport-jwt": {
-      "brand": "passport",
-      "brand_share": 1.0,
-      "cohesion": 0.462,
-      "family_size": 12,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "passport-local": {
-      "brand": "passport",
-      "brand_share": 1.0,
-      "cohesion": 0.462,
-      "family_size": 12,
-      "key_share": 0.5,
       "source": "family"
     },
     "playwright-core": {
       "brand": "playwright",
       "brand_share": 1.0,
-      "cohesion": 0.317,
-      "family_size": 9,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "playwright-extra": {
-      "brand": "playwright",
-      "brand_share": 1.0,
-      "cohesion": 0.317,
-      "family_size": 9,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "plotly.js": {
-      "brand": "plotly",
-      "brand_share": 1.0,
-      "cohesion": 0.531,
+      "cohesion": 0.605,
       "family_size": 3,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "postcss-loader": {
-      "brand": "postcss",
-      "brand_share": 0.5,
-      "cohesion": 0.369,
-      "family_size": 6,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "postcss-url": {
-      "brand": "postcss",
-      "brand_share": 0.5,
-      "cohesion": 0.369,
-      "family_size": 6,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "postgres": {
-      "brand": "postgresql",
-      "brand_share": 1.0,
-      "cohesion": 0.696,
-      "family_size": 4,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "posthog-js": {
-      "brand": "posthog",
-      "brand_share": 0.75,
-      "cohesion": 0.536,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "posthog-node": {
-      "brand": "posthog",
-      "brand_share": 0.75,
-      "cohesion": 0.536,
-      "family_size": 4,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "pre-commit/action": {
-      "brand": "precommit",
-      "brand_share": 0.75,
-      "cohesion": 0.303,
-      "family_size": 4,
-      "key_share": 0.5,
+      "key_share": 0.667,
       "source": "family"
     },
     "prettier-eslint": {
       "brand": "prettier",
       "brand_share": 1.0,
-      "cohesion": 0.654,
+      "cohesion": 0.663,
+      "family_size": 3,
+      "key_share": 1.0,
+      "source": "family"
+    },
+    "prettier-eslint-cli": {
+      "brand": "prettier",
+      "brand_share": 1.0,
+      "cohesion": 0.663,
+      "family_size": 3,
+      "key_share": 1.0,
+      "source": "family"
+    },
+    "puppeteer-core": {
+      "brand": "puppeteer",
+      "brand_share": 1.0,
+      "cohesion": 0.444,
       "family_size": 4,
       "key_share": 0.75,
       "source": "family"
     },
-    "python-docx": {
-      "brand": "python",
-      "brand_share": 0.857,
-      "cohesion": 0.372,
+    "redux-thunk": {
+      "brand": "redux",
+      "brand_share": 1.0,
+      "cohesion": 0.336,
+      "family_size": 3,
+      "key_share": 0.667,
+      "source": "family"
+    },
+    "remark-lint": {
+      "brand": "remark",
+      "brand_share": 1.0,
+      "cohesion": 0.322,
+      "family_size": 7,
+      "key_share": 0.857,
+      "source": "family"
+    },
+    "remark-lint-double-link": {
+      "brand": "remark",
+      "brand_share": 1.0,
+      "cohesion": 0.322,
+      "family_size": 7,
+      "key_share": 0.857,
+      "source": "family"
+    },
+    "remark-lint-link-title-style": {
+      "brand": "remark",
+      "brand_share": 1.0,
+      "cohesion": 0.322,
+      "family_size": 7,
+      "key_share": 0.857,
+      "source": "family"
+    },
+    "remark-lint-rule-style": {
+      "brand": "remark",
+      "brand_share": 1.0,
+      "cohesion": 0.322,
+      "family_size": 7,
+      "key_share": 0.857,
+      "source": "family"
+    },
+    "remark-lint-strong-marker": {
+      "brand": "remark",
+      "brand_share": 1.0,
+      "cohesion": 0.322,
+      "family_size": 7,
+      "key_share": 0.857,
+      "source": "family"
+    },
+    "remix-auth-form": {
+      "brand": "remix",
+      "brand_share": 0.8,
+      "cohesion": 0.499,
+      "family_size": 5,
+      "key_share": 1.0,
+      "source": "family"
+    },
+    "remix-auth-github": {
+      "brand": "remix",
+      "brand_share": 0.8,
+      "cohesion": 0.499,
+      "family_size": 5,
+      "key_share": 1.0,
+      "source": "family"
+    },
+    "sphinx-rtd-theme": {
+      "brand": "sphinx",
+      "brand_share": 1.0,
+      "cohesion": 0.412,
+      "family_size": 7,
+      "key_share": 0.714,
+      "source": "family"
+    },
+    "sphinxcontrib-applehelp": {
+      "brand": "sphinx",
+      "brand_share": 1.0,
+      "cohesion": 0.412,
+      "family_size": 7,
+      "key_share": 0.714,
+      "source": "family"
+    },
+    "sphinxcontrib-devhelp": {
+      "brand": "sphinx",
+      "brand_share": 1.0,
+      "cohesion": 0.412,
+      "family_size": 7,
+      "key_share": 0.714,
+      "source": "family"
+    },
+    "sphinxcontrib-htmlhelp": {
+      "brand": "sphinx",
+      "brand_share": 1.0,
+      "cohesion": 0.412,
+      "family_size": 7,
+      "key_share": 0.714,
+      "source": "family"
+    },
+    "sphinxcontrib-qthelp": {
+      "brand": "sphinx",
+      "brand_share": 1.0,
+      "cohesion": 0.412,
+      "family_size": 7,
+      "key_share": 0.714,
+      "source": "family"
+    },
+    "sphinxcontrib-serializinghtml": {
+      "brand": "sphinx",
+      "brand_share": 1.0,
+      "cohesion": 0.412,
+      "family_size": 7,
+      "key_share": 0.714,
+      "source": "family"
+    },
+    "sqlite-kvs": {
+      "brand": "sqlite",
+      "brand_share": 0.714,
+      "cohesion": 0.345,
       "family_size": 7,
       "key_share": 0.429,
       "source": "family"
     },
-    "python-dotenv": {
-      "brand": "python",
-      "brand_share": 0.857,
-      "cohesion": 0.372,
+    "sqlite3": {
+      "brand": "sqlite",
+      "brand_share": 0.714,
+      "cohesion": 0.345,
       "family_size": 7,
       "key_share": 0.429,
-      "source": "family"
-    },
-    "remark-cli": {
-      "brand": "remark",
-      "brand_share": 1.0,
-      "cohesion": 0.384,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
-    "remark-code-hook": {
-      "brand": "remark",
-      "brand_share": 1.0,
-      "cohesion": 0.384,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
-    "rustix": {
-      "brand": "rust",
-      "brand_share": 0.8,
-      "cohesion": 0.308,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "family"
-    },
-    "rustls-pki-types": {
-      "brand": "rust",
-      "brand_share": 0.8,
-      "cohesion": 0.308,
-      "family_size": 5,
-      "key_share": 0.4,
-      "source": "family"
-    },
-    "selenium-server": {
-      "brand": "selenium",
-      "brand_share": 1.0,
-      "cohesion": 0.566,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "selenium-webdriver": {
-      "brand": "selenium",
-      "brand_share": 1.0,
-      "cohesion": 0.566,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "slack-bolt": {
-      "brand": "slack",
-      "brand_share": 1.0,
-      "cohesion": 0.471,
-      "family_size": 3,
-      "key_share": 0.667,
-      "source": "family"
-    },
-    "slack_bolt": {
-      "brand": "slack",
-      "brand_share": 1.0,
-      "cohesion": 0.471,
-      "family_size": 3,
-      "key_share": 0.667,
-      "source": "family"
-    },
-    "snyk/actions": {
-      "brand": "snyk",
-      "brand_share": 1.0,
-      "cohesion": 0.498,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "snyk/actions/node": {
-      "brand": "snyk",
-      "brand_share": 1.0,
-      "cohesion": 0.498,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "streamlit-option-menu": {
-      "brand": "streamlit",
-      "brand_share": 1.0,
-      "cohesion": 0.401,
-      "family_size": 3,
-      "key_share": 0.667,
-      "source": "family"
-    },
-    "stripe-js": {
-      "brand": "stripe",
-      "brand_share": 1.0,
-      "cohesion": 0.605,
-      "family_size": 5,
-      "key_share": 1.0,
       "source": "family"
     },
     "stylelint-config-standard": {
       "brand": "stylelint",
-      "brand_share": 0.6,
-      "cohesion": 0.413,
-      "family_size": 5,
-      "key_share": 0.6,
+      "brand_share": 0.667,
+      "cohesion": 0.333,
+      "family_size": 6,
+      "key_share": 0.667,
       "source": "family"
     },
-    "stylelint-config-standard-scss": {
+    "stylelint-config-xo": {
       "brand": "stylelint",
-      "brand_share": 0.6,
-      "cohesion": 0.413,
-      "family_size": 5,
-      "key_share": 0.6,
+      "brand_share": 0.667,
+      "cohesion": 0.333,
+      "family_size": 6,
+      "key_share": 0.667,
       "source": "family"
     },
-    "supabase-js": {
-      "brand": "supabase",
-      "brand_share": 1.0,
-      "cohesion": 0.834,
-      "family_size": 3,
-      "key_share": 1.0,
+    "stylelint-config-xo-scss": {
+      "brand": "stylelint",
+      "brand_share": 0.667,
+      "cohesion": 0.333,
+      "family_size": 6,
+      "key_share": 0.667,
       "source": "family"
     },
     "svelte-check": {
       "brand": "svelte",
-      "brand_share": 0.75,
-      "cohesion": 0.355,
-      "family_size": 4,
-      "key_share": 0.5,
+      "brand_share": 1.0,
+      "cohesion": 0.389,
+      "family_size": 8,
+      "key_share": 0.625,
+      "source": "family"
+    },
+    "svelte-loader": {
+      "brand": "svelte",
+      "brand_share": 1.0,
+      "cohesion": 0.389,
+      "family_size": 8,
+      "key_share": 0.625,
+      "source": "family"
+    },
+    "svelte-three": {
+      "brand": "svelte",
+      "brand_share": 1.0,
+      "cohesion": 0.389,
+      "family_size": 8,
+      "key_share": 0.625,
+      "source": "family"
+    },
+    "svelte-undo": {
+      "brand": "svelte",
+      "brand_share": 1.0,
+      "cohesion": 0.389,
+      "family_size": 8,
+      "key_share": 0.625,
+      "source": "family"
+    },
+    "svelte2dts": {
+      "brand": "svelte",
+      "brand_share": 1.0,
+      "cohesion": 0.389,
+      "family_size": 8,
+      "key_share": 0.625,
+      "source": "family"
+    },
+    "svelte2tsx": {
+      "brand": "svelte",
+      "brand_share": 1.0,
+      "cohesion": 0.389,
+      "family_size": 8,
+      "key_share": 0.625,
       "source": "family"
     },
     "sveltekit": {
       "brand": "svelte",
-      "brand_share": 0.75,
-      "cohesion": 0.355,
-      "family_size": 4,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "tailwindcss-safe-area": {
-      "brand": "tailwindcss",
-      "brand_share": 0.857,
-      "cohesion": 0.303,
-      "family_size": 7,
-      "key_share": 0.429,
-      "source": "family"
-    },
-    "telegram-bot": {
-      "brand": "telegram",
       "brand_share": 1.0,
-      "cohesion": 0.612,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "family"
-    },
-    "telegram-bot-api": {
-      "brand": "telegram",
-      "brand_share": 1.0,
-      "cohesion": 0.612,
-      "family_size": 5,
-      "key_share": 0.6,
-      "source": "family"
-    },
-    "tensorflow-estimator": {
-      "brand": "tensorflow",
-      "brand_share": 1.0,
-      "cohesion": 0.556,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "tensorflow-load-csv": {
-      "brand": "tensorflow",
-      "brand_share": 1.0,
-      "cohesion": 0.556,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "thymeleaf-extras-springsecurity4": {
-      "brand": "thymeleaf",
-      "brand_share": 0.667,
-      "cohesion": 0.519,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "thymeleaf-extras-springsecurity5": {
-      "brand": "thymeleaf",
-      "brand_share": 0.667,
-      "cohesion": 0.519,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "thymeleaf-layout-dialect": {
-      "brand": "thymeleaf",
-      "brand_share": 0.667,
-      "cohesion": 0.519,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "thymeleaf-spring5": {
-      "brand": "thymeleaf",
-      "brand_share": 0.667,
-      "cohesion": 0.519,
-      "family_size": 6,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "tomli": {
-      "brand": "toml",
-      "brand_share": 1.0,
-      "cohesion": 0.312,
-      "family_size": 6,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "tomli-w": {
-      "brand": "toml",
-      "brand_share": 1.0,
-      "cohesion": 0.312,
-      "family_size": 6,
-      "key_share": 0.333,
-      "source": "family"
-    },
-    "tomlkit": {
-      "brand": "toml",
-      "brand_share": 1.0,
-      "cohesion": 0.312,
-      "family_size": 6,
-      "key_share": 0.333,
+      "cohesion": 0.389,
+      "family_size": 8,
+      "key_share": 0.625,
       "source": "family"
     },
     "ts-node-dev": {
       "brand": "tsnode",
       "brand_share": 1.0,
-      "cohesion": 0.474,
-      "family_size": 3,
-      "key_share": 0.667,
+      "cohesion": 0.326,
+      "family_size": 4,
+      "key_share": 0.5,
       "source": "family"
     },
-    "typescript6": {
+    "typescript-plugin-css-modules": {
       "brand": "typescript",
       "brand_share": 1.0,
-      "cohesion": 0.646,
-      "family_size": 16,
-      "key_share": 0.938,
+      "cohesion": 0.396,
+      "family_size": 5,
+      "key_share": 0.8,
       "source": "family"
     },
-    "vitest-evals": {
-      "brand": "vitest",
+    "vercel ai sdk": {
+      "brand": "vercel",
       "brand_share": 0.75,
-      "cohesion": 0.414,
+      "cohesion": 0.341,
       "family_size": 4,
       "key_share": 0.5,
       "source": "family"
     },
-    "vscode-uri": {
-      "brand": "vscode",
-      "brand_share": 0.667,
-      "cohesion": 0.307,
+    "vercel-sapper": {
+      "brand": "vercel",
+      "brand_share": 0.75,
+      "cohesion": 0.341,
+      "family_size": 4,
+      "key_share": 0.5,
+      "source": "family"
+    },
+    "yaml-rust2": {
+      "brand": "yaml",
+      "brand_share": 1.0,
+      "cohesion": 0.32,
       "family_size": 6,
-      "key_share": 0.5,
+      "key_share": 0.333,
       "source": "family"
     },
-    "vscode_theme": {
-      "brand": "vscode",
-      "brand_share": 0.667,
-      "cohesion": 0.307,
+    "yamlish": {
+      "brand": "yaml",
+      "brand_share": 1.0,
+      "cohesion": 0.32,
       "family_size": 6,
-      "key_share": 0.5,
-      "source": "family"
-    },
-    "vuetify-loader": {
-      "brand": "vuetify",
-      "brand_share": 1.0,
-      "cohesion": 0.428,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
-    "vuetify-markdown-editor": {
-      "brand": "vuetify",
-      "brand_share": 1.0,
-      "cohesion": 0.428,
-      "family_size": 4,
-      "key_share": 0.75,
-      "source": "family"
-    },
-    "wayland-backend": {
-      "brand": "wayland",
-      "brand_share": 1.0,
-      "cohesion": 0.505,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "wayland-cursor": {
-      "brand": "wayland",
-      "brand_share": 1.0,
-      "cohesion": 0.505,
-      "family_size": 3,
-      "key_share": 1.0,
-      "source": "family"
-    },
-    "webpack-cli": {
-      "brand": "webpack",
-      "brand_share": 1.0,
-      "cohesion": 0.727,
-      "family_size": 3,
-      "key_share": 1.0,
+      "key_share": 0.333,
       "source": "family"
     }
   },
   "aliases": {
-    "@android-skills/core": "android",
-    "@angular-devkit/build-angular": "angular",
-    "@ant-design/plots": "antdesign",
-    "@anthropic-ai/bedrock": "anthropic",
-    "@anthropic-ai/claude-agent": "anthropic",
-    "@anthropic-ai/claude-agent-sdk-darwin-arm64": "anthropic",
-    "@anthropic-ai/claude-agent-sdk-darwin-x64": "anthropic",
-    "@anthropic-ai/claude-agent-sdk-linux-arm64": "anthropic",
-    "@anthropic-ai/claude-agent-sdk-linux-arm64-musl": "anthropic",
-    "@anthropic-ai/claude-agent-sdk-linux-x64": "anthropic",
-    "@anthropic-ai/claude-agent-sdk-linux-x64-musl": "anthropic",
-    "@anthropic-ai/claude-agent-sdk-win32-arm64": "anthropic",
-    "@anthropic-ai/claude-agent-sdk-win32-x64": "anthropic",
-    "@anthropic-ai/foundry": "anthropic",
-    "@anthropic-ai/mcpb": "anthropic",
-    "@anthropic-ai/sandbox-runtime": "anthropic",
-    "@anthropic-ai/sdk": "anthropic",
-    "@anthropic-ai/vertex": "anthropic",
-    "@antv/g6": "antv",
-    "@apache-arrow/esnext-esm": "apachearrow",
-    "@apify/tsconfig": "apify",
-    "@auth0/auth0-auth-js": "auth0",
-    "@auth0/auth0-react": "auth0",
-    "@auth0/auth0-spa-js": "auth0",
     "@axe-core/playwright": "playwright",
-    "@azure-rest/core": "azure",
-    "@better-auth/cli": "betterauth",
     "@biomejs/biome": "biome",
-    "@capacitor-community/safe-area": "capacitor",
-    "@capacitor/android": "capacitor",
-    "@capacitor/app": "capacitor",
-    "@capacitor/cli": "capacitor",
-    "@capacitor/core": "capacitor",
-    "@capacitor/docgen": "capacitor",
-    "@capacitor/haptics": "capacitor",
-    "@capacitor/ios": "capacitor",
-    "@capacitor/keyboard": "capacitor",
-    "@capacitor/share": "capacitor",
-    "@capacitor/status-bar": "capacitor",
-    "@clerk/nextjs": "nextjs",
-    "@clerk/themes": "clerk",
+    "@codesandbox/nodebox": "codesandbox",
     "@commitlint/cli": "commitlint",
-    "@commitlint/config-validator": "commitlint",
-    "@commitlint/ensure": "commitlint",
-    "@commitlint/execute-rule": "commitlint",
-    "@commitlint/format": "commitlint",
-    "@commitlint/is-ignored": "commitlint",
-    "@commitlint/lint": "commitlint",
-    "@commitlint/load": "commitlint",
-    "@commitlint/message": "commitlint",
-    "@commitlint/parse": "commitlint",
-    "@commitlint/read": "commitlint",
-    "@commitlint/resolve-extends": "commitlint",
-    "@commitlint/rules": "commitlint",
-    "@commitlint/to-lines": "commitlint",
-    "@commitlint/top-level": "commitlint",
-    "@commitlint/types": "commitlint",
-    "@contentful/rich-text-html-renderer": "contentful",
-    "@cursor-proxy/shared": "cursor",
-    "@deepseek-ai/cordis": "deepseek",
-    "@deepseek-ai/cordis-plugin-group": "deepseek",
-    "@deepseek-ai/cordis-plugin-include": "deepseek",
-    "@deepseek-ai/cordis-plugin-loader": "deepseek",
-    "@deepseek-ai/cordis-plugin-timer": "deepseek",
-    "@deepseek-ai/cosmokit": "deepseek",
-    "@deepseek-ai/dsh": "deepseek",
-    "@deepseek-ai/dsh-agent": "deepseek",
-    "@deepseek-ai/dsh-agent-loop": "deepseek",
-    "@deepseek-ai/dsh-agent-loop-testkit": "deepseek",
-    "@deepseek-ai/dsh-agent-preset-registry": "deepseek",
-    "@deepseek-ai/dsh-app-boot": "deepseek",
-    "@deepseek-ai/dsh-atomic-write": "deepseek",
-    "@deepseek-ai/dsh-attachment": "deepseek",
-    "@deepseek-ai/dsh-brand": "deepseek",
-    "@deepseek-ai/dsh-client-runtime": "deepseek",
-    "@deepseek-ai/dsh-client-ui-slots": "deepseek",
-    "@deepseek-ai/dsh-cmdline": "deepseek",
-    "@deepseek-ai/dsh-command-compact": "deepseek",
-    "@deepseek-ai/dsh-commands": "deepseek",
-    "@deepseek-ai/dsh-compaction-basic": "deepseek",
-    "@deepseek-ai/dsh-compaction-tool-result-pruner": "deepseek",
-    "@deepseek-ai/dsh-cordis-host-runner": "deepseek",
-    "@deepseek-ai/dsh-credentials": "deepseek",
-    "@deepseek-ai/dsh-deepseek-account": "deepseek",
-    "@deepseek-ai/dsh-deepseek-auth": "deepseek",
-    "@deepseek-ai/dsh-fs": "deepseek",
-    "@deepseek-ai/dsh-home-paths": "deepseek",
-    "@deepseek-ai/dsh-host-webserver": "deepseek",
-    "@deepseek-ai/dsh-http-proxy": "deepseek",
-    "@deepseek-ai/dsh-invariants": "deepseek",
-    "@deepseek-ai/dsh-jobs": "deepseek",
-    "@deepseek-ai/dsh-launch-environment": "deepseek",
-    "@deepseek-ai/dsh-llm": "deepseek",
-    "@deepseek-ai/dsh-llm-pi-ai": "deepseek",
-    "@deepseek-ai/dsh-persona": "deepseek",
-    "@deepseek-ai/dsh-plan-mode": "deepseek",
-    "@deepseek-ai/dsh-plugin-manager": "deepseek",
-    "@deepseek-ai/dsh-plugin-market-index": "deepseek",
-    "@deepseek-ai/dsh-ptc-runtime": "deepseek",
-    "@deepseek-ai/dsh-sandbox-policy": "deepseek",
-    "@deepseek-ai/dsh-scope": "deepseek",
-    "@deepseek-ai/dsh-settings": "deepseek",
-    "@deepseek-ai/dsh-skill": "deepseek",
-    "@deepseek-ai/dsh-skill-filesystem": "deepseek",
-    "@deepseek-ai/dsh-storage": "deepseek",
-    "@deepseek-ai/dsh-storage-domain": "deepseek",
-    "@deepseek-ai/dsh-storage-json": "deepseek",
-    "@deepseek-ai/dsh-subprocess": "deepseek",
-    "@deepseek-ai/dsh-system-prompt": "deepseek",
-    "@deepseek-ai/dsh-timeout": "deepseek",
-    "@deepseek-ai/dsh-tool-ask-user": "deepseek",
-    "@deepseek-ai/dsh-tool-cordis": "deepseek",
-    "@deepseek-ai/dsh-tool-fs": "deepseek",
-    "@deepseek-ai/dsh-tool-fs-search": "deepseek",
-    "@deepseek-ai/dsh-tool-goal": "deepseek",
-    "@deepseek-ai/dsh-tool-jobs": "deepseek",
-    "@deepseek-ai/dsh-tool-ralph": "deepseek",
-    "@deepseek-ai/dsh-tool-str-replace-editor": "deepseek",
-    "@deepseek-ai/dsh-tool-subagent": "deepseek",
-    "@deepseek-ai/dsh-tool-todo": "deepseek",
-    "@deepseek-ai/dsh-tool-web": "deepseek",
-    "@deepseek-ai/dsh-tools": "deepseek",
-    "@deepseek-ai/dsh-typert-protocol": "deepseek",
-    "@deepseek-ai/dsh-user-approval": "deepseek",
-    "@deepseek-ai/dsh-user-questions": "deepseek",
-    "@deepseek-ai/dsh-web": "deepseek",
-    "@deepseek-ai/dsh-web-app": "deepseek",
-    "@deepseek-ai/dsh-web-deepseek-api": "deepseek",
-    "@deepseek-ai/dsh-workflow-ptc": "deepseek",
-    "@deepseek-ai/dsh-working-directory": "deepseek",
-    "@deepseek-ai/dsh-workspace": "deepseek",
-    "@deepseek-ai/schemastery": "deepseek",
-    "@deepseek-harness-tui/dsh-tui": "deepseek",
-    "@devops-nodejs-packages/base-monitor": "nodejs",
-    "@devops-nodejs-packages/cipher": "nodejs",
-    "@devops-nodejs-packages/cli": "nodejs",
-    "@docusaurus/core": "docusaurus",
-    "@docusaurus/module-type-aliases": "docusaurus",
-    "@docusaurus/plugin-client-redirects": "docusaurus",
-    "@docusaurus/preset-classic": "docusaurus",
-    "@docusaurus/tsconfig": "docusaurus",
-    "@docusaurus/types": "docusaurus",
-    "@duckdb/duckdb-wasm": "duckdb",
-    "@elastic/elasticsearch": "elasticsearch",
+    "@deepgram/sdk": "deepgram",
+    "@dojo/framework": "framework",
     "@electron-toolkit/eslint-config-ts": "electron",
     "@electron-toolkit/preload": "electron",
     "@electron-toolkit/tsconfig": "electron",
     "@electron-toolkit/utils": "electron",
-    "@electron/osx-sign": "electron",
-    "@electron/rebuild": "electron",
-    "@emailjs/browser": "emailjs",
-    "@esbuild/aix-ppc64": "esbuild",
-    "@esbuild/darwin-arm64": "esbuild",
-    "@esbuild/darwin-x64": "esbuild",
-    "@esbuild/linux-arm": "esbuild",
-    "@esbuild/linux-arm64": "esbuild",
-    "@esbuild/linux-ia32": "esbuild",
-    "@esbuild/linux-loong64": "esbuild",
-    "@esbuild/linux-mips64el": "esbuild",
-    "@esbuild/linux-ppc64": "esbuild",
-    "@esbuild/linux-riscv64": "esbuild",
-    "@esbuild/linux-s390x": "esbuild",
-    "@esbuild/linux-x64": "esbuild",
-    "@esbuild/sunos-x64": "esbuild",
-    "@esbuild/win32-arm64": "esbuild",
-    "@esbuild/win32-ia32": "esbuild",
-    "@esbuild/win32-x64": "esbuild",
+    "@electron/remote": "electron",
+    "@elevenlabs/elevenlabs-js": "elevenlabs",
+    "@elevenlabs/react": "elevenlabs",
+    "@elgato/cli": "elgato",
+    "@esbuild-plugins/node-resolve": "esbuild",
     "@faker-js/faker": "faker",
-    "@feathersjs/adapter-commons": "feathersjs",
-    "@feathersjs/authentication": "feathersjs",
-    "@feathersjs/authentication-client": "feathersjs",
-    "@feathersjs/commons": "feathersjs",
-    "@feathersjs/errors": "feathersjs",
-    "@feathersjs/feathers": "feathersjs",
-    "@feathersjs/hooks": "feathersjs",
-    "@feathersjs/rest-client": "feathersjs",
-    "@feathersjs/schema": "feathersjs",
-    "@feathersjs/socketio-client": "feathersjs",
-    "@feathersjs/transport-commons": "feathersjs",
-    "@fortawesome/fontawesome-free": "fontawesome",
-    "@fortawesome/fontawesome-svg-core": "fontawesome",
-    "@graphql-codegen/cli": "graphql",
-    "@graphql-codegen/near-operation-file-preset": "graphql",
-    "@graphql-codegen/plugin-helpers": "graphql",
-    "@graphql-codegen/schema-ast": "graphql",
-    "@graphql-codegen/typed-document": "graphql",
-    "@graphql-codegen/typescript-graphql-request": "graphql",
-    "@grpc/grpc-js": "grpc",
+    "@ffmpeg.wasm/core-mt": "ffmpeg",
+    "@ffmpeg.wasm/core-st": "ffmpeg",
+    "@ffmpeg.wasm/main": "ffmpeg",
+    "@ffmpeg/core": "ffmpeg",
+    "@ffmpeg/ffmpeg": "ffmpeg",
     "@html-eslint/eslint-plugin": "eslint",
     "@html-eslint/parser": "eslint",
-    "@iconify-json/ic": "iconify",
-    "@iconify-json/mdi": "iconify",
-    "@iconify-json/octicon": "iconify",
-    "@iconify-json/ph": "iconify",
-    "@iconify-json/ri": "iconify",
-    "@iconify-json/svg-spinners": "iconify",
-    "@iconify/vue": "iconify",
+    "@huggingface/transformers": "huggingface",
+    "@inertiajs/react": "inertiajs",
+    "@inertiajs/svelte": "inertiajs",
+    "@inertiajs/vite": "inertiajs",
+    "@inertiajs/vue3": "inertiajs",
+    "@inquirer/core": "inquirer",
     "@inquirer/prompts": "inquirer",
-    "@linear/sdk": "linear",
-    "@livekit/components-react": "livekit",
-    "@lmstudio/sdk": "lmstudio",
-    "@lottiefiles/react-lottie-player": "lottiefiles",
+    "@inquirer/search": "inquirer",
+    "@kadira/storybook": "storybook",
+    "@keystone-next/admin-ui": "keystone",
+    "@keystone-next/auth": "keystone",
+    "@keystone-next/cloudinary": "cloudinary",
+    "@keystone-next/fields": "keystone",
+    "@keystone-next/keystone": "keystone",
+    "@keystone-next/types": "keystone",
+    "@keystonejs/keystone": "keystone",
+    "@laravel/multiplex": "laravel",
+    "@laravel/passkeys": "laravel",
+    "@laravel/vite-plugin-wayfinder": "laravel",
+    "@mapbox/node-pre-gyp": "mapbox",
     "@mapbox/rehype-prism": "mapbox",
-    "@mermaid-js/layout-elk": "mermaid",
-    "@mermaid-js/mermaid-cli": "mermaid",
-    "@mistralai/mistralai": "mistralai",
-    "@mozilla/readability": "mozilla",
-    "@napi-rs/canvas": "canvas",
-    "@oclif/command": "oclif",
-    "@oclif/config": "oclif",
-    "@oclif/core": "oclif",
-    "@oclif/plugin-help": "oclif",
-    "@oh-my-opencode/account-core": "opencode",
-    "@oh-my-opencode/agents-md-core": "opencode",
-    "@oh-my-opencode/ast-grep-mcp": "opencode",
-    "@oh-my-opencode/boulder-state": "opencode",
-    "@oh-my-opencode/claude-code-compat-core": "opencode",
-    "@oh-my-opencode/comment-checker-core": "opencode",
-    "@oh-my-opencode/delegate-core": "opencode",
-    "@oh-my-opencode/device-service-core": "opencode",
-    "@oh-my-opencode/git-bash-mcp": "opencode",
-    "@oh-my-opencode/hashline-core": "opencode",
-    "@oh-my-opencode/isolation-core": "opencode",
-    "@oh-my-opencode/lsp-core": "opencode",
-    "@oh-my-opencode/mcp-client-core": "opencode",
-    "@oh-my-opencode/mcp-stdio-core": "opencode",
-    "@oh-my-opencode/memory-core": "opencode",
-    "@oh-my-opencode/model-core": "opencode",
-    "@oh-my-opencode/omo-computer": "opencode",
-    "@oh-my-opencode/omo-computer-carriers": "opencode",
-    "@oh-my-opencode/omo-computer-engine": "opencode",
-    "@oh-my-opencode/omo-computer-hand": "opencode",
-    "@oh-my-opencode/omo-computer-prelude": "opencode",
-    "@oh-my-opencode/omo-computer-tool": "opencode",
-    "@oh-my-opencode/omo-config-core": "opencode",
-    "@oh-my-opencode/omo-opencode": "opencode",
-    "@oh-my-opencode/omo-senpi": "opencode",
-    "@oh-my-opencode/openclaw-core": "opencode",
-    "@oh-my-opencode/prompts-core": "opencode",
-    "@oh-my-opencode/rules-engine": "opencode",
-    "@oh-my-opencode/senpi-desktop": "opencode",
-    "@oh-my-opencode/senpi-desktop-engine": "opencode",
-    "@oh-my-opencode/senpi-desktop-prelude": "opencode",
-    "@oh-my-opencode/senpi-desktop-protocol": "opencode",
-    "@oh-my-opencode/senpi-desktop-service": "opencode",
-    "@oh-my-opencode/senpi-desktop-tool": "opencode",
-    "@oh-my-opencode/senpi-task": "opencode",
-    "@oh-my-opencode/skills-loader-core": "opencode",
-    "@oh-my-opencode/team-core": "opencode",
-    "@oh-my-opencode/thread-address-core": "opencode",
-    "@oh-my-opencode/tmux-core": "opencode",
-    "@oh-my-opencode/utils": "opencode",
-    "@opencode-ai/plugin": "opencode",
-    "@opencode-ai/sdk": "opencode",
-    "@opencode/plugin": "opencode",
+    "@mdx-js/esbuild": "esbuild",
+    "@mdx-js/mdx": "mdx",
+    "@mdx-js/rollup": "rollup",
+    "@mediapipe/drawing_utils": "mediapipe",
+    "@mediapipe/hands": "mediapipe",
+    "@mediapipe/pose": "mediapipe",
+    "@mediapipe/tasks-vision": "mediapipe",
+    "@netlify/edge-functions": "netlify",
+    "@netlify/functions": "netlify",
+    "@netlify/remix-adapter": "netlify",
+    "@netlify/remix-edge-adapter": "netlify",
+    "@netlify/zip-it-and-ship-it": "netlify",
+    "@octokit/graphql": "graphql",
     "@opennextjs/cloudflare": "cloudflare",
-    "@opentelemetry/api": "opentelemetry",
-    "@opentelemetry/api-logs": "opentelemetry",
-    "@opentelemetry/auto-instrumentations": "opentelemetry",
-    "@opentelemetry/configuration": "opentelemetry",
-    "@opentelemetry/context-async-hooks": "opentelemetry",
-    "@opentelemetry/core": "opentelemetry",
-    "@opentelemetry/exporter-logs-otlp-grpc": "opentelemetry",
-    "@opentelemetry/exporter-logs-otlp-http": "opentelemetry",
-    "@opentelemetry/exporter-logs-otlp-proto": "opentelemetry",
-    "@opentelemetry/exporter-metrics-otlp-grpc": "opentelemetry",
-    "@opentelemetry/exporter-metrics-otlp-http": "opentelemetry",
-    "@opentelemetry/exporter-metrics-otlp-proto": "opentelemetry",
-    "@opentelemetry/exporter-trace-otlp-grpc": "opentelemetry",
-    "@opentelemetry/exporter-trace-otlp-http": "opentelemetry",
-    "@opentelemetry/exporter-trace-otlp-proto": "opentelemetry",
-    "@opentelemetry/instrumentation": "opentelemetry",
-    "@opentelemetry/instrumentation-amqplib": "opentelemetry",
-    "@opentelemetry/instrumentation-aws": "opentelemetry",
-    "@opentelemetry/instrumentation-aws-lambda": "opentelemetry",
-    "@opentelemetry/instrumentation-bunyan": "opentelemetry",
-    "@opentelemetry/instrumentation-connect": "opentelemetry",
-    "@opentelemetry/instrumentation-dataloader": "opentelemetry",
-    "@opentelemetry/instrumentation-dns": "opentelemetry",
-    "@opentelemetry/instrumentation-express": "opentelemetry",
-    "@opentelemetry/instrumentation-fs": "opentelemetry",
-    "@opentelemetry/instrumentation-generic-pool": "opentelemetry",
-    "@opentelemetry/instrumentation-graphql": "opentelemetry",
-    "@opentelemetry/instrumentation-grpc": "opentelemetry",
-    "@opentelemetry/instrumentation-hapi": "opentelemetry",
-    "@opentelemetry/instrumentation-http": "opentelemetry",
-    "@opentelemetry/instrumentation-ioredis": "opentelemetry",
-    "@opentelemetry/instrumentation-kafkajs": "opentelemetry",
-    "@opentelemetry/instrumentation-knex": "opentelemetry",
-    "@opentelemetry/instrumentation-koa": "opentelemetry",
-    "@opentelemetry/instrumentation-lru-memoizer": "opentelemetry",
-    "@opentelemetry/instrumentation-mongodb": "opentelemetry",
-    "@opentelemetry/instrumentation-mysql": "opentelemetry",
-    "@opentelemetry/instrumentation-mysql2": "opentelemetry",
-    "@opentelemetry/instrumentation-nestjs-core": "opentelemetry",
-    "@opentelemetry/instrumentation-net": "opentelemetry",
-    "@opentelemetry/instrumentation-openai": "opentelemetry",
-    "@opentelemetry/instrumentation-oracledb": "opentelemetry",
-    "@opentelemetry/instrumentation-pg": "opentelemetry",
-    "@opentelemetry/instrumentation-pino": "opentelemetry",
-    "@opentelemetry/instrumentation-redis": "opentelemetry",
-    "@opentelemetry/instrumentation-restify": "opentelemetry",
-    "@opentelemetry/instrumentation-router": "opentelemetry",
-    "@opentelemetry/instrumentation-runtime": "opentelemetry",
-    "@opentelemetry/instrumentation-tedious": "opentelemetry",
-    "@opentelemetry/instrumentation-undici": "opentelemetry",
-    "@opentelemetry/instrumentation-winston": "opentelemetry",
-    "@opentelemetry/otlp-exporter-base": "opentelemetry",
-    "@opentelemetry/otlp-grpc-exporter-base": "opentelemetry",
-    "@opentelemetry/otlp-transformer": "opentelemetry",
-    "@opentelemetry/propagator-b3": "opentelemetry",
-    "@opentelemetry/propagator-jaeger": "opentelemetry",
-    "@opentelemetry/redis-common": "opentelemetry",
-    "@opentelemetry/resource-detector-alibaba-cloud": "opentelemetry",
-    "@opentelemetry/resource-detector-aws": "opentelemetry",
-    "@opentelemetry/resource-detector-azure": "opentelemetry",
-    "@opentelemetry/resource-detector-container": "opentelemetry",
-    "@opentelemetry/resource-detector-gcp": "opentelemetry",
-    "@opentelemetry/resources": "opentelemetry",
-    "@opentelemetry/sdk-logs": "opentelemetry",
-    "@opentui/core": "opentui",
-    "@opentui/keymap": "opentui",
     "@phosphor-icons/react": "phosphoricons",
-    "@plausible-analytics/tracker": "plausibleanalytics",
-    "@primeng/themes": "primeng",
+    "@planetscale/database": "planetscale",
+    "@playwright-testing-library/test": "playwright",
+    "@pulumi/pulumi": "pulumi",
     "@puppeteer/browsers": "puppeteer",
-    "@qdrant/js-client-rest": "qdrant",
-    "@quasar/app-vite": "quasar",
-    "@quasar/extras": "quasar",
-    "@salesforce/eslint-config-lwc": "salesforce",
-    "@salesforce/eslint-plugin-aura": "salesforce",
-    "@salesforce/sfdx-lwc-jest": "salesforce",
-    "@sanity/diff-match-patch": "sanity",
-    "@scalar/hono-api-reference": "scalar",
-    "@solidjs/router": "solidjs",
-    "@sqlite.org/sqlite-wasm": "sqlite",
-    "@stablyai/playwright-test": "playwright",
-    "@stackbit/gatsby-plugin-menus": "stackbit",
-    "@storybook/addon-a11y": "storybook",
+    "@reach/accordion": "reach",
+    "@reach/alert": "reach",
+    "@reach/auto-id": "reach",
+    "@reach/checkbox": "reach",
+    "@reach/tabs": "reach",
+    "@reach/tooltip": "reach",
+    "@redwoodjs/api": "redwoodjs",
+    "@redwoodjs/core": "redwoodjs",
+    "@redwoodjs/router": "redwoodjs",
+    "@redwoodjs/web": "redwoodjs",
+    "@sanity/base": "sanity",
+    "@sanity/client": "sanity",
+    "@sanity/core": "sanity",
+    "@sanity/default-layout": "sanity",
+    "@sanity/default-login": "sanity",
+    "@sanity/desk-tool": "sanity",
+    "@sanity/google-maps-input": "sanity",
+    "@sanity/image-url": "sanity",
+    "@sanity/vision": "sanity",
+    "@semantic-release/commit-analyzer": "semanticrelease",
+    "@semantic-release/github": "semanticrelease",
+    "@semantic-release/npm": "semanticrelease",
+    "@semantic-release/release-notes-generator": "semanticrelease",
+    "@snowpack/app-scripts-svelte": "snowpack",
     "@storybook/addon-actions": "storybook",
-    "@storybook/addon-docs": "storybook",
     "@storybook/addon-essentials": "storybook",
-    "@storybook/addon-info": "storybook",
-    "@storybook/addon-interactions": "storybook",
-    "@storybook/addon-knobs": "storybook",
     "@storybook/addon-links": "storybook",
-    "@storybook/addon-notes": "storybook",
-    "@storybook/addon-onboarding": "storybook",
-    "@storybook/addon-options": "storybook",
-    "@storybook/addon-storysource": "storybook",
     "@storybook/addons": "storybook",
-    "@storybook/blocks": "storybook",
-    "@storybook/preset-create-react-app": "storybook",
     "@storybook/react": "storybook",
-    "@storybook/react-vite": "storybook",
-    "@storybook/test": "storybook",
-    "@storybook/test-runner": "storybook",
+    "@storybook/vue": "storybook",
     "@stripe/react-stripe-js": "stripe",
     "@stripe/stripe-js": "stripe",
-    "@svgr/webpack": "webpack",
-    "@swc/cli": "swc",
-    "@tambo-ai/typescript": "typescript",
-    "@tsconfig/docusaurus": "docusaurus",
-    "@turbo/gen": "turbo",
-    "@turf/circle": "circle",
-    "@types/axios": "axios",
+    "@tensorflow-models/coco-ssd": "tensorflow",
+    "@tensorflow-models/pose-detection": "tensorflow",
+    "@total-typescript/ts-reset": "typescript",
     "@types/chrome": "chrome",
     "@types/eslint": "eslint",
     "@types/express": "express",
-    "@types/graphql": "graphql",
-    "@types/jasmine": "jasmine",
-    "@types/jquery": "jquery",
-    "@types/leaflet": "leaflet",
+    "@types/inquirer": "inquirer",
     "@types/lodash": "lodash",
     "@types/mocha": "mocha",
-    "@types/nunjucks": "nunjucks",
-    "@types/passport": "passport",
-    "@types/prettier": "prettier",
     "@types/semver": "semver",
-    "@types/vscode": "vscode",
-    "@types/webdriverio": "webdriverio",
-    "@types/webpack": "webpack",
     "@typescript/native": "typescript",
-    "@typescript/native-preview": "typescript",
-    "@typescript/typescript-aix-ppc64": "typescript",
-    "@typescript/typescript-darwin-arm64": "typescript",
-    "@typescript/typescript-darwin-x64": "typescript",
-    "@typescript/typescript-freebsd-arm64": "typescript",
-    "@typescript/typescript-freebsd-x64": "typescript",
-    "@typescript/typescript-linux-arm": "typescript",
-    "@typescript/typescript-linux-arm64": "typescript",
-    "@typescript/typescript-linux-loong64": "typescript",
-    "@typescript/typescript-linux-mips64el": "typescript",
-    "@typescript/typescript-linux-ppc64": "typescript",
-    "@typescript/typescript-linux-riscv64": "typescript",
-    "@typescript/typescript-linux-s390x": "typescript",
-    "@typescript/typescript-linux-x64": "typescript",
-    "@typescript/typescript-netbsd-arm64": "typescript",
-    "@typescript/typescript-netbsd-x64": "typescript",
-    "@typescript/typescript-openbsd-arm64": "typescript",
-    "@typescript/typescript-openbsd-x64": "typescript",
-    "@typescript/typescript-sunos-x64": "typescript",
-    "@typescript/typescript-win32-arm64": "typescript",
-    "@typescript/typescript-win32-x64": "typescript",
-    "@typescript/typescript6": "typescript",
-    "@unocss/nuxt": "unocss",
-    "@unocss/reset": "unocss",
-    "@vanilla-extract/babel-plugin": "vanillaextract",
-    "@vanilla-extract/css": "vanillaextract",
-    "@vanilla-extract/css-utils": "vanillaextract",
-    "@vanilla-extract/dynamic": "vanillaextract",
-    "@vanilla-extract/next-plugin": "vanillaextract",
-    "@vanilla-extract/recipes": "vanillaextract",
-    "@vanilla-extract/sprinkles": "vanillaextract",
-    "@vanilla-extract/vite-plugin": "vanillaextract",
-    "@vanilla-extract/webpack-plugin": "vanillaextract",
+    "@typescript/vfs": "typescript",
     "@vercel/blob": "vercel",
-    "@vercel/edge": "vercel",
-    "@vercel/ncc": "vercel",
+    "@vercel/functions": "vercel",
+    "@vercel/kv": "vercel",
+    "@vercel/nft": "vercel",
     "@vercel/og": "vercel",
-    "@visx/shape": "visx",
-    "@vitest-evals/core": "vitest",
-    "@vscode/codicons": "vscode",
-    "@vscode/deviceid": "vscode",
-    "@vscode/iconv-lite-umd": "vscode",
-    "@vscode/l10n-dev": "vscode",
-    "@vscode/policy-watcher": "vscode",
-    "@vscode/proxy-agent": "vscode",
-    "@vscode/ripgrep": "vscode",
-    "@vscode/ripgrep-universal": "vscode",
-    "@vscode/spdlog": "vscode",
-    "@vscode/sudo-prompt": "vscode",
-    "@vscode/test-cli": "vscode",
-    "@vscode/test-web": "vscode",
-    "@vscode/v8-heap-parser": "vscode",
-    "@vscode/vsce": "vscode",
-    "@vscode/vscode-perf": "vscode",
-    "@vueuse/core": "vueuse",
-    "@vueuse/integrations": "vueuse",
-    "@vueuse/router": "vueuse",
     "@webgpu/types": "webgpu",
-    "@wordpress/scripts": "wordpress",
-    "@xyflow/react": "xyflow",
+    "@wordpress/block-library": "wordpress",
+    "@xstate/react": "xstate",
+    "angular-animate": "angular",
     "angular-aria": "angular",
-    "angular-cli": "angular",
-    "angular-code-input": "angular",
+    "angular-formly": "angular",
+    "angular-mocks": "angular",
+    "angular-route": "angular",
+    "angular-ui-router": "angular",
     "angular2": "angular",
-    "autoprefixer-rails": "autoprefixer",
-    "blackrock": "black",
+    "autoprefixer-core": "autoprefixer",
+    "autoprefixer-stylus": "autoprefixer",
     "bootstrap-sass": "bootstrap",
-    "buffer-fill": "buffer",
-    "buffer-from": "buffer",
-    "buffer-xor": "buffer",
-    "canvaskit-wasm": "canvas",
-    "cocoa": "cocoapods",
-    "cocoapods-core": "cocoapods",
-    "cocoapods-deintegrate": "cocoapods",
-    "cocoapods-downloader": "cocoapods",
-    "cocoapods-plugins": "cocoapods",
-    "cocoapods-search": "cocoapods",
-    "cocoapods-stats": "cocoapods",
-    "cocoapods-trunk": "cocoapods",
-    "cocoapods-try": "cocoapods",
-    "container": "containerd",
-    "contentful-cli": "contentful",
-    "contentful-import": "contentful",
-    "contentful_middleman": "contentful",
-    "cypress-io/github-action": "cypress",
-    "cypress-plugin-steps": "cypress",
-    "django-redis": "django",
-    "django-reversion": "django",
-    "dockercfg": "docker",
-    "dockerode": "docker",
-    "dotenv-cli": "dotenv",
-    "dotenvy": "dotenv",
-    "drizzle orm": "drizzle",
-    "drizzle-kit": "drizzle",
-    "drizzle-react": "drizzle",
-    "electron-log": "electron",
-    "eslint-parser": "eslint",
-    "eslint-plugin": "eslint",
-    "eslint-utils": "eslint",
-    "ethereum-waffle": "ethereum",
-    "express-ws": "express",
-    "fake": "faker",
-    "fastapi-pagination": "fastapi",
-    "fastify-plugin": "fastify",
-    "ffmpeg-static": "ffmpeg",
-    "flate2": "flat",
-    "flatted": "flat",
-    "flyway-core": "flyway",
-    "flyway-test": "flyway",
-    "gatsby-cli": "gatsby",
-    "gatsby-link": "gatsby",
-    "gradle/actions": "gradle",
-    "graphql-client": "graphql",
-    "graphql-core": "graphql",
-    "grpc-js": "grpc",
-    "grunt-css": "grunt",
-    "grunt-git": "grunt",
-    "grunt-git-authors": "grunt",
-    "grunt-html": "grunt",
-    "grunt-junit": "grunt",
-    "gstreamer-app": "gstreamer",
-    "hardhat-contract-sizer": "hardhat",
-    "hardhat-ethers": "hardhat",
-    "hardhat-etherscan": "hardhat",
-    "hardhat-waffle": "hardhat",
-    "huggingface-hub": "huggingface",
-    "huggingface_hub": "huggingface",
-    "i18next-cli": "i18next",
-    "i18next-icu": "i18next",
-    "i18next-parser": "i18next",
-    "instagram-node": "instagram",
+    "buffer-to-arraybuffer": "buffer",
+    "codecov.io": "codecov",
+    "electron-debug": "electron",
+    "electron-dl": "electron",
+    "electron-util": "electron",
+    "esbuild-register": "esbuild",
+    "esbuild-wasm": "esbuild",
+    "express-jwt": "express",
+    "express-messages": "express",
+    "express-session": "express",
+    "graphql-got": "graphql",
+    "graphql-tag": "graphql",
+    "grpc-gateway": "grpc",
+    "i18next-browser-languagedetector": "i18next",
+    "i18next-xhr-backend": "i18next",
     "jasmine-core": "jasmine",
-    "jasmine-spec-reporter": "jasmine",
-    "jquery-rails": "jquery",
-    "jquery-ui": "jquery",
-    "junit-bom": "junit",
-    "kotlin-test": "kotlin",
-    "kotlin-test-junit": "kotlin",
-    "kotlin-test-junit5": "kotlin",
-    "langchain-openrouter": "langchain",
-    "langchain-qdrant": "langchain",
-    "leaflet.heat": "leaflet",
-    "livekit-agents": "livekit",
-    "livekit-api": "livekit",
-    "livekit-plugins-openai": "livekit",
-    "livekit-plugins-silero": "livekit",
-    "livekit-server": "livekit",
-    "livekit_api": "livekit",
-    "markdown-it-anchor": "markdown",
-    "markdown-it-checkbox": "markdown",
-    "markdown-it-footnote": "markdown",
-    "markdown-it-plantuml": "markdown",
-    "markdown-it-py": "markdown",
-    "markdown-table": "markdown",
-    "markdownify": "markdown",
-    "milvus-sdk-java": "milvus",
-    "modals": "modal",
-    "mysqlclient": "mysql",
-    "neon-cli": "neon",
-    "neonize": "neon",
-    "nextjs-toploader": "nextjs",
-    "ollama-ai-provider-v2": "ollama",
-    "ollama-spring-boot": "ollama",
-    "openapi / swagger": "openapi",
-    "openapi-core": "openapi",
-    "openapi3": "openapi",
-    "oracle-xe": "oracle",
-    "oracledb": "oracle",
-    "passport-github": "passport",
-    "passport-github2": "passport",
-    "passport-jwt": "passport",
-    "passport-local": "passport",
+    "jasmine-terminal-reporter": "jasmine",
+    "jekyll-archives": "jekyll",
+    "jekyll-feed": "jekyll",
+    "jekyll-menus": "jekyll",
+    "jekyll-tagging": "jekyll",
+    "markdown-extensions": "markdown",
+    "markdown-it": "markdown",
+    "markdown-pdf": "markdown",
+    "markdownlint-cli": "markdown",
+    "nextra-theme-docs": "nextra",
+    "oauth-1.0a": "oauth",
+    "oauth2": "oauth",
     "playwright-core": "playwright",
-    "playwright-extra": "playwright",
-    "plotly.js": "plotly",
-    "postcss-loader": "postcss",
-    "postcss-url": "postcss",
-    "postgres": "postgresql",
-    "posthog-js": "posthog",
-    "posthog-node": "posthog",
-    "pre-commit/action": "precommit",
     "prettier-eslint": "prettier",
-    "python-docx": "python",
-    "python-dotenv": "python",
-    "remark-cli": "remark",
-    "remark-code-hook": "remark",
-    "rustix": "rust",
-    "rustls-pki-types": "rust",
-    "selenium-server": "selenium",
-    "selenium-webdriver": "selenium",
-    "slack-bolt": "slack",
-    "slack_bolt": "slack",
-    "snyk/actions": "snyk",
-    "snyk/actions/node": "snyk",
-    "streamlit-option-menu": "streamlit",
-    "stripe-js": "stripe",
+    "prettier-eslint-cli": "prettier",
+    "puppeteer-core": "puppeteer",
+    "redux-thunk": "redux",
+    "remark-lint": "remark",
+    "remark-lint-double-link": "remark",
+    "remark-lint-link-title-style": "remark",
+    "remark-lint-rule-style": "remark",
+    "remark-lint-strong-marker": "remark",
+    "remix-auth-form": "remix",
+    "remix-auth-github": "remix",
+    "sphinx-rtd-theme": "sphinx",
+    "sphinxcontrib-applehelp": "sphinx",
+    "sphinxcontrib-devhelp": "sphinx",
+    "sphinxcontrib-htmlhelp": "sphinx",
+    "sphinxcontrib-qthelp": "sphinx",
+    "sphinxcontrib-serializinghtml": "sphinx",
+    "sqlite-kvs": "sqlite",
+    "sqlite3": "sqlite",
     "stylelint-config-standard": "stylelint",
-    "stylelint-config-standard-scss": "stylelint",
-    "supabase-js": "supabase",
+    "stylelint-config-xo": "stylelint",
+    "stylelint-config-xo-scss": "stylelint",
     "svelte-check": "svelte",
+    "svelte-loader": "svelte",
+    "svelte-three": "svelte",
+    "svelte-undo": "svelte",
+    "svelte2dts": "svelte",
+    "svelte2tsx": "svelte",
     "sveltekit": "svelte",
-    "tailwindcss-safe-area": "tailwindcss",
-    "telegram-bot": "telegram",
-    "telegram-bot-api": "telegram",
-    "tensorflow-estimator": "tensorflow",
-    "tensorflow-load-csv": "tensorflow",
-    "thymeleaf-extras-springsecurity4": "thymeleaf",
-    "thymeleaf-extras-springsecurity5": "thymeleaf",
-    "thymeleaf-layout-dialect": "thymeleaf",
-    "thymeleaf-spring5": "thymeleaf",
-    "tomli": "toml",
-    "tomli-w": "toml",
-    "tomlkit": "toml",
     "ts-node-dev": "tsnode",
-    "typescript6": "typescript",
-    "vitest-evals": "vitest",
-    "vscode-uri": "vscode",
-    "vscode_theme": "vscode",
-    "vuetify-loader": "vuetify",
-    "vuetify-markdown-editor": "vuetify",
-    "wayland-backend": "wayland",
-    "wayland-cursor": "wayland",
-    "webpack-cli": "webpack"
+    "typescript-plugin-css-modules": "typescript",
+    "vercel ai sdk": "vercel",
+    "vercel-sapper": "vercel",
+    "yaml-rust2": "yaml",
+    "yamlish": "yaml"
   },
-  "generated_at": "2026-12-12T18:10:00.402674+00:00",
+  "generated_at": "2026-12-13T12:05:41.545570+00:00",
   "generic_digests": [
+    "0d45778b7cb89372dd4710f38874c5b87045a8bbc8aba5bb7f40fbaf5fcb8808",
     "0f90c847eee452b88d59a953a7867024e2f08a02a1f0983b6ce9cbe4409deeb2",
     "132c26ef2d101127fba66eca3e5b6358f4608845ad0f847c01a5b3e4f76c4126",
     "181049a23035b5a810077d45f33f97cd7b498afd6cd213633bd7426c6b3ad430",
     "1a81fbfbf0a8efe0a8a9a16f0951e679dbbda131fe014a150176056199968e06",
+    "26e16749ea90fdaeeac75d8393cdc000f5263c4bc5651c342f78343ac51bcc46",
+    "2bfc7b638269b3a8e5f6502d71a0b8901089910dd80ede8396bdc590f1302017",
     "2d7a310283d6f9cc753210d83224cd6db6348cb82a5536348884e5831d46203f",
-    "32876bda81542203316d67b9623818ac60986897cac79f70e03e8f31f7b7f160",
     "3da43d5c951f3e9e4d0a77adac17daf8abb7eb266759fe3376271fa93184f7b8",
     "404eba6940a54e63d40edcce2d2e7cb2b3dbfec765e7a1d523662b6f4e0d6747",
+    "43572a186a2edeb3781b7c92adbd651a9c0910e0f6e3ae1a1ad089133e5c5652",
     "476ba7aa67b86da7d6e7567b08a4bf0eb1a2fd28da5fc243f8ee39a2f1ea6773",
     "4b32e2c6f2c90859f807c1343cdda86360203dbd151a2df6f17abc6089e6e969",
+    "5afbfa3a3cec707733b982d71f232eacb8987e1e55ea738c39a9dca387a0eff3",
     "5ba9a02e3c9808ed738746163a73c9a9d9bf03e02ac12213f1c55a967c0d7326",
     "773f53ab301e475a1000d63f025f0fc7c0793ab9e6cba91070aa2107f6e47852",
     "7e20b2c69ccd125293d151f158d41270da58f49d94efedfb1a5bec7c7f678452",
     "836fd3c75caec5937e27db02df771d355a980f0d73aed1f4b1af5267125e01b8",
+    "84e056109ee463118e21399776eacfa97af192e22c241e9fac9230ce663abe16",
+    "997ca968aaa60ddeecc6fd322ce4a041875cd88f6f3d0280e5eea93b1950859a",
+    "9994d90cd1888427c1af05d3af7952501ba8e8f9ef58fc433d6113a8ce2c707a",
     "9cd748335f60c87cf5b70e53a76869162f908a906dc4043947516f063b27d2c3",
     "b049d4bc0dd9626f31db825d61880737befc7835982586d015bded10b4435460",
+    "b6ba5811173dc31f3b64c874651217571d9ac7f7e5f2533db85eb8ee9ef33b35",
     "b80a5b3ad397159450139b2b00a94bc6988629b1704fffa8e24a849860e755ae",
     "b9ccbb7100e13ae95ac18a3a9ed00857f321b63b498f1fb7abab506fc1c40e99",
     "bfdd9d5660f44d412c7499f4cf94deeb658c1253199cb72cdce659f7c412a769",
     "c2ae4b0e5603791e869ed5bc34a60a709d1ec6343fc22f75d97937aaafafd7f7",
     "c3d272f0631a3b8adfda6f3eec2b10b03978d4fdc105ad1033236f2aff158d11",
     "c7656a6187e26df4842bac4556fe67623b364dfba61f6b119d0abfb5354a60f2",
+    "d2e02c590bafdb248e79a4f6fe2664dce46df59084de4ac1069c6be951682b82",
     "da7c4c47dd1393fbb910a876f2743de9e89923fcbb06cf0cb3fd094f5992c5a7",
     "de3f475ca71e2287f6fbf84879dbf411f919697a45776639f30f6b5ebddaee5c",
     "e45aaa48e53a5df7fc9e5b51d413c1738de217e92c40adc39fbfaecd12b88185",
@@ -5493,10 +1749,15 @@
     "accounts": {
       "brand": null,
       "dominant_share": 0.75,
-      "members": 9
+      "members": 8
+    },
+    "actions": {
+      "brand": null,
+      "dominant_share": 0.75,
+      "members": 4
     },
     "deepseek-ai": {
-      "brand": "deepseek",
+      "brand": null,
       "dominant_share": 0.989,
       "members": 95
     },
@@ -5506,47 +1767,62 @@
       "members": 3
     },
     "docusaurus": {
-      "brand": "docusaurus",
+      "brand": null,
       "dominant_share": 0.8,
-      "members": 6
+      "members": 5
     },
     "earendil-works": {
       "brand": null,
       "dominant_share": 0.889,
-      "members": 11
+      "members": 9
     },
     "fortawesome": {
-      "brand": "fontawesome",
+      "brand": null,
       "dominant_share": 0.8,
       "members": 5
     },
     "giraphql": {
       "brand": null,
       "dominant_share": 1.0,
-      "members": 6
+      "members": 4
     },
     "graphql-codegen": {
-      "brand": "graphql",
+      "brand": null,
       "dominant_share": 1.0,
-      "members": 10
+      "members": 7
     },
     "icedesign": {
       "brand": null,
       "dominant_share": 0.75,
-      "members": 10
+      "members": 8
     },
     "iconify-json": {
-      "brand": "iconify",
+      "brand": null,
       "dominant_share": 0.75,
-      "members": 9
+      "members": 8
     },
     "ionic": {
       "brand": null,
       "dominant_share": 1.0,
       "members": 3
     },
+    "keystone-next": {
+      "brand": "keystone",
+      "dominant_share": 0.833,
+      "members": 6
+    },
+    "keystonejs": {
+      "brand": "keystone",
+      "dominant_share": 0.7,
+      "members": 13
+    },
     "koromix": {
       "brand": null,
+      "dominant_share": 1.0,
+      "members": 3
+    },
+    "laravel": {
+      "brand": "laravel",
       "dominant_share": 1.0,
       "members": 3
     },
@@ -5565,6 +1841,11 @@
       "dominant_share": 0.727,
       "members": 11
     },
+    "netlify": {
+      "brand": "netlify",
+      "dominant_share": 0.8,
+      "members": 5
+    },
     "ngrx": {
       "brand": null,
       "dominant_share": 0.75,
@@ -5573,12 +1854,32 @@
     "noble": {
       "brand": null,
       "dominant_share": 1.0,
-      "members": 4
+      "members": 5
     },
     "oclif": {
-      "brand": "oclif",
+      "brand": null,
       "dominant_share": 1.0,
       "members": 4
+    },
+    "powersync": {
+      "brand": null,
+      "dominant_share": 0.75,
+      "members": 4
+    },
+    "reach": {
+      "brand": "reach",
+      "dominant_share": 0.9,
+      "members": 10
+    },
+    "redwoodjs": {
+      "brand": "redwoodjs",
+      "dominant_share": 1.0,
+      "members": 4
+    },
+    "reflexjs": {
+      "brand": null,
+      "dominant_share": 1.0,
+      "members": 8
     },
     "remotion": {
       "brand": null,
@@ -5586,7 +1887,7 @@
       "members": 11
     },
     "salesforce": {
-      "brand": "salesforce",
+      "brand": null,
       "dominant_share": 0.75,
       "members": 4
     },
@@ -5605,15 +1906,20 @@
       "dominant_share": 1.0,
       "members": 5
     },
+    "typegpu": {
+      "brand": null,
+      "dominant_share": 0.75,
+      "members": 4
+    },
     "visx": {
-      "brand": "visx",
+      "brand": null,
       "dominant_share": 1.0,
       "members": 5
     },
     "vscode": {
-      "brand": "vscode",
+      "brand": null,
       "dominant_share": 0.87,
-      "members": 25
+      "members": 23
     },
     "xterm": {
       "brand": null,
