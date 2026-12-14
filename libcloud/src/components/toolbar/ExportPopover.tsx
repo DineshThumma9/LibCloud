@@ -18,8 +18,6 @@ export function ExportPopover({
   open,
   preset,
   size,
-  username,
-  shareMarkdown,
   onToggle,
   onClose,
   onShare,
@@ -30,14 +28,6 @@ export function ExportPopover({
     }
     onShare(action);
   };
-
-  const origin =
-    typeof window !== "undefined" && window.location.origin
-      ? window.location.origin
-      : "https://<your-domain>";
-  const exampleTitle = username.trim()
-    ? `@${username.trim()}'s Tech Stack`
-    : "My Tech Stack";
 
   return (
     <Popover
