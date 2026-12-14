@@ -12,6 +12,7 @@ from .constants import (
     TARGETS,
     clean_pkg,
     is_generic_host,
+    is_noise_pkg,
     pkg_to_lang,
 )
 from .constants import (
@@ -46,6 +47,7 @@ __all__ = [
     "TARGETS",
     "clean_pkg",
     "is_generic_host",
+    "is_noise_pkg",
     "pkg_to_lang",
     "NORM_ACTIONS",
     "NORM_GO",

@@ -685,3 +685,229 @@ class TestEmptyRepoFilteringAndSingleWalk:
 
         assert pkg_dic == {}
         assert api.ghc.client.get.await_count == 2  # public archive, then authenticated API tarball
+
+
+def test_build_batch_repo_dep_query_aliases_and_variables():
+    from app.queries import build_batch_repo_dep_query
+
+    payload, alias_map = build_batch_repo_dep_query("octocat", ["hello-world", "spoon-knife"])
+    assert payload["variables"] == {
+        "owner": "octocat",
+        "r0": "hello-world",
+        "r1": "spoon-knife",
+    }
+    assert alias_map == {"r0": "hello-world", "r1": "spoon-knife"}
+    assert "fragment RepoDeps on Repository" in payload["query"]
+    assert "r0: repository(owner: $owner, name: $r0)" in payload["query"]
+    assert "r1: repository(owner: $owner, name: $r1)" in payload["query"]
+
+
+@pytest.mark.anyio
+async def test_fetch_all_repos_deps_batches_graphql_and_skips_cached(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.services.scanning import GraphGithubAPI
+
+    monkeypatch.setattr("app.services.scanning.settings.github_graphql_batch_size", 2)
+
+    repos = [
+        {"name": f"repo-{i}", "defaultBranchRef": {"target": {"oid": f"sha-{i}"}}}
+        for i in range(5)
+    ]
+
+    async def fake_get_cache(username, repo, repo_sha):
+        if repo == "repo-0":
+            return {"React": {"count": 1, "dep_origin": "ts", "raw_names": ["react"]}}
+        return None
+
+    graphql_calls = []
+
+    async def fake_execute(payload):
+        graphql_calls.append(payload)
+        variables = payload["variables"]
+        data = {}
+        for key, repo_name in variables.items():
+            if key == "owner":
+                continue
+            data[key] = {
+                "dependencyGraphManifests": {
+                    "nodes": [
+                        {
+                            "filename": "package.json",
+                            "dependencies": {
+                                "nodes": [{"packageName": "axios"}]
+                            },
+                        }
+                    ]
+                }
+            }
+        return data
+
+    api = GraphGithubAPI("test_user", token="tok-123")
+    api.fetch_all_user_repos = AsyncMock(return_value=repos)
+    api.dep_db = type("StubDB", (), {
+        "get_repo_deps": AsyncMock(side_effect=fake_get_cache),
+        "save_repo_deps": AsyncMock(return_value={}),
+    })()
+    api.ghc.execute = AsyncMock(side_effect=fake_execute)
+
+    try:
+        pkg_dic = await api.fetch_all_repos_deps(export_csv=False)
+    finally:
+        await api.aclose()
+
+    # 1 cached + 4 uncached in batches of 2 -> 2 GraphQL calls
+    assert len(graphql_calls) == 2
+    assert pkg_dic["React"].count == 1
+    assert pkg_dic["Axios"].count == 4
+
+
+@pytest.mark.anyio
+async def test_fetch_all_repos_deps_partial_null_falls_back_to_tarball(monkeypatch):
+    import io
+    import tarfile
+    from unittest.mock import AsyncMock
+    from app.services.scanning import GraphGithubAPI
+
+    monkeypatch.setattr("app.services.scanning.settings.github_graphql_batch_size", 5)
+
+    repos = [
+        {"name": "gql-repo", "defaultBranchRef": {"target": {"oid": "sha-1"}}},
+        {"name": "tar-repo", "defaultBranchRef": {"target": {"oid": "sha-2"}}},
+    ]
+
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        raw = b'{"dependencies": {"lodash": "^4.17.21"}}'
+        ti = tarfile.TarInfo("tar-repo-main/package.json")
+        ti.size = len(raw)
+        tf.addfile(ti, io.BytesIO(raw))
+
+    async def fake_execute(payload):
+        return {
+            "r0": {
+                "dependencyGraphManifests": {
+                    "nodes": [
+                        {
+                            "filename": "package.json",
+                            "dependencies": {"nodes": [{"packageName": "react"}]},
+                        }
+                    ]
+                }
+            },
+            "r1": None,
+        }
+
+    api = GraphGithubAPI("test_user", token="tok-123")
+    api.fetch_all_user_repos = AsyncMock(return_value=repos)
+    api.dep_db = type("StubDB", (), {
+        "get_repo_deps": AsyncMock(return_value=None),
+        "save_repo_deps": AsyncMock(return_value={}),
+    })()
+    api.ghc.execute = AsyncMock(side_effect=fake_execute)
+    api._fetch_tarball_bytes = AsyncMock(return_value=buf.getvalue())
+
+    try:
+        pkg_dic = await api.fetch_all_repos_deps(export_csv=False)
+    finally:
+        await api.aclose()
+
+    assert "React" in pkg_dic
+    assert "Lodash" in pkg_dic
+    api._fetch_tarball_bytes.assert_awaited_once_with("tar-repo")
+
+
+@pytest.mark.anyio
+async def test_fetch_all_repos_deps_batch_error_falls_back_per_repo(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.client import GitHubAPIError
+    from app.services.scanning import GraphGithubAPI
+    from app.config import settings
+    from app.models import PKGInfo
+
+    monkeypatch.setattr(settings, "github_graphql_batch_size", 5)
+
+    repos = [
+        {"name": "repo-a", "defaultBranchRef": {"target": {"oid": "sha-a"}}},
+        {"name": "repo-b", "defaultBranchRef": {"target": {"oid": "sha-b"}}},
+    ]
+
+    api = GraphGithubAPI("test_user", token="tok-123")
+    api.fetch_all_user_repos = AsyncMock(return_value=repos)
+    api.dep_db = type("StubDB", (), {
+        "get_repo_deps": AsyncMock(return_value=None),
+        "save_repo_deps": AsyncMock(return_value={}),
+    })()
+    api.ghc.execute = AsyncMock(side_effect=GitHubAPIError("Bad gateway", status_code=502))
+    api.fetch_repo_deps = AsyncMock(return_value={"React": PKGInfo(count=1, dep_origin="javascript")})
+
+    try:
+        pkg_dic = await api.fetch_all_repos_deps(export_csv=False)
+    finally:
+        await api.aclose()
+
+    assert api.fetch_repo_deps.await_count == 2
+    assert pkg_dic["React"].count == 2
+
+
+@pytest.mark.anyio
+async def test_fetch_all_repos_deps_streams_to_queue_and_sets_scan_done():
+    import asyncio
+    from unittest.mock import AsyncMock
+    from app.services.scanning import GraphGithubAPI
+
+    repos = [
+        {"name": "repo-0", "defaultBranchRef": {"target": {"oid": "sha-0"}}},
+    ]
+
+    api = GraphGithubAPI("test_user", token="tok-123")
+    api.fetch_all_user_repos = AsyncMock(return_value=repos)
+    api.dep_db = type("StubDB", (), {
+        "get_repo_deps": AsyncMock(return_value={"React": {"count": 2, "dep_origin": "ts", "raw_names": ["react"]}}),
+        "save_repo_deps": AsyncMock(return_value={}),
+    })()
+
+    pkg_queue: asyncio.Queue = asyncio.Queue()
+    scan_done = asyncio.Event()
+
+    try:
+        pkg_dic = await api.fetch_all_repos_deps(
+            export_csv=False, pkg_queue=pkg_queue, scan_done=scan_done
+        )
+    finally:
+        await api.aclose()
+
+    assert scan_done.is_set()
+    items = []
+    while not pkg_queue.empty():
+        items.append(await pkg_queue.get())
+    assert items[-1] is None
+    assert any(item is not None and item[0] == "React" for item in items)
+    assert pkg_dic["React"].count == 2
+
+
+@pytest.mark.anyio
+async def test_emit_packages_filters_noise_packages():
+    from app.models import PKGInfo
+    from app.services.scanning import GraphGithubAPI
+    from tests.helpers import RecordingJobManager
+
+    jm = RecordingJobManager()
+    api = GraphGithubAPI("test_user", token="tok-123", job_manager=jm)
+    try:
+        await api._emit_packages(
+            "demo",
+            {
+                "React": PKGInfo(count=1, dep_origin="ts"),
+                "typescript": PKGInfo(count=1, dep_origin="ts"),
+            },
+        )
+    finally:
+        await api.aclose()
+
+    pkg_events = [data for ev_type, data in jm.events if ev_type == "package.found"]
+    assert len(pkg_events) == 1
+    assert [p["name"] for p in pkg_events[0]["packages"]] == ["React"]
+
+
+
+

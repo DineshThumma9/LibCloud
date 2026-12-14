@@ -450,6 +450,12 @@ NOISE_PATTERNS: dict[str, list[re.Pattern]] = {
 
 ALL_NOISE: set[str] = {pkg.lower() for s in NOISE.values() for pkg in s}
 
+
+def is_noise_pkg(norm_name: str, slug: str, dep_origin: str = "") -> bool:
+    """Return True if norm_name or slug is noise for dep_origin's ecosystem."""
+    noise = NOISE.get(dep_origin, ALL_NOISE) if dep_origin else ALL_NOISE
+    return norm_name.lower() in noise or slug in noise
+
 # clean_pkg can emit canonical Java subjects (Redis, Kafka, ...). They are
 # ordinary NORM entries, so lookup needs no Spring-specific branch.
 _JAVA_SUBJECT_NORM = {name: name for name in sorted(SPRING_SUBJECT_NAMES)}

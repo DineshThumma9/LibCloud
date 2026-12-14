@@ -9,7 +9,7 @@ import httpx
 
 from app.client import GraphGithubClient
 from app.config import settings
-from app.constants import ALL_NOISE, NORM, NOISE, fallback_brand_candidates, is_generic_host, slug_for
+from app.constants import ALL_NOISE, NORM, NOISE, fallback_brand_candidates, is_generic_host, is_noise_pkg, slug_for
 from app.constants.no_logo import is_no_logo_expected
 from app.deps import get_db
 from app.models import PKGInfo, ProjectLinks, is_wrapper_monorepo
@@ -67,8 +67,7 @@ def _is_noise(norm_name: str, key: str, dep_origin: str) -> bool:
     would let a noisy sub-crate (for example `serde_derive`) hide its branded
     parent (Serde).
     """
-    noise = NOISE.get(dep_origin, ALL_NOISE) if dep_origin else ALL_NOISE
-    return norm_name.lower() in noise or key in noise
+    return is_noise_pkg(norm_name, key, dep_origin)
 
 
 class ImageResolver:
@@ -378,7 +377,13 @@ class ImageResolver:
         return (norm_name, icon, count)
 
     async def resolve_package(
-        self, pkg_name: str, dep_origin: str, norm_name: str, *, check_cache: bool = True
+        self,
+        pkg_name: str,
+        dep_origin: str,
+        norm_name: str,
+        *,
+        check_cache: bool = True,
+        scan_done: Optional[asyncio.Event] = None,
     ) -> Optional[tuple[str, str, str]]:
         """Resolves package to icon via registry -> website favicon -> GitHub heuristic -> GitHub avatar."""
         if not dep_origin:
@@ -394,9 +399,14 @@ class ImageResolver:
             if cached and not (self.ml.active and self.ml.is_generic_icon(cached[0])):
                 return cached
 
+        async def wait_scan_done() -> None:
+            if scan_done is not None and not scan_done.is_set():
+                await scan_done.wait()
+
         # Direct GitHub Actions repository probe
         if dep_origin == "actions":
             if "/" in pkg_name:
+                await wait_scan_done()
                 parts = pkg_name.split("/")
                 return await self._resolve_github_repo_or_avatar(parts[0], parts[1].split("@")[0], pkg_name)
             return None
@@ -406,6 +416,7 @@ class ImageResolver:
             if pkg_name.startswith("github.com/"):
                 parts = [p for p in pkg_name.split("/") if p]
                 if len(parts) >= 3:
+                    await wait_scan_done()
                     return await self._resolve_github_repo_or_avatar(parts[1], parts[2], pkg_name)
                 return None
             elif "/" in pkg_name:
@@ -440,6 +451,7 @@ class ImageResolver:
 
         # Search fallback if registry metadata had missing/placeholder URLs
         if not (links.github_owner and links.github_repo):
+            await wait_scan_done()
             search_match = await self.github.search_repo(pkg_name)
             if search_match:
                 owner, repo, custom_domain = search_match
@@ -451,6 +463,7 @@ class ImageResolver:
         try:
             # 1. GitHub heuristic (GraphQL OpenGraph, root SVG probes, Git Tree scan)
             if links.github_owner and links.github_repo:
+                await wait_scan_done()
                 res_h = await self.github.resolve(links.github_owner, links.github_repo, pkg_name)
                 if res_h:
                     return res_h
@@ -464,6 +477,7 @@ class ImageResolver:
 
             # 3. GitHub organization avatar
             if links.github_owner:
+                await wait_scan_done()
                 res_av = await self.github.resolve_avatar(links.github_owner, pkg_name)
                 if res_av:
                     return res_av
@@ -474,7 +488,16 @@ class ImageResolver:
         log.warning("✗ Missing icon for %r — no icon found across all sources", pkg_name)
         return None
 
-    async def _resolve_entry(self, entry: dict, theme, slug: str, candidates: list[str], alias: Optional[str], telemetry):
+    async def _resolve_entry(
+        self,
+        entry: dict,
+        theme,
+        slug: str,
+        candidates: list[str],
+        alias: Optional[str],
+        telemetry,
+        scan_done: Optional[asyncio.Event] = None,
+    ):
         """Resolve one grouped package and return (result, outcome, reason)."""
         norm_name = entry["norm_name"]
         count = entry["count"]
@@ -528,9 +551,13 @@ class ImageResolver:
         # Fall back to package registry & GitHub heuristic lookup
         res_pkg = None
         if dep_origin:
-            res_pkg = await self.resolve_package(raw_name, dep_origin, norm_name, check_cache=False)
+            res_pkg = await self.resolve_package(
+                raw_name, dep_origin, norm_name, check_cache=False, scan_done=scan_done
+            )
             if not res_pkg and slug and slug != raw_name.lower():
-                res_pkg = await self.resolve_package(slug, dep_origin, norm_name, check_cache=False)
+                res_pkg = await self.resolve_package(
+                    slug, dep_origin, norm_name, check_cache=False, scan_done=scan_done
+                )
 
         if res_pkg and self._ml_allow_icon(res_pkg[0], "package"):
             # Package icon, not the brand icon: keep it under the package
@@ -569,6 +596,116 @@ class ImageResolver:
         )
         return None, outcome, reason
 
+    @staticmethod
+    def _normalize_entry(norm_name: str, val: Union[PKGInfo, int]) -> Optional[dict]:
+        if isinstance(val, PKGInfo):
+            count = val.count
+            dep_origin = val.dep_origin
+            raw_name = next(iter(val.raw_names), norm_name) if val.raw_names else norm_name
+        else:
+            count = val
+            dep_origin = ""
+            raw_name = norm_name
+
+        # Skip cross-language all_norm remapping when dep_origin is already known
+        # (prevents e.g. Python's "mcp" -> "FastMCP" from overwriting "MCP").
+        canonical_name = norm_name if dep_origin else all_norm.get(norm_name.lower(), norm_name)
+        slug = slug_for(canonical_name)
+        if _is_noise(canonical_name, slug, dep_origin):
+            return None
+
+        return {
+            "norm_name": canonical_name,
+            "count": count,
+            "dep_origin": dep_origin,
+            "raw_name": raw_name,
+            "val_ref": val if isinstance(val, PKGInfo) else None,
+        }
+
+    def _group_packages(self, items: Iterable[tuple[str, Union[PKGInfo, int]]]) -> dict[str, dict]:
+        grouped: dict[str, dict] = {}
+        for norm_name, val in items:
+            entry = self._normalize_entry(norm_name, val)
+            if entry is None:
+                continue
+            key = entry["norm_name"]
+            if key in grouped:
+                grouped[key]["count"] += entry["count"]
+            else:
+                grouped[key] = entry
+        return grouped
+
+    async def _resolve_one_entry(
+        self,
+        entry: dict,
+        theme: Optional[str],
+        log_prefix: str = "",
+        scan_done: Optional[asyncio.Event] = None,
+    ) -> Optional[tuple[str, str, int]]:
+        norm_name = entry["norm_name"]
+        count = entry["count"]
+        dep_origin = entry["dep_origin"]
+        raw_name = entry["raw_name"]
+        if log_prefix:
+            log.info("%s %s", log_prefix, norm_name)
+        else:
+            log.info("%s", norm_name)
+
+        slug = slug_for(norm_name)
+        alias = self.ml.alias(norm_name)
+        alias_slug = alias.lower() if alias else None
+        candidates: list[str] = []
+        if alias_slug and alias_slug != slug:
+            if self.ml.active:
+                candidates.append(alias_slug)
+            else:
+                self.ml_stats["alias_would_apply"] += 1
+        candidates.append(slug)
+
+        with package_attempts(norm_name, dep_origin) as telemetry:
+            res, outcome, reason = await self._resolve_entry(
+                entry, theme, slug, candidates, alias, telemetry, scan_done=scan_done
+            )
+            self.icon_attempts.extend(telemetry.finalize(outcome, reason))
+
+        if res:
+            return res
+
+        log.warning("✗ Missing icon for %r (%s) — skipped from cloud", norm_name, reason)
+        for cand in candidates:
+            self._miss_cache.add(cand)
+        if norm_name not in self._seen_failed:
+            self._seen_failed.add(norm_name)
+            reason_detail = describe_attempts(telemetry.attempts)
+            self.failed_icons.append({
+                "norm_name": norm_name,
+                "raw_name": raw_name,
+                "dep_origin": dep_origin,
+                "count": count,
+                "slug_tried": slug,
+                "reason": reason,
+                "reason_detail": reason_detail,
+            })
+        await self._emit_failed(slug, norm_name, reason)
+        return None
+
+    async def _finalize_badges(
+        self,
+        results: list[Optional[tuple[str, str, int]]],
+        export_csv: bool = True,
+    ) -> list[tuple[str, str, int]]:
+        badge_items, merges = await asyncio.to_thread(self._merge_duplicate_badges, results)
+        for merge in merges:
+            log.info(
+                "Icon merge: %s absorbs %s",
+                merge["winner_name"],
+                ", ".join(a["name"] for a in merge["absorbed"]),
+            )
+            await self._emit_merged(merge)
+
+        self.export_reports(badge_items, should_export=export_csv)
+        return badge_items
+
     async def resolve(
         self,
         pkg_dic: Union[dict[str, Union[PKGInfo, int]], Iterable[tuple[str, Union[PKGInfo, int]]]],
@@ -581,38 +718,7 @@ class ImageResolver:
         and their total counts accumulate correctly.
         """
         items = list(pkg_dic.items()) if hasattr(pkg_dic, "items") else list(pkg_dic)
-
-        # 1. Group and accumulate by canonical key before fetching
-        grouped: dict[str, dict] = {}
-        for norm_name, val in items:
-            if isinstance(val, PKGInfo):
-                count = val.count
-                dep_origin = val.dep_origin
-                raw_name = next(iter(val.raw_names), norm_name) if val.raw_names else norm_name
-            else:
-                count = val
-                dep_origin = ""
-                raw_name = norm_name
-
-            # Skip cross-language all_norm remapping when dep_origin is already known
-            # (prevents e.g. Python's "mcp" -> "FastMCP" from overwriting "MCP").
-            canonical_name = norm_name if dep_origin else all_norm.get(norm_name.lower(), norm_name)
-            slug = slug_for(canonical_name)
-            key = canonical_name
-
-            if _is_noise(canonical_name, slug, dep_origin):
-                continue
-
-            if key in grouped:
-                grouped[key]["count"] += count
-            else:
-                grouped[key] = {
-                    "norm_name": canonical_name,
-                    "count": count,
-                    "dep_origin": dep_origin,
-                    "raw_name": raw_name,
-                    "val_ref": val if isinstance(val, PKGInfo) else None,
-                }
+        grouped = self._group_packages(items)
 
         grouped, family_merges = self._merge_family_groups(grouped)
         for merge in family_merges:
@@ -626,79 +732,92 @@ class ImageResolver:
         total = len(grouped)
         semp = get_icon_resolve_semaphore()
 
-        async def task(i: int, key: str, entry: dict):
+        async def task(i: int, entry: dict):
             async with semp:
-                norm_name = entry["norm_name"]
-                count = entry["count"]
-                dep_origin = entry["dep_origin"]
-                raw_name = entry["raw_name"]
-                log.info("[%d/%d] %s", i, total, norm_name)
+                return await self._resolve_one_entry(entry, theme, log_prefix=f"[{i}/{total}]")
 
-                # Check DB cache first
-                slug = slug_for(norm_name)
+        results = await asyncio.gather(*(task(i, v) for i, v in enumerate(grouped.values(), 1)))
+        return await self._finalize_badges(results, export_csv=export_csv)
 
-                # Family alias: a learned canonical brand is tried before the
-                # package's own slug, because the own slug's cached icon is
-                # often exactly the wrong favicon the family learner exists
-                # to replace. `slug` stays the reported package slug; the
-                # alias is only recorded when it actually produces the icon.
-                alias = self.ml.alias(norm_name)
-                alias_slug = alias.lower() if alias else None
-                candidates: list[str] = []
-                if alias_slug and alias_slug != slug:
-                    if self.ml.active:
-                        candidates.append(alias_slug)
-                    else:
-                        self.ml_stats["alias_would_apply"] += 1
-                candidates.append(slug)
+    async def resolve_stream(
+        self,
+        pkg_queue: asyncio.Queue,
+        pkg_dic: dict[str, Union[PKGInfo, int]],
+        scan_done: asyncio.Event,
+        export_csv: bool = True,
+        theme: Optional[str] = None,
+    ) -> list[tuple[str, str, int]]:
+        """Consume packages from pkg_queue as repos finish scanning and resolve concurrently."""
+        semp = get_icon_resolve_semaphore()
+        seen_keys: set[str] = set()
+        seen_icons: dict[str, tuple[str, int]] = {}
+        tasks: list[asyncio.Task] = []
+        seq = 0
 
-                with package_attempts(norm_name, dep_origin) as telemetry:
-                    res, outcome, reason = await self._resolve_entry(
-                        entry, theme, slug, candidates, alias, telemetry
-                    )
-                    self.icon_attempts.extend(telemetry.finalize(outcome, reason))
-
-                if res:
-                    return res
-
-                log.warning(
-                    "✗ Missing icon for %r (%s) — skipped from cloud",
-                    norm_name,
-                    reason,
+        async def run_one(index: int, entry: dict):
+            async with semp:
+                res = await self._resolve_one_entry(
+                    entry, theme, log_prefix=f"[#{index}]", scan_done=scan_done
                 )
-                for cand in candidates:
-                    self._miss_cache.add(cand)
-                if norm_name not in self._seen_failed:
-                    self._seen_failed.add(norm_name)
-                    reason_detail = describe_attempts(telemetry.attempts)
-                    self.failed_icons.append({
-                        "norm_name": norm_name,
-                        "raw_name": raw_name,
-                        "dep_origin": dep_origin,
-                        "count": count,
-                        "slug_tried": slug,
-                        "reason": reason,
-                        "reason_detail": reason_detail,
-                    })
-                await self._emit_failed(slug, norm_name, reason)
-                return None
+            if res:
+                name, icon, count = res
+                existing = seen_icons.get(icon)
+                if existing is None:
+                    seen_icons[icon] = (name, count)
+                else:
+                    winner_name, winner_count = existing
+                    total_count = winner_count + count
+                    seen_icons[icon] = (winner_name, total_count)
+                    payload = self._build_merge_payload(
+                        winner_name, [(winner_name, winner_count), (name, count)], total_count
+                    )
+                    if payload:
+                        await self._emit_merged(payload)
+            return res
 
-        results = await asyncio.gather(*(task(i, k, v) for i, (k, v) in enumerate(grouped.items(), 1)))
+        while True:
+            item = await pkg_queue.get()
+            if item is None:
+                break
+            norm_name, val = item
+            entry = self._normalize_entry(norm_name, val)
+            if entry is None:
+                continue
+            key = entry["norm_name"]
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            seq += 1
+            tasks.append(asyncio.create_task(run_one(seq, entry)))
 
-        # Collapse identical/near-identical logos into single badges and tell
-        # the frontend which slugs were absorbed, so the cloud renders one
-        # logo per brand instead of one per package.
-        badge_items, merges = self._merge_duplicate_badges(results)
-        for merge in merges:
+        raw_results = await asyncio.gather(*tasks) if tasks else []
+
+        # Attach final accumulated counts from pkg_dic and apply family/phash merges.
+        final_grouped = self._group_packages(pkg_dic.items())
+        final_grouped, family_merges = self._merge_family_groups(final_grouped)
+        absorbed_names: set[str] = set()
+        for merge in family_merges:
             log.info(
                 "Icon merge: %s absorbs %s",
                 merge["winner_name"],
                 ", ".join(a["name"] for a in merge["absorbed"]),
             )
             await self._emit_merged(merge)
+            for absorbed in merge.get("absorbed", []):
+                absorbed_names.add(absorbed["name"])
 
-        self.export_reports(badge_items, should_export=export_csv)
-        return badge_items
+        updated_results: list[Optional[tuple[str, str, int]]] = []
+        for item in raw_results:
+            if not item:
+                continue
+            name, icon, old_count = item
+            if name in absorbed_names:
+                continue
+            final_entry = final_grouped.get(name)
+            final_count = final_entry["count"] if final_entry else old_count
+            updated_results.append((name, icon, final_count))
+
+        return await self._finalize_badges(updated_results, export_csv=export_csv)
 
     def export_reports(self, badge_items: list[tuple[str, str, int]], should_export: bool = True):
         """Exports all report CSVs and HTML visual audit via exporter if should_export is True."""

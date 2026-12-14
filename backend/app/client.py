@@ -45,6 +45,7 @@ class GraphGithubClient:
         if self.token:
             req_headers["Authorization"] = f"Bearer {self.token}"
         self._headers = req_headers
+        self._timeout = timeout
         self.client = client or RateLimitedClient(headers=req_headers, timeout=timeout)
 
     async def __aenter__(self):
@@ -59,7 +60,12 @@ class GraphGithubClient:
             request_headers.update(headers)
         started = time.perf_counter()
         try:
-            response = await self.client.post(self.url, json=variables or {}, headers=request_headers)
+            response = await self.client.post(
+                self.url,
+                json=variables or {},
+                headers=request_headers,
+                timeout=self._timeout,
+            )
         except Exception as e:
             record_attempt(
                 "github_graphql",
@@ -67,8 +73,8 @@ class GraphGithubClient:
                 status="exception",
                 elapsed_ms=int((time.perf_counter() - started) * 1000),
             )
-            log.error("GitHub GraphQL request failed: %s", e)
-            raise GitHubAPIError(f"GitHub API request failed: {e}") from e
+            log.error("GitHub GraphQL request failed: %r", e)
+            raise GitHubAPIError(f"GitHub API request failed: {e or type(e).__name__}") from e
 
         record_attempt(
             "github_graphql",

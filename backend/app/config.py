@@ -78,6 +78,7 @@ class Settings(BaseSettings):
     frontend_url: str = ""
     max_concurrent_repo_scans: int = 5
     max_concurrent_icon_resolves: int = 10
+    github_graphql_batch_size: int = 5
     request_timeout_seconds: float = 10.0
     runs_dir: str = str(Path(__file__).resolve().parent.parent / "data" / "runs")
     persist_run_reports: bool = True

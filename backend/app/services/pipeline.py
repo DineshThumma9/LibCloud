@@ -1,7 +1,9 @@
 import asyncio
+from collections import defaultdict
+from datetime import datetime, timezone
+import inspect
 import logging
 import time
-from datetime import datetime, timezone
 from typing import Optional
 
 from app.client import GitHubAPIError
@@ -9,6 +11,7 @@ from app.config import settings
 from app.constants import slug_for
 from app.deps import get_db
 from app.jobs import JobManager
+from app.models import PKGInfo
 from app.reporting.persist import persist_run_reports
 from app.reporting.runs import RunContext
 from app.reporting.taxonomy import NO_LOGO_EXPECTED, summarize_failures
@@ -147,8 +150,25 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
                 client=resolver.client,
                 cache=db,
             ) as api:
-                pkg_dic = await api.fetch_all_repos_deps()
-                badge_items = await resolver.resolve(pkg_dic)
+                supports_stream = (
+                    hasattr(resolver, "resolve_stream")
+                    and "pkg_queue" in inspect.signature(api.fetch_all_repos_deps).parameters
+                )
+                if supports_stream:
+                    pkg_queue: asyncio.Queue = asyncio.Queue()
+                    scan_done = asyncio.Event()
+                    pkg_dic = defaultdict(PKGInfo)
+                    _, badge_items = await asyncio.gather(
+                        api.fetch_all_repos_deps(
+                            pkg_queue=pkg_queue,
+                            scan_done=scan_done,
+                            shared_pkg_dic=pkg_dic,
+                        ),
+                        resolver.resolve_stream(pkg_queue, pkg_dic, scan_done),
+                    )
+                else:
+                    pkg_dic = await api.fetch_all_repos_deps()
+                    badge_items = await resolver.resolve(pkg_dic)
     except asyncio.CancelledError:
         status = "cancelled"
         raise

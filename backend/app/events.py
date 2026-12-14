@@ -1,3 +1,4 @@
+import asyncio
 import time
 from asyncio import Queue, Task
 from fastapi.requests import Request
@@ -10,7 +11,10 @@ async def stream_events(queue: Queue, job_task: Task, request: Request):
                 job_task.cancel()
                 break
 
-            event = await queue.get()
+            try:
+                event = await asyncio.wait_for(queue.get(), timeout=2.0)
+            except asyncio.TimeoutError:
+                continue
 
             yield f"data: {event.model_dump_json()}\n\n"
 

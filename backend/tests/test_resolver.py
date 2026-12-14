@@ -696,3 +696,138 @@ def test_export_reports_excludes_no_logo_expected_from_resolution_metrics(tmp_pa
     assert metrics["cdn_catalog"]["percentage"] == "50.0%"
     assert metrics["unresolved"]["resolved_count"] == "1"
     assert metrics["unresolved"]["percentage"] == "50.0%"
+
+
+@pytest.mark.anyio
+async def test_resolve_stream_deduplicates_and_uses_final_counts():
+    import asyncio
+    from collections import defaultdict
+    from unittest.mock import AsyncMock
+    from app.models import PKGInfo
+
+    resolver = ImageResolver(github_token=None)
+    resolver.db_cache.resolve = AsyncMock(return_value=("data:image/png;base64,REACT", "db_cache", "cache://react"))
+
+    pkg_queue: asyncio.Queue = asyncio.Queue()
+    pkg_dic: dict[str, PKGInfo] = defaultdict(PKGInfo)
+    scan_done = asyncio.Event()
+
+    async def producer():
+        pkg_dic["React"] = PKGInfo(count=2, dep_origin="ts", raw_names={"react"})
+        await pkg_queue.put(("React", pkg_dic["React"]))
+        await asyncio.sleep(0)
+        pkg_dic["React"].count += 3
+        await pkg_queue.put(("React", PKGInfo(count=3, dep_origin="ts", raw_names={"react"})))
+        scan_done.set()
+        await pkg_queue.put(None)
+
+    try:
+        _, badge_items = await asyncio.gather(
+            producer(),
+            resolver.resolve_stream(pkg_queue, pkg_dic, scan_done, export_csv=False),
+        )
+    finally:
+        await resolver.aclose()
+
+    assert resolver.db_cache.resolve.await_count == 1
+    assert badge_items == [("React", "data:image/png;base64,REACT", 5)]
+
+
+@pytest.mark.anyio
+async def test_resolve_stream_gates_github_heuristic_until_scan_done():
+    import asyncio
+    from collections import defaultdict
+    from unittest.mock import AsyncMock
+    from app.models import PKGInfo, ProjectLinks
+
+    resolver = ImageResolver(github_token=None)
+    resolver.db_cache.resolve = AsyncMock(return_value=None)
+    resolver.iconlib.resolve = AsyncMock(return_value=None)
+    resolver.registry.get_links = AsyncMock(return_value=ProjectLinks(github_owner="acme", github_repo="lib"))
+
+    events: list[str] = []
+
+    async def fake_github_resolve(owner, repo, pkg_name):
+        events.append("github_resolve")
+        return ("data:image/png;base64,GH", "github_repo_tree", "https://github.com/acme/lib")
+
+    resolver.github.resolve = AsyncMock(side_effect=fake_github_resolve)
+
+    pkg_queue: asyncio.Queue = asyncio.Queue()
+    pkg_dic: dict[str, PKGInfo] = defaultdict(PKGInfo)
+    scan_done = asyncio.Event()
+
+    async def producer():
+        pkg_dic["AcmeLib"] = PKGInfo(count=1, dep_origin="ts", raw_names={"acme-lib"})
+        await pkg_queue.put(("AcmeLib", pkg_dic["AcmeLib"]))
+        await asyncio.sleep(0.02)
+        events.append("scan_done")
+        scan_done.set()
+        await pkg_queue.put(None)
+
+    try:
+        _, badge_items = await asyncio.gather(
+            producer(),
+            resolver.resolve_stream(pkg_queue, pkg_dic, scan_done, export_csv=False),
+        )
+    finally:
+        await resolver.aclose()
+
+    assert events == ["scan_done", "github_resolve"]
+    assert badge_items == [("AcmeLib", "data:image/png;base64,GH", 1)]
+
+
+@pytest.mark.anyio
+async def test_resolve_stream_empty_queue_returns_empty():
+    import asyncio
+    from collections import defaultdict
+
+    resolver = ImageResolver(github_token=None)
+    pkg_queue: asyncio.Queue = asyncio.Queue()
+    pkg_dic = defaultdict()
+    scan_done = asyncio.Event()
+    scan_done.set()
+    await pkg_queue.put(None)
+
+    try:
+        badge_items = await resolver.resolve_stream(pkg_queue, pkg_dic, scan_done, export_csv=False)
+    finally:
+        await resolver.aclose()
+
+    assert badge_items == []
+
+
+@pytest.mark.anyio
+async def test_resolve_stream_emits_live_merge_on_duplicate_icon_uri():
+    import asyncio
+    from collections import defaultdict
+    from unittest.mock import AsyncMock
+    from app.models import PKGInfo
+    from tests.helpers import RecordingJobManager
+
+    jm = RecordingJobManager()
+    resolver = ImageResolver(github_token=None, job_manager=jm)
+    resolver.db_cache.resolve = AsyncMock(return_value=("data:image/png;base64,SAME", "db_cache", "cache://same"))
+
+    pkg_queue: asyncio.Queue = asyncio.Queue()
+    pkg_dic: dict[str, PKGInfo] = defaultdict(PKGInfo)
+    scan_done = asyncio.Event()
+
+    pkg_dic["PkgA"] = PKGInfo(count=1, dep_origin="ts", raw_names={"pkg-a"})
+    pkg_dic["PkgB"] = PKGInfo(count=2, dep_origin="ts", raw_names={"pkg-b"})
+    await pkg_queue.put(("PkgA", pkg_dic["PkgA"]))
+    await pkg_queue.put(("PkgB", pkg_dic["PkgB"]))
+    scan_done.set()
+    await pkg_queue.put(None)
+
+    try:
+        badge_items = await resolver.resolve_stream(pkg_queue, pkg_dic, scan_done, export_csv=False)
+    finally:
+        await resolver.aclose()
+
+    merged_events = [data for ev_type, data in jm.events if ev_type == "icon.merged"]
+    assert len(merged_events) >= 1
+    assert len(badge_items) == 1
+    assert badge_items[0][2] == 3
+
+
