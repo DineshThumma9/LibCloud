@@ -196,6 +196,21 @@ def _chip_svg(
             ]
         )
         return f'    <polygon points="{points}" {common} />\n'
+    if shape == "cookie":
+        lobes = 12
+        steps = lobes * 8
+        base = radius * 0.97
+        amp = radius * 0.08
+        parts = []
+        for i in range(steps):
+            theta = (i / steps) * math.tau
+            r = base + amp * math.cos(lobes * theta)
+            x = r * math.cos(theta)
+            y = r * math.sin(theta)
+            cmd = "M" if i == 0 else "L"
+            parts.append(f"{cmd}{x:.2f},{y:.2f}")
+        parts.append("Z")
+        return f'    <path d="{" ".join(parts)}" {common} />\n'
     return f'    <circle cx="0" cy="0" r="{radius:.2f}" {common} />\n'
 
 

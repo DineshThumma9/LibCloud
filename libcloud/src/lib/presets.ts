@@ -1,7 +1,7 @@
 export type PresetId = "paper" | "ink" | "graph" | "techy" | "space";
 export type SizeId = "web" | "readme" | "social";
 export type SortId = "most-used" | "least-used" | "balanced";
-export type ChipShape = "circle" | "square" | "hexagon";
+export type ChipShape = "circle" | "square" | "hexagon" | "cookie";
 
 export type ThemeTokens = {
   canvas: string;
@@ -163,6 +163,11 @@ export const CHIP_SHAPES: {
     id: "hexagon",
     label: "Hexagon",
     description: "Six-sided tech plates.",
+  },
+  {
+    id: "cookie",
+    label: "Cookie",
+    description: "Scalloped 12-lobe badges.",
   },
 ];
 

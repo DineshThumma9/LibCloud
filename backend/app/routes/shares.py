@@ -55,7 +55,7 @@ MAX_SCENE_BYTES = 8_000_000
 ThemeId = Literal["paper", "ink", "graph", "techy", "space"]
 SizeId = Literal["web", "readme", "social"]
 SortId = Literal["most-used", "least-used", "balanced"]
-ShapeId = Literal["circle", "square", "hexagon"]
+ShapeId = Literal["circle", "square", "hexagon", "cookie"]
 ChipId = Literal["auto", "dark", "transparent"]
 
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9_.-]+")

@@ -1,4 +1,5 @@
 import { PLATE_DARK } from "../lib/color";
+import type { ChipShape } from "../lib/presets";
 import type { Logo } from "../schemas";
 
 type LogoNodeProps = {
@@ -7,7 +8,7 @@ type LogoNodeProps = {
   icon?: string;
   iconIsBlank: boolean;
   chipFill: string;
-  chipShape: "circle" | "square" | "hexagon";
+  chipShape: ChipShape;
   transparentChips: boolean;
   setNodeRef: (id: string, el: SVGGElement | null) => void;
   setMotionRef: (id: string, el: SVGGElement | null) => void;
@@ -26,6 +27,23 @@ function chipPoints(radius: number): string {
     `${-outer / 2},${-height}`,
     `${outer / 2},${-height}`,
   ].join(" ");
+}
+
+function cookiePath(radius: number): string {
+  const lobes = 12;
+  const steps = lobes * 8;
+  const base = radius * 0.97;
+  const amp = radius * 0.08;
+  const parts: string[] = [];
+  for (let i = 0; i < steps; i++) {
+    const theta = (i / steps) * Math.PI * 2;
+    const r = base + amp * Math.cos(lobes * theta);
+    const x = (r * Math.cos(theta)).toFixed(2);
+    const y = (r * Math.sin(theta)).toFixed(2);
+    parts.push(`${i === 0 ? "M" : "L"}${x},${y}`);
+  }
+  parts.push("Z");
+  return parts.join(" ");
 }
 
 export function LogoNode({
@@ -90,6 +108,8 @@ export function LogoNode({
           />
         ) : chipShape === "hexagon" ? (
           <polygon points={chipPoints(radius)} {...chipProps} />
+        ) : chipShape === "cookie" ? (
+          <path d={cookiePath(radius)} {...chipProps} />
         ) : (
           <circle cx={0} cy={0} r={radius} {...chipProps} />
         )}

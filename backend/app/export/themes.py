@@ -77,7 +77,7 @@ SIZES: dict[str, tuple[int, int]] = {
 }
 
 # Chip shape is a display choice, independent of the theme.
-CHIP_SHAPES = ("circle", "square", "hexagon")
+CHIP_SHAPES = ("circle", "square", "hexagon", "cookie")
 
 DEFAULT_THEME = "paper"
 DEFAULT_SIZE = "web"

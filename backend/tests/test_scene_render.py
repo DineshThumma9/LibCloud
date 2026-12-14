@@ -99,6 +99,8 @@ def test_chip_shape_is_independent_of_theme():
     circle = render_scene(scene, "paper", "readme", "most-used", 100, "circle")
     square = render_scene(scene, "paper", "readme", "most-used", 100, "square")
     hexagon = render_scene(scene, "paper", "readme", "most-used", 100, "hexagon")
+    cookie = render_scene(scene, "paper", "readme", "most-used", 100, "cookie")
     assert square.count("<rect") > circle.count("<rect")
     assert hexagon.count("<polygon") > circle.count("<polygon")
+    assert cookie.count("<path") > circle.count("<path")
     assert circle.count("<circle") > square.count("<circle")
