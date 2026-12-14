@@ -255,13 +255,18 @@ class ImageResolver:
         badge so the frontend can collapse its per-slug logos onto the
         winner -- the backend dedup alone never reached the cloud view.
         """
-        exact: dict[str, dict] = {}
+        # Exact-URI dedup first, but never collapse a template icon: those must
+        # reach the fingerprint clustering so is_template_icon can block them.
+        exact: dict[object, dict] = {}
         order: list[dict] = []
+        check_templates = self.ml.enabled
         for item in results:
             if not item:
                 continue
             norm_name, icon, count = item
-            entry = exact.get(icon)
+            is_template = check_templates and self.ml.is_template_icon(icon, norm_name)
+            key: object = (icon, norm_name) if is_template else icon
+            entry = exact.get(key)
             if entry is None:
                 entry = {
                     "norm_name": norm_name,
@@ -270,8 +275,9 @@ class ImageResolver:
                     "members": [],
                     "fingerprint": None,
                     "phash_absorbed": 0,
+                    "template": is_template,
                 }
-                exact[icon] = entry
+                exact[key] = entry
                 order.append(entry)
             entry["count"] += count
             entry["members"].append((norm_name, count))
@@ -280,9 +286,7 @@ class ImageResolver:
         if self.ml.enabled and len(order) >= 2:
             names = [e["norm_name"] for e in order]
             fingerprints = [icon_fingerprint(e["icon"]) for e in order]
-            template_flags = [
-                self.ml.is_template_icon(e["icon"], e["norm_name"]) for e in order
-            ]
+            template_flags = [e["template"] for e in order]
             labels = cluster_resolved_badge(
                 names,
                 fingerprints,
@@ -554,15 +558,13 @@ class ImageResolver:
                     record_attempt("db_cache", url=cand, status="miss")
                     get_miss_fn = getattr(self.cache, "get_icon_miss", None)
                     if inspect.iscoroutinefunction(get_miss_fn):
-                        cached_miss = await get_miss_fn(cand)
+                        miss_key = f"{dep_origin}:{cand}" if dep_origin else cand
+                        cached_miss = await get_miss_fn(miss_key)
                         if cached_miss:
+                            # Skip only this candidate; aliases, later slugs,
+                            # registry lookups and fallbacks may still resolve it.
                             record_attempt("miss_cache", url=cand, status="hit")
-                            outcome = (
-                                OUTCOME_NO_LOGO_EXPECTED
-                                if cached_miss == NO_LOGO_EXPECTED
-                                else OUTCOME_FAILED
-                            )
-                            return None, outcome, cached_miss
+                            continue
             else:
                 record_attempt("db_cache", url=cand, status="disabled")
 
@@ -707,7 +709,8 @@ class ImageResolver:
         for cand in candidates:
             self._miss_cache.add(cand)
             if reason in {"provider_missing", NO_LOGO_EXPECTED} and inspect.iscoroutinefunction(save_miss_fn):
-                await save_miss_fn(cand, reason)
+                miss_key = f"{dep_origin}:{cand}" if dep_origin else cand
+                await save_miss_fn(miss_key, reason)
         if norm_name not in self._seen_failed:
             self._seen_failed.add(norm_name)
             reason_detail = describe_attempts(telemetry.attempts)
@@ -784,7 +787,6 @@ class ImageResolver:
         """Consume packages from pkg_queue as repos finish scanning and resolve concurrently."""
         semp = get_icon_resolve_semaphore()
         seen_keys: set[str] = set()
-        seen_icons: dict[str, tuple[str, int]] = {}
         tasks: list[asyncio.Task] = []
         seq = 0
 
@@ -793,20 +795,6 @@ class ImageResolver:
                 res = await self._resolve_one_entry(
                     entry, theme, log_prefix=f"[#{index}]", scan_done=scan_done
                 )
-            if res:
-                name, icon, count = res
-                existing = seen_icons.get(icon)
-                if existing is None:
-                    seen_icons[icon] = (name, count)
-                else:
-                    winner_name, winner_count = existing
-                    total_count = winner_count + count
-                    seen_icons[icon] = (winner_name, total_count)
-                    payload = self._build_merge_payload(
-                        winner_name, [(winner_name, winner_count), (name, count)], total_count
-                    )
-                    if payload:
-                        await self._emit_merged(payload)
             return res
 
         while True:
@@ -829,11 +817,21 @@ class ImageResolver:
         # Attach final accumulated counts from pkg_dic and apply family/phash merges.
         final_grouped = self._group_packages(pkg_dic.items())
         final_grouped, family_merges = self._merge_family_groups(final_grouped)
+        resolved_names = {item[0] for item in raw_results if item}
         absorbed_names: set[str] = set()
         for merge in family_merges:
+            winner_name = merge["winner_name"]
+            if winner_name not in resolved_names:
+                # The representative failed while a sibling resolved: keep the
+                # sibling's badge instead of deleting the family from the cloud.
+                log.info(
+                    "Icon merge skipped: family winner %s did not resolve",
+                    winner_name,
+                )
+                continue
             log.info(
                 "Icon merge: %s absorbs %s",
-                merge["winner_name"],
+                winner_name,
                 ", ".join(a["name"] for a in merge["absorbed"]),
             )
             await self._emit_merged(merge)

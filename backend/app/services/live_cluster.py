@@ -24,13 +24,6 @@ def normalize_package_text(name: str) -> str:
     return _DELIM_RE.sub(" ", name.lower()).strip()
 
 
-_VECTORIZER = TfidfVectorizer(
-    analyzer="char_wb",
-    ngram_range=(3, 5),
-    preprocessor=normalize_package_text,
-)
-
-
 def cluster_resolved_badge(
     names: list[str],
     fingerprints: list[tuple[str, str] | None],
@@ -50,7 +43,14 @@ def cluster_resolved_badge(
     if n < 2:
         return list(range(n))
 
-    tfidf = _VECTORIZER.fit_transform(names)
+    # Build a fresh vectorizer per call: fit_transform mutates vocabulary_/idf_,
+    # so a shared instance races when concurrent scans cluster at the same time.
+    vectorizer = TfidfVectorizer(
+        analyzer="char_wb",
+        ngram_range=(3, 5),
+        preprocessor=normalize_package_text,
+    )
+    tfidf = vectorizer.fit_transform(names)
     name_sim = cosine_similarity(tfidf)
     dist = np.clip(1.0 - name_sim, 0.0, 1.0)
     np.fill_diagonal(dist, 0.0)

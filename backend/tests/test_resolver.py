@@ -875,7 +875,7 @@ async def test_negative_cache_skips_second_probe_for_provider_missing_only(monke
     await store.save_miss("transient-pkg", "provider_error")
     assert await store.get_miss("transient-pkg") is None
 
-    # Deterministic miss (provider_missing) IS negative-cached and skips probing on run 2.
+    # Deterministic miss (provider_missing) IS negative-cached per ecosystem.
     monkeypatch.setattr("app.services.icons.settings.icon_cache_read", True)
     r1 = ImageResolver(github_token=None, cache=cache)
     r1.iconlib.resolve = AsyncMock(return_value=None)
@@ -885,11 +885,11 @@ async def test_negative_cache_skips_second_probe_for_provider_missing_only(monke
     finally:
         await r1.aclose()
 
-    assert await store.get_miss("ghostpkg") == "provider_missing"
+    assert await store.get_miss("ts:ghostpkg") == "provider_missing"
 
     r2 = ImageResolver(github_token=None, cache=cache)
-    r2.iconlib.resolve = AsyncMock(side_effect=AssertionError("should be skipped by negative cache"))
-    r2.resolve_package = AsyncMock(side_effect=AssertionError("should be skipped by negative cache"))
+    r2.iconlib.resolve = AsyncMock(return_value=None)
+    r2.resolve_package = AsyncMock(return_value=None)
     try:
         out = await r2.resolve({"GhostPkg": PKGInfo(count=1, dep_origin="ts", raw_names={"ghost-pkg"})}, export_csv=False)
     finally:
@@ -897,6 +897,9 @@ async def test_negative_cache_skips_second_probe_for_provider_missing_only(monke
 
     assert out == []
     assert r2.failed_icons[0]["reason"] == "provider_missing"
+    # The cached candidate is skipped, but registry fallback still runs.
+    assert all(call.args[0] != "ghostpkg" for call in r2.iconlib.resolve.await_args_list)
+    assert r2.resolve_package.await_count >= 1
 
 
 

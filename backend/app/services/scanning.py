@@ -169,27 +169,35 @@ class GraphGithubAPI:
         if not manifest_paths:
             return True
 
+        manifest_sem = asyncio.Semaphore(8)
+
         async def fetch_manifest(rel_path: str) -> tuple[str, Optional[bytes]]:
-            raw_url = f"https://raw.githubusercontent.com/{self.username}/{repo}/HEAD/{rel_path}"
-            try:
-                r = await self.ghc.client.get(raw_url, follow_redirects=True, timeout=15.0)
-                if r.status_code == 200:
-                    return rel_path, r.content
-                if r.status_code in (401, 403, 404) and self.token:
-                    api_url = f"https://api.github.com/repos/{self.username}/{repo}/contents/{rel_path}"
-                    api_headers = {
-                        "Authorization": f"Bearer {self.token}",
-                        "Accept": "application/vnd.github.raw+json",
-                    }
-                    r = await self.ghc.client.get(api_url, headers=api_headers, timeout=15.0)
+            async with manifest_sem:
+                raw_url = f"https://raw.githubusercontent.com/{self.username}/{repo}/HEAD/{rel_path}"
+                try:
+                    r = await self.ghc.client.get(raw_url, follow_redirects=True, timeout=15.0)
                     if r.status_code == 200:
                         return rel_path, r.content
-            except Exception as e:
-                log.debug("  │  manifest fetch failed for %s/%s/%s: %s", self.username, repo, rel_path, e)
-            return rel_path, None
+                    if r.status_code in (401, 403, 404) and self.token:
+                        api_url = f"https://api.github.com/repos/{self.username}/{repo}/contents/{rel_path}"
+                        api_headers = {
+                            "Authorization": f"Bearer {self.token}",
+                            "Accept": "application/vnd.github.raw+json",
+                        }
+                        r = await self.ghc.client.get(api_url, headers=api_headers, timeout=15.0)
+                        if r.status_code == 200:
+                            return rel_path, r.content
+                except Exception as e:
+                    log.debug("  │  manifest fetch failed for %s/%s/%s: %s", self.username, repo, rel_path, e)
+                return rel_path, None
 
         fetched = await asyncio.gather(*(fetch_manifest(p) for p in manifest_paths))
         entries = [(path, (lambda raw=content: raw)) for path, content in fetched if content is not None]
+        if not entries:
+            # Every manifest fetch failed (rate limit / transient error). Do not
+            # let _fallback_scan_repo cache an empty repo as a valid scan.
+            log.warning("  │  all %d manifest fetch(es) failed for %s/%s — falling back", len(manifest_paths), self.username, repo)
+            return False
         self._scan_manifest_entries(entries, pkg_dic, repo=repo)
         return True
 
@@ -586,7 +594,14 @@ class GraphGithubAPI:
         await self.dep_db.save_repo_deps(username=self.username, repo=repo, repo_sha=repo_sha, pkg_dic=pkg_dic)
         log.info("  └─ total: %d unique packages", len(pkg_dic))
 
-    async def fetch_repo_deps(self, repo: str, repo_sha: str = "", index: int = 0, total: int = 0):
+    async def fetch_repo_deps(
+        self,
+        repo: str,
+        repo_sha: str = "",
+        index: int = 0,
+        total: int = 0,
+        disk_usage_kb: int = 0,
+    ):
         start = time.time()
         pkg_dic: dict[str, PKGInfo] = defaultdict(PKGInfo)
         announced_slugs: set[str] = set()
@@ -628,7 +643,7 @@ class GraphGithubAPI:
                 )
                 return pkg_dic
 
-            await self._fallback_scan_repo(repo, repo_sha, pkg_dic)
+            await self._fallback_scan_repo(repo, repo_sha, pkg_dic, disk_usage_kb=disk_usage_kb)
             return pkg_dic
         finally:
             remaining = (
@@ -733,9 +748,20 @@ class GraphGithubAPI:
                     if e.status_code == 401:
                         raise
                     log.warning("Batch GraphQL failed (%s) — falling back to per-repo scan for %d repo(s)", e, len(batch))
+
+                    async def fallback_one(i: int, repo_name: str, repo_sha: str, disk_kb: int):
+                        async with semp:
+                            return await self.fetch_repo_deps(
+                                repo=repo_name,
+                                repo_sha=repo_sha,
+                                index=i,
+                                total=total_repos,
+                                disk_usage_kb=disk_kb,
+                            )
+
                     fallback_results = await asyncio.gather(*(
-                        self.fetch_repo_deps(repo=repo_name, repo_sha=repo_sha, index=i, total=total_repos)
-                        for i, repo_name, repo_sha, _disk_kb in batch
+                        fallback_one(i, repo_name, repo_sha, disk_kb)
+                        for i, repo_name, repo_sha, disk_kb in batch
                     ))
                     for r in fallback_results:
                         await enqueue_repo_pkgs(r)
