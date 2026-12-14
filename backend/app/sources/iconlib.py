@@ -1,4 +1,7 @@
+from functools import lru_cache
+import json
 import logging
+from pathlib import Path
 from typing import Optional
 import httpx
 
@@ -7,6 +10,39 @@ from app.sources.base import BaseStrategy
 from app.storage.catalog import CatalogStore
 
 log = logging.getLogger(__name__)
+
+_CATALOG_DIR = Path(__file__).resolve().parent.parent / "catalog"
+
+
+@lru_cache(maxsize=1)
+def _load_local_cdn_index() -> tuple[frozenset[str], dict[str, set[str]]]:
+    """Load local SimpleIcons slug set and Devicon SVG variant map once per process."""
+    simpleicons_slugs: set[str] = set()
+    devicon_variants: dict[str, set[str]] = {}
+
+    slugs_path = _CATALOG_DIR / "slugs.json"
+    if slugs_path.exists():
+        try:
+            raw = json.loads(slugs_path.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                simpleicons_slugs = {str(v).strip().lower() for v in raw.values() if v}
+        except Exception as e:
+            log.warning("Failed to load local slugs.json: %s", e)
+
+    devicon_path = _CATALOG_DIR / "devicon.json"
+    if devicon_path.exists():
+        try:
+            raw = json.loads(devicon_path.read_text(encoding="utf-8"))
+            if isinstance(raw, list):
+                for item in raw:
+                    name = (item.get("name") or "").strip().lower()
+                    svgs = set((item.get("versions") or {}).get("svg") or [])
+                    if name and svgs:
+                        devicon_variants[name] = svgs
+        except Exception as e:
+            log.warning("Failed to load local devicon.json: %s", e)
+
+    return frozenset(simpleicons_slugs), devicon_variants
 
 
 class IconLib(BaseStrategy):
@@ -77,20 +113,28 @@ class IconLib(BaseStrategy):
         compact = raw.replace(" ", "").replace("-", "").replace(".", "dot")
         kebab = raw.replace(" ", "-").replace(".", "")
 
-        candidate_urls = [
-            # Tier 1: SimpleIcons (Fast, official brand hex colors, 3,400+ entries)
-            f"https://cdn.simpleicons.org/{compact}",
-            f"https://cdn.simpleicons.org/{kebab}",
-        ]
+        simpleicons_slugs, devicon_variants = _load_local_cdn_index()
+        candidate_urls: list[str] = []
 
-        # Devicon covers brands SimpleIcons lacks (playwright, vscode, ...).
-        # Probe it in the speculative fallback too: with a CatalogStore
-        # configured but unseeded, gating this on `catalog_store is None`
-        # meant Devicon was never tried at all.
-        candidate_urls.extend([
-            f"https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/{compact}/{compact}-original.svg",
-            f"https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/{compact}/{compact}-plain.svg",
-        ])
+        # Tier 1: SimpleIcons (Fast, official brand hex colors, 3,400+ entries)
+        if not simpleicons_slugs or compact in simpleicons_slugs:
+            candidate_urls.append(f"https://cdn.simpleicons.org/{compact}")
+        if kebab != compact and (not simpleicons_slugs or kebab in simpleicons_slugs):
+            candidate_urls.append(f"https://cdn.simpleicons.org/{kebab}")
+
+        # Tier 2: Devicon (covers brands SimpleIcons lacks: playwright, vscode, ...)
+        if not devicon_variants:
+            candidate_urls.extend([
+                f"https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/{compact}/{compact}-original.svg",
+                f"https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/{compact}/{compact}-plain.svg",
+            ])
+        elif compact in devicon_variants:
+            variants = devicon_variants[compact]
+            for style in ("original", "plain"):
+                if style in variants:
+                    candidate_urls.append(
+                        f"https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/{compact}/{compact}-{style}.svg"
+                    )
 
         for url in dict.fromkeys(candidate_urls):
             icon = await self._fetch_image(url)

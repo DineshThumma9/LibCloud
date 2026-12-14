@@ -36,6 +36,15 @@ class DepsDB:
     async def delete_icon(self, slug: str):
         return await self.icon_store.delete_icon(slug)
 
+    async def save_icon_miss(self, slug: str, reason: str):
+        return await self.icon_store.save_miss(slug, reason)
+
+    async def get_icon_miss(self, slug: str) -> Optional[str]:
+        return await self.icon_store.get_miss(slug)
+
+    async def delete_icon_miss(self, slug: str):
+        return await self.icon_store.delete_miss(slug)
+
     async def get_repo_deps(self, username: str, repo: str, repo_sha: str):
         return await self.repo_store.get_repo_deps(username, repo, repo_sha)
 

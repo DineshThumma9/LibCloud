@@ -909,5 +909,66 @@ async def test_emit_packages_filters_noise_packages():
     assert [p["name"] for p in pkg_events[0]["packages"]] == ["React"]
 
 
+def test_repos_query_includes_disk_usage():
+    from app.queries import REPOS_QUERY
+
+    assert "diskUsage" in REPOS_QUERY
+
+
+@pytest.mark.anyio
+async def test_large_repo_skips_tarball_and_uses_git_tree(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.services.scanning import GraphGithubAPI
+
+    monkeypatch.setattr("app.services.scanning.settings.large_repo_disk_usage_kb", 15_000)
+
+    repos = [
+        {"name": "giant-cpp-repo", "diskUsage": 85_000, "defaultBranchRef": {"target": {"oid": "sha-big"}}},
+    ]
+
+    class FakeResp:
+        def __init__(self, status_code, payload=None, content=b""):
+            self.status_code = status_code
+            self._payload = payload
+            self.content = content
+            self.headers = {}
+
+        def json(self):
+            return self._payload
+
+    async def fake_get(url, **kwargs):
+        if "/git/trees/HEAD" in url:
+            return FakeResp(200, payload={
+                "truncated": False,
+                "tree": [
+                    {"path": "src/main.cpp", "type": "blob"},
+                    {"path": "tools/package.json", "type": "blob"},
+                    {"path": "node_modules/foo/package.json", "type": "blob"},
+                ],
+            })
+        if "raw.githubusercontent.com/test_user/giant-cpp-repo/HEAD/tools/package.json" in url:
+            return FakeResp(200, content=b'{"dependencies": {"vite": "^5.0.0"}}')
+        return FakeResp(404)
+
+    api = GraphGithubAPI("test_user", token="tok-123")
+    api.fetch_all_user_repos = AsyncMock(return_value=repos)
+    api.dep_db = type("StubDB", (), {
+        "get_repo_deps": AsyncMock(return_value=None),
+        "save_repo_deps": AsyncMock(return_value={}),
+    })()
+    api.ghc.execute = AsyncMock(return_value={"r0": {"dependencyGraphManifests": {"nodes": []}}})
+    api._fetch_tarball_bytes = AsyncMock(side_effect=AssertionError("should not fetch tarball for large repo"))
+    api.ghc.client.get = AsyncMock(side_effect=fake_get)
+
+    try:
+        pkg_dic = await api.fetch_all_repos_deps(export_csv=False)
+    finally:
+        await api.aclose()
+
+    assert "Vite" in pkg_dic
+    api._fetch_tarball_bytes.assert_not_awaited()
+
+
+
 
 

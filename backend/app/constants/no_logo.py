@@ -97,6 +97,9 @@ NO_LOGO_EXPECTED: frozenset[str] = frozenset(
         "ilammy/setup-nasm", "platane/snk", "taiki-e/install-action",
         # Ruby helpers
         "highline", "public_suffix", "redcarpet", "kramdown", "tzinfo-data",
+        # Brandless utilities from 20-user audit
+        "apscheduler", "cupertino_icons", "fluent-ffmpeg", "flutter_lints",
+        "sha1", "tzlocal", "youtube-transcript-api",
     }
 )
 

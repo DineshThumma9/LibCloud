@@ -99,20 +99,99 @@ class GraphGithubAPI:
         log.info("  │    %-50s → %d package(s)", rel_path, extracted)
 
     async def _fetch_tarball_bytes(self, repo: str) -> Optional[bytes]:
+        max_bytes = max(1, int(getattr(settings, "max_tarball_bytes", 15 * 1024 * 1024)))
+
+        def _too_large(res) -> bool:
+            raw_len = (getattr(res, "headers", None) or {}).get("content-length")
+            if raw_len:
+                try:
+                    if int(raw_len) > max_bytes:
+                        return True
+                except ValueError:
+                    pass
+            return len(getattr(res, "content", b"") or b"") > max_bytes
+
         archive_url = f"https://github.com/{self.username}/{repo}/archive/HEAD.tar.gz"
         try:
             res = await self.ghc.client.get(archive_url, follow_redirects=True, timeout=25.0)
             if res.status_code == 200:
+                if _too_large(res):
+                    log.info("  │  tarball > %d bytes for %s/%s — skipping unpack", max_bytes, self.username, repo)
+                    return None
                 return res.content
             if res.status_code in (401, 403, 404) and self.token:
                 api_url = f"https://api.github.com/repos/{self.username}/{repo}/tarball"
                 headers = {"Authorization": f"Bearer {self.token}"}
                 res = await self.ghc.client.get(api_url, headers=headers, follow_redirects=True, timeout=25.0)
                 if res.status_code == 200:
+                    if _too_large(res):
+                        log.info("  │  tarball > %d bytes for %s/%s — skipping unpack", max_bytes, self.username, repo)
+                        return None
                     return res.content
         except Exception as e:
             log.warning("  │  tarball fetch failed for %s/%s: %s", self.username, repo, e)
         return None
+
+    async def _scan_via_git_tree(self, repo: str, pkg_dic: dict[str, PKGInfo]) -> bool:
+        """List repo paths via git/trees and fetch only matching manifest blobs."""
+        tree_url = f"https://api.github.com/repos/{self.username}/{repo}/git/trees/HEAD?recursive=1"
+        headers = {"Accept": "application/vnd.github+json"}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        try:
+            res = await self.ghc.client.get(tree_url, headers=headers, timeout=20.0)
+        except Exception as e:
+            log.warning("  │  git/trees lookup failed for %s/%s: %s", self.username, repo, e)
+            return False
+        if res.status_code != 200:
+            return False
+
+        body = res.json() or {}
+        if body.get("truncated"):
+            log.info("  │  git/trees truncated for %s/%s — falling back", self.username, repo)
+            return False
+
+        target_set = set(TARGETS)
+        manifest_paths: list[str] = []
+        for node in body.get("tree") or []:
+            if node.get("type") != "blob":
+                continue
+            rel_path = node.get("path") or ""
+            parts = Path(rel_path).parts
+            if not parts or any(p in _SCAN_IGNORE_PARTS for p in parts[:-1]):
+                continue
+            fname = parts[-1]
+            if fname in target_set or (
+                parts[:-1] == (".github", "workflows") and fname.endswith((".yml", ".yaml"))
+            ):
+                manifest_paths.append(rel_path)
+
+        if not manifest_paths:
+            return True
+
+        async def fetch_manifest(rel_path: str) -> tuple[str, Optional[bytes]]:
+            raw_url = f"https://raw.githubusercontent.com/{self.username}/{repo}/HEAD/{rel_path}"
+            try:
+                r = await self.ghc.client.get(raw_url, follow_redirects=True, timeout=15.0)
+                if r.status_code == 200:
+                    return rel_path, r.content
+                if r.status_code in (401, 403, 404) and self.token:
+                    api_url = f"https://api.github.com/repos/{self.username}/{repo}/contents/{rel_path}"
+                    api_headers = {
+                        "Authorization": f"Bearer {self.token}",
+                        "Accept": "application/vnd.github.raw+json",
+                    }
+                    r = await self.ghc.client.get(api_url, headers=api_headers, timeout=15.0)
+                    if r.status_code == 200:
+                        return rel_path, r.content
+            except Exception as e:
+                log.debug("  │  manifest fetch failed for %s/%s/%s: %s", self.username, repo, rel_path, e)
+            return rel_path, None
+
+        fetched = await asyncio.gather(*(fetch_manifest(p) for p in manifest_paths))
+        entries = [(path, (lambda raw=content: raw)) for path, content in fetched if content is not None]
+        self._scan_manifest_entries(entries, pkg_dic, repo=repo)
+        return True
 
     def _scan_manifest_entries(
         self,
@@ -426,9 +505,17 @@ class GraphGithubAPI:
         return bool(pkg_dic)
 
     async def _fallback_scan_repo(
-        self, repo: str, repo_sha: str, pkg_dic: dict[str, PKGInfo]
+        self, repo: str, repo_sha: str, pkg_dic: dict[str, PKGInfo], disk_usage_kb: int = 0
     ) -> None:
-        """Scan a repository via tarball or shallow git clone when GraphQL has no manifests."""
+        """Scan a repository via git/trees (for large repos), tarball, or shallow git clone."""
+        large_kb = max(1, int(getattr(settings, "large_repo_disk_usage_kb", 15_000)))
+        if disk_usage_kb > large_kb:
+            log.info("  │  path: git/trees fast path (large repo: %d KB)", disk_usage_kb)
+            if await self._scan_via_git_tree(repo, pkg_dic):
+                await self.dep_db.save_repo_deps(username=self.username, repo=repo, repo_sha=repo_sha, pkg_dic=pkg_dic)
+                log.info("  └─ total: %d unique packages", len(pkg_dic))
+                return
+
         log.info("  │  path: tarball fallback (no dependency graph)")
         tar_bytes = await self._fetch_tarball_bytes(repo)
         if tar_bytes is not None:
@@ -587,16 +674,17 @@ class GraphGithubAPI:
             semp = get_scan_semaphore()
             total_repos = len(repos)
 
-            targets: list[tuple[int, str, str]] = []
+            targets: list[tuple[int, str, str, int]] = []
             for i, repo in enumerate(repos, 1):
                 default_ref = repo.get("defaultBranchRef")
                 if not default_ref:
                     continue
                 target_sha = (default_ref.get("target") or {}).get("oid", "")
-                targets.append((i, repo["name"], target_sha))
+                disk_kb = int(repo.get("diskUsage") or 0)
+                targets.append((i, repo["name"], target_sha, disk_kb))
 
-            async def check_cache(item: tuple[int, str, str]):
-                i, repo_name, repo_sha = item
+            async def check_cache(item: tuple[int, str, str, int]):
+                i, repo_name, repo_sha, _disk_kb = item
                 start = time.time()
                 async with semp:
                     res = await self.dep_db.get_repo_deps(
@@ -627,16 +715,16 @@ class GraphGithubAPI:
                 return item, repo_pkg
 
             cache_results = await asyncio.gather(*(check_cache(t) for t in targets))
-            uncached: list[tuple[int, str, str]] = [
+            uncached: list[tuple[int, str, str, int]] = [
                 item for item, cached_pkg in cache_results if cached_pkg is None
             ]
 
             batch_size = max(1, int(getattr(settings, "github_graphql_batch_size", 10) or 10))
             batches = [uncached[idx:idx + batch_size] for idx in range(0, len(uncached), batch_size)]
 
-            async def scan_batch(batch: list[tuple[int, str, str]]) -> None:
+            async def scan_batch(batch: list[tuple[int, str, str, int]]) -> None:
                 payload, alias_map = build_batch_repo_dep_query(
-                    self.username, [repo_name for _, repo_name, _ in batch]
+                    self.username, [repo_name for _, repo_name, _, _ in batch]
                 )
                 try:
                     async with semp:
@@ -647,7 +735,7 @@ class GraphGithubAPI:
                     log.warning("Batch GraphQL failed (%s) — falling back to per-repo scan for %d repo(s)", e, len(batch))
                     fallback_results = await asyncio.gather(*(
                         self.fetch_repo_deps(repo=repo_name, repo_sha=repo_sha, index=i, total=total_repos)
-                        for i, repo_name, repo_sha in batch
+                        for i, repo_name, repo_sha, _disk_kb in batch
                     ))
                     for r in fallback_results:
                         await enqueue_repo_pkgs(r)
@@ -655,7 +743,7 @@ class GraphGithubAPI:
 
                 alias_by_repo = {repo_name: alias for alias, repo_name in alias_map.items()}
 
-                async def process_repo(i: int, repo_name: str, repo_sha: str) -> None:
+                async def process_repo(i: int, repo_name: str, repo_sha: str, disk_kb: int) -> None:
                     start = time.time()
                     repo_pkg: dict[str, PKGInfo] = defaultdict(PKGInfo)
                     announced_slugs: set[str] = set()
@@ -677,7 +765,7 @@ class GraphGithubAPI:
                             )
                         else:
                             async with semp:
-                                await self._fallback_scan_repo(repo_name, repo_sha, repo_pkg)
+                                await self._fallback_scan_repo(repo_name, repo_sha, repo_pkg, disk_usage_kb=disk_kb)
                         await enqueue_repo_pkgs(repo_pkg)
                     finally:
                         remaining = (
@@ -696,7 +784,7 @@ class GraphGithubAPI:
                             })
 
                 await asyncio.gather(*(
-                    process_repo(i, repo_name, repo_sha) for i, repo_name, repo_sha in batch
+                    process_repo(i, repo_name, repo_sha, disk_kb) for i, repo_name, repo_sha, disk_kb in batch
                 ))
 
             await asyncio.gather(*(scan_batch(batch) for batch in batches))

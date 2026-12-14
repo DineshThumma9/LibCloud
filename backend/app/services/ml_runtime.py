@@ -38,7 +38,7 @@ from pathlib import Path
 from typing import Optional
 
 from app.config import settings
-from app.services.icon_fingerprint import decode_data_uri
+from app.services.icon_fingerprint import decode_data_uri, fingerprints_close, icon_fingerprint
 
 log = logging.getLogger(__name__)
 
@@ -55,6 +55,7 @@ class MLRuntime:
         self.aliases: dict[str, str] = {}
         self.alias_meta: dict[str, dict] = {}
         self.generic_digests: set[str] = set()
+        self.generic_fingerprints: list[dict] = []
         self.scope_brands: dict[str, str] = {}
         self.prefix_brands: dict[str, str] = {}
         self.scope_families: dict[str, dict] = {}
@@ -94,6 +95,11 @@ class MLRuntime:
         self.generic_digests = {
             str(digest).lower() for digest in (payload.get("generic_digests") or []) if digest
         }
+        self.generic_fingerprints = [
+            item
+            for item in (payload.get("generic_fingerprints") or [])
+            if isinstance(item, dict) and item.get("kind") and item.get("fp")
+        ]
         self.loaded = True
         self.scope_brands = self._generalise_scopes()
         self.prefix_brands = self._generalise_prefixes()
@@ -210,6 +216,23 @@ class MLRuntime:
         _, data = decoded
         return hashlib.sha256(data).hexdigest()
 
+    def is_template_icon(self, icon_uri: str, pkg_name: str) -> bool:
+        """True when icon matches a known template/default favicon for an unrelated package."""
+        if not self.enabled or not self.generic_fingerprints:
+            return False
+        fp = icon_fingerprint(icon_uri)
+        if fp is None:
+            return False
+        pkg_tokens = set(re.findall(r"[a-z0-9]+", pkg_name.lower()))
+        for entry in self.generic_fingerprints:
+            entry_fp = (str(entry["kind"]), str(entry["fp"]))
+            if fingerprints_close(fp, entry_fp):
+                brand = str(entry.get("brand") or "").lower()
+                if brand and brand in pkg_tokens:
+                    return False
+                return True
+        return False
+            
     def is_generic_icon(self, icon_uri: str) -> bool:
         """True when the image is a learned placeholder, not a brand logo."""
         if not self.enabled or not self.generic_digests:

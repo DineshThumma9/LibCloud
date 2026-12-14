@@ -227,9 +227,9 @@ async def test_resolve_merges_near_duplicate_icons_and_emits_merge_event(tmp_pat
     resolver.db_cache.resolve = AsyncMock(return_value=None)
 
     async def fake_iconlib(slug, theme=None):
-        if slug == "alpha":
+        if slug == "alphacore":
             return (svg('<svg viewBox="0 0 10 10"><path d="M0 0L10 10"/></svg>'), "cdn_catalog", "https://example.com/a.svg")
-        if slug == "beta":
+        if slug == "alphacli":
             return (svg('<svg   viewBox="0 0 10 10" >\n<path  d="M0 0L10 10" /></svg>'), "cdn_catalog", "https://example.com/b.svg")
         return None
 
@@ -237,8 +237,8 @@ async def test_resolve_merges_near_duplicate_icons_and_emits_merge_event(tmp_pat
     try:
         items = await resolver.resolve(
             {
-                "Alpha": PKGInfo(count=2, dep_origin="py", raw_names={"alpha"}),
-                "Beta": PKGInfo(count=1, dep_origin="py", raw_names={"beta"}),
+                "AlphaCore": PKGInfo(count=2, dep_origin="py", raw_names={"alphacore"}),
+                "AlphaCLI": PKGInfo(count=1, dep_origin="py", raw_names={"alphacli"}),
             },
             export_csv=False,
         )
@@ -249,9 +249,9 @@ async def test_resolve_merges_near_duplicate_icons_and_emits_merge_event(tmp_pat
     assert items[0][2] == 3
     merged = [d for t, d in jm.events if t == "icon.merged"]
     assert len(merged) == 1
-    assert merged[0]["winner_slug"] == "alpha"
+    assert merged[0]["winner_slug"] == "alphacore"
     assert merged[0]["total_count"] == 3
-    assert [a["slug"] for a in merged[0]["absorbed"]] == ["beta"]
+    assert [a["slug"] for a in merged[0]["absorbed"]] == ["alphacli"]
     assert resolver.ml_stats["phash_merged"] == 1
 
 
@@ -283,9 +283,9 @@ async def test_shadow_mode_does_not_mutate_badges_or_emit_phash_merges(tmp_path)
 
     async def fake_iconlib(slug, theme=None):
         icons = {
-            "alpha": '<svg viewBox="0 0 10 10"><path d="M0 0L10 10"/></svg>',
-            "beta": '<svg   viewBox="0 0 10 10" >\n<path  d="M0 0L10 10" /></svg>',
-            "gamma": '<svg viewBox="0 0 10 10"><!-- x --><path d="M0 0L10 10"/></svg>',
+            "alphacore": '<svg viewBox="0 0 10 10"><path d="M0 0L10 10"/></svg>',
+            "alphacorecli": '<svg   viewBox="0 0 10 10" >\n<path  d="M0 0L10 10" /></svg>',
+            "alphacoresdk": '<svg viewBox="0 0 10 10"><!-- x --><path d="M0 0L10 10"/></svg>',
         }
         if slug in icons:
             return (svg(icons[slug]), "cdn_catalog", f"https://example.com/{slug}.svg")
@@ -295,9 +295,9 @@ async def test_shadow_mode_does_not_mutate_badges_or_emit_phash_merges(tmp_path)
     try:
         items = await resolver.resolve(
             {
-                "Alpha": PKGInfo(count=2, dep_origin="py", raw_names={"alpha"}),
-                "Beta": PKGInfo(count=1, dep_origin="py", raw_names={"beta"}),
-                "Gamma": PKGInfo(count=4, dep_origin="py", raw_names={"gamma"}),
+                "AlphaCore": PKGInfo(count=2, dep_origin="py", raw_names={"alphacore"}),
+                "AlphaCoreCLI": PKGInfo(count=1, dep_origin="py", raw_names={"alphacorecli"}),
+                "AlphaCoreSDK": PKGInfo(count=4, dep_origin="py", raw_names={"alphacoresdk"}),
             },
             export_csv=False,
         )
@@ -305,9 +305,9 @@ async def test_shadow_mode_does_not_mutate_badges_or_emit_phash_merges(tmp_path)
         await resolver.aclose()
 
     assert [(name, count) for name, _, count in items] == [
-        ("Alpha", 2),
-        ("Beta", 1),
-        ("Gamma", 4),
+        ("AlphaCore", 2),
+        ("AlphaCoreCLI", 1),
+        ("AlphaCoreSDK", 4),
     ]
     assert [d for t, d in jm.events if t == "icon.merged"] == []
     assert resolver.ml_stats["phash_would_merge"] == 2
@@ -829,5 +829,74 @@ async def test_resolve_stream_emits_live_merge_on_duplicate_icon_uri():
     assert len(merged_events) >= 1
     assert len(badge_items) == 1
     assert badge_items[0][2] == 3
+
+
+@pytest.mark.anyio
+async def test_negative_cache_skips_second_probe_for_provider_missing_only(monkeypatch):
+    from unittest.mock import AsyncMock
+    from app.models import PKGInfo
+    from app.storage.icons import IconStore
+
+    class FakeCollection:
+        def __init__(self):
+            self.docs = {}
+
+        async def create_index(self, *args, **kwargs):
+            return "idx"
+
+        async def find_one(self, query):
+            return self.docs.get(query.get("_id"))
+
+        async def update_one(self, filt, update, upsert=False):
+            doc = dict(self.docs.get(filt["_id"], {"_id": filt["_id"]}))
+            doc.update(update.get("$set", {}))
+            self.docs[filt["_id"]] = doc
+
+        async def delete_one(self, filt):
+            self.docs.pop(filt["_id"], None)
+
+    class FakeDB:
+        def __init__(self):
+            self.cols = {"icons": FakeCollection(), "icon_misses": FakeCollection()}
+
+        def __getitem__(self, name):
+            return self.cols[name]
+
+    store = IconStore(FakeDB())
+    cache = type("StubCache", (), {
+        "get_icon_entry": store.get_icon_entry,
+        "save_icon": store.save_icon,
+        "get_icon_miss": store.get_miss,
+        "save_icon_miss": store.save_miss,
+        "delete_icon_miss": store.delete_miss,
+    })()
+
+    # Transient failures (e.g., provider_error) must NOT be negative-cached.
+    await store.save_miss("transient-pkg", "provider_error")
+    assert await store.get_miss("transient-pkg") is None
+
+    # Deterministic miss (provider_missing) IS negative-cached and skips probing on run 2.
+    monkeypatch.setattr("app.services.icons.settings.icon_cache_read", True)
+    r1 = ImageResolver(github_token=None, cache=cache)
+    r1.iconlib.resolve = AsyncMock(return_value=None)
+    r1.resolve_package = AsyncMock(return_value=None)
+    try:
+        await r1.resolve({"GhostPkg": PKGInfo(count=1, dep_origin="ts", raw_names={"ghost-pkg"})}, export_csv=False)
+    finally:
+        await r1.aclose()
+
+    assert await store.get_miss("ghostpkg") == "provider_missing"
+
+    r2 = ImageResolver(github_token=None, cache=cache)
+    r2.iconlib.resolve = AsyncMock(side_effect=AssertionError("should be skipped by negative cache"))
+    r2.resolve_package = AsyncMock(side_effect=AssertionError("should be skipped by negative cache"))
+    try:
+        out = await r2.resolve({"GhostPkg": PKGInfo(count=1, dep_origin="ts", raw_names={"ghost-pkg"})}, export_csv=False)
+    finally:
+        await r2.aclose()
+
+    assert out == []
+    assert r2.failed_icons[0]["reason"] == "provider_missing"
+
 
 

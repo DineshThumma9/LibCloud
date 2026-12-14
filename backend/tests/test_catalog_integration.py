@@ -103,10 +103,10 @@ class TestCatalogStoreIconLibIntegration:
             proc = ImageProcessor()
             iconlib = IconLib(client, proc, catalog_store=mock_catalog)
 
-            res = await iconlib.resolve("nonexistent-package-xyz")
+            res = await iconlib.resolve("tailwindcss")
             assert res is None
-            mock_catalog.find_by_alias.assert_awaited_once_with("nonexistent-package-xyz")
-            # Probes candidate URLs on catalog miss
+            mock_catalog.find_by_alias.assert_awaited_once_with("tailwindcss")
+            # Probes verified CDN candidate URLs on catalog miss
             assert len(requested_urls) > 0
 
     @pytest.mark.anyio
@@ -205,8 +205,8 @@ class TestImageResolverCatalogWiring:
         try:
             packages = {
                 "docker": 5,
-                "msgp": 1,
-                "zssz": 1,
+                "tailwindcss": 1,
+                "prisma": 1,
             }
             results = await resolver.resolve(packages, export_csv=False)
             resolved_names = [r[0] for r in results]
@@ -214,7 +214,7 @@ class TestImageResolverCatalogWiring:
             assert "Docker" in resolved_names or "docker" in resolved_names
             # docker made 1 verified CDN request
             assert len([u for u in cdn_requests if "docker" in u]) == 1
-            # msgp and zssz were not in catalog, so they fall through to CDN candidates
-            assert len([u for u in cdn_requests if "msgp" in u or "zssz" in u]) > 0
+            # tailwindcss and prisma were not in catalog, so they fall through to CDN candidates
+            assert len([u for u in cdn_requests if "tailwindcss" in u or "prisma" in u]) > 0
         finally:
             await resolver.aclose()

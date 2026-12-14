@@ -57,6 +57,8 @@ NOISE_TS = {
     "connect-history-api-fallback", "friendly-errors-webpack-plugin",
     "node-sass", "@webbtc/webln-types", "@nostrify/types",
     "vue-component-type-helpers", "@docusaurus/module-type-aliases",
+    # Test/coverage/build/runtime plumbing (from 20-user audit)
+    "prop-types", "istanbul", "c8", "tap-spec", "jsx-loader", "is-ci",
 }
 
 

@@ -79,12 +79,16 @@ class Settings(BaseSettings):
     max_concurrent_repo_scans: int = 5
     max_concurrent_icon_resolves: int = 10
     github_graphql_batch_size: int = 5
+    large_repo_disk_usage_kb: int = 15_000
+    max_tarball_bytes: int = 15 * 1024 * 1024
     request_timeout_seconds: float = 10.0
     runs_dir: str = str(Path(__file__).resolve().parent.parent / "data" / "runs")
     persist_run_reports: bool = True
     # Set ICON_CACHE_READ=false for a cold benchmark: reads are skipped, but
     # successful resolutions are still written so normal warm runs are unaffected.
     icon_cache_read: bool = True
+    negative_cache_ttl_seconds: int = 7 * 24 * 3600
+    negative_cache_version: int = 1
 
     # Offline-learned artifact applied by the runtime (see app/services/ml_runtime.py).
     # off    -- never load or apply it

@@ -51,6 +51,10 @@ NOISE_PYTHON = {
     "singledispatch", "unidecode", "text-unidecode", "kiwisolver",
     "polib", "tomli-w", "vulture", "pipreqs", "nose", "grapheme",
     "asgiref",
+    # Transitive / internal / build & runtime plumbing (from 20-user audit)
+    "astunparse", "decorator", "deprecation", "docstring-parser", "entrypoints",
+    "gast", "google-pasta", "monotonic", "nvidia-cudnn-cu12", "opt-einsum",
+    "pandocfilters", "tomli",
 }
 
 

@@ -3,6 +3,7 @@ from app.jobs import JobManager
 import asyncio
 import logging
 from collections import Counter
+import inspect
 from typing import Iterable, Optional, Union
 
 import httpx
@@ -27,7 +28,8 @@ from app.reporting.taxonomy import (
     describe_attempts,
 )
 from app.imaging import ImageProcessor
-from app.services.icon_fingerprint import fingerprints_close, icon_fingerprint
+from app.services.icon_fingerprint import icon_fingerprint
+from app.services.live_cluster import cluster_resolved_badge
 from app.services.ml_runtime import get_ml_runtime
 from app.storage import DepsDB
 from app.sources import (
@@ -275,31 +277,48 @@ class ImageResolver:
             entry["members"].append((norm_name, count))
 
         groups = order
-        if self.ml.enabled:
+        if self.ml.enabled and len(order) >= 2:
+            names = [e["norm_name"] for e in order]
+            fingerprints = [icon_fingerprint(e["icon"]) for e in order]
+            template_flags = [
+                self.ml.is_template_icon(e["icon"], e["norm_name"]) for e in order
+            ]
+            labels = cluster_resolved_badge(
+                names,
+                fingerprints,
+                template_flags=template_flags,
+            )
+            by_cluster: dict[int, list[dict]] = {}
+            for entry, label in zip(order, labels):
+                by_cluster.setdefault(label, []).append(entry)
+
             merged_groups: list[dict] = []
-            for entry in order:
-                candidate = dict(entry, members=list(entry["members"]))
-                candidate["fingerprint"] = icon_fingerprint(candidate["icon"])
-                landed = None
-                for group in merged_groups:
-                    if fingerprints_close(group["fingerprint"], candidate["fingerprint"]):
-                        landed = group
-                        break
-                if landed is None:
-                    merged_groups.append(candidate)
-                    continue
-                landed["count"] += candidate["count"]
-                landed["members"].extend(candidate["members"])
-                landed["phash_absorbed"] += 1 + candidate["phash_absorbed"]
+            absorbed_total = 0
+
+            for cluster_entries in by_cluster.values():
+                winner = max(cluster_entries, key=lambda e: e["count"])
+                combined = dict(winner, members=[])
+                combined["count"] = sum(e["count"] for e in cluster_entries)
+                for e in cluster_entries:
+                    combined["members"].extend(e["members"])
+                absorbed = len(cluster_entries) - 1
+                combined["phash_absorbed"] = absorbed
+                absorbed_total += absorbed
+                merged_groups.append(combined)
+
+                if absorbed and not self.ml.active:
+                    log.info(
+                        "ML live cluster would_merge -> %s: %s",
+                        winner["norm_name"],
+                        [e["norm_name"] for e in cluster_entries if e is not winner],
+                    )
+
             if self.ml.active:
                 groups = merged_groups
-                for group in groups:
-                    if group["phash_absorbed"]:
-                        self.ml_stats["phash_merged"] += group["phash_absorbed"]
-            else:
-                would = sum(g["phash_absorbed"] for g in merged_groups)
-                if would:
-                    self.ml_stats["phash_would_merge"] += would
+                if absorbed_total:
+                    self.ml_stats["phash_merged"] += absorbed_total
+            elif absorbed_total:
+                self.ml_stats["phash_would_merge"] += absorbed_total
 
         badge_items = [(g["norm_name"], g["icon"], g["count"]) for g in groups]
         merges: list[dict] = []
@@ -308,7 +327,8 @@ class ImageResolver:
             if payload:
                 merges.append(payload)
         return badge_items, merges
-
+            
+            
     async def _emit_resolved(
         self,
         slug: str,
@@ -532,6 +552,17 @@ class ImageResolver:
                     record_attempt("ml", url=cand, status="rejected_generic")
                 else:
                     record_attempt("db_cache", url=cand, status="miss")
+                    get_miss_fn = getattr(self.cache, "get_icon_miss", None)
+                    if inspect.iscoroutinefunction(get_miss_fn):
+                        cached_miss = await get_miss_fn(cand)
+                        if cached_miss:
+                            record_attempt("miss_cache", url=cand, status="hit")
+                            outcome = (
+                                OUTCOME_NO_LOGO_EXPECTED
+                                if cached_miss == NO_LOGO_EXPECTED
+                                else OUTCOME_FAILED
+                            )
+                            return None, outcome, cached_miss
             else:
                 record_attempt("db_cache", url=cand, status="disabled")
 
@@ -672,8 +703,11 @@ class ImageResolver:
             return res
 
         log.warning("✗ Missing icon for %r (%s) — skipped from cloud", norm_name, reason)
+        save_miss_fn = getattr(self.cache, "save_icon_miss", None)
         for cand in candidates:
             self._miss_cache.add(cand)
+            if reason in {"provider_missing", NO_LOGO_EXPECTED} and inspect.iscoroutinefunction(save_miss_fn):
+                await save_miss_fn(cand, reason)
         if norm_name not in self._seen_failed:
             self._seen_failed.add(norm_name)
             reason_detail = describe_attempts(telemetry.attempts)

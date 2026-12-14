@@ -203,6 +203,20 @@ class TestGithubDefaultAvatar:
             strategy._is_github_org = AsyncMock(return_value=True)
             assert await strategy.resolve_avatar("example-org", "example-pkg") is None
 
+
+@pytest.mark.anyio
+async def test_iconlib_skips_http_probes_for_unknown_cdn_slug():
+    from app.sources.iconlib import IconLib
+
+    async with httpx.AsyncClient() as client:
+        client.get = AsyncMock(side_effect=AssertionError("should not probe CDN for unknown slug"))
+        iconlib = IconLib(client, ImageProcessor())
+        res = await iconlib.resolve("definitely-not-in-simpleicons-or-devicon-xyz123")
+
+    assert res is None
+    client.get.assert_not_awaited()
+
+
     @pytest.mark.anyio
     async def test_custom_org_avatar_is_kept(self, monkeypatch):
         avatar_rows = [[255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255]] * 4
@@ -248,3 +262,17 @@ class TestGithubDefaultAvatar:
             strategy = HeuristicStrategy(client, ImageProcessor())
             strategy._is_github_org = AsyncMock(return_value=True)
             assert await strategy.resolve_avatar("example-org", "example-pkg") is None
+
+
+@pytest.mark.anyio
+async def test_iconlib_skips_http_probes_for_unknown_cdn_slug():
+    from app.sources.iconlib import IconLib
+
+    async with httpx.AsyncClient() as client:
+        client.get = AsyncMock(side_effect=AssertionError("should not probe CDN for unknown slug"))
+        iconlib = IconLib(client, ImageProcessor())
+        res = await iconlib.resolve("definitely-not-in-simpleicons-or-devicon-xyz123")
+
+    assert res is None
+    client.get.assert_not_awaited()
+

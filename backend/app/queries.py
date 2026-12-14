@@ -20,6 +20,7 @@ query GetUserRepositories($owner: String!, $cursor: String) {
         isPrivate
         url
         pushedAt
+        diskUsage
         defaultBranchRef {
           target {
             oid
