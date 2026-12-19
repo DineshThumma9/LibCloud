@@ -1,6 +1,6 @@
 import logging
 import time
-from typing import Optional
+from typing import Callable, Optional
 import httpx
 from app.imaging import ImageProcessor
 from app.reporting.attempts import record_attempt
@@ -27,6 +27,7 @@ class BaseStrategy:
         self.client = client
         self.processor = processor
         self.url_cache = url_cache if url_cache is not None else {}
+        self.accept_image: Callable[[str, str], bool] = lambda icon, url: True
 
     def _record_attempt(
         self,
@@ -52,7 +53,8 @@ class BaseStrategy:
         if url in self.url_cache:
             self._record_attempt(url, "cache_hit")
             log.info("⚡ [Cache HIT: Image URL] %s", url)
-            return self.url_cache[url]
+            icon = self.url_cache[url]
+            return icon if self.accept_image(icon, url) else None
         started = time.perf_counter()
         res = None
         try:
@@ -75,7 +77,7 @@ class BaseStrategy:
                 )
                 if data_uri:
                     self.url_cache[url] = data_uri
-                    return data_uri
+                    return data_uri if self.accept_image(data_uri, url) else None
             else:
                 if res is None:
                     status = "no_response"

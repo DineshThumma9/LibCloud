@@ -65,6 +65,8 @@ const METHOD_LABELS: Record<string, string> = {
   github_opengraph: "GitHub OpenGraph",
   github_org_avatar: "GitHub org avatar",
   github_repo_tree: "GitHub repo tree",
+  github_readme: "GitHub README logo",
+  github_repo_probe: "GitHub repository logo",
   homepage_favicon: "Homepage favicon",
   unknown: "Unknown",
 };

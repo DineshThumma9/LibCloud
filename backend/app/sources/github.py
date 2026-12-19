@@ -1,8 +1,10 @@
 import base64
 import logging
+import posixpath
 import re
 from typing import Optional
-from urllib.parse import quote_plus, urlparse
+from urllib.parse import quote, quote_plus, unquote, urlparse
+from bs4 import BeautifulSoup
 import httpx
 from app.client import GitHubAPIError, GraphGithubClient
 from app.constants import is_generic_host
@@ -15,6 +17,106 @@ log = logging.getLogger(__name__)
 
 # Org avatars for these owners are language/tooling logos, not package logos.
 GENERIC_AVATAR_ORGS = {"golang", "rust-lang", "rust-lang-nursery", "google", "golangci"}
+
+_ASSET_NOISE_DIRS = {
+    "tests", "test", "__test__", "__tests__", "fixture", "fixtures", "vendor",
+    "node_modules", "examples", "example", "example-app", "demos", "demo",
+    "fonts", "font", "third_party", "third-party", "deps", "dependencies", "lib",
+}
+_ASSET_NOISE_WORDS = (
+    "diagram", "flowchart", "architecture", "screenshot", "preview", "workflow",
+    "schema", "banner", "header", "benchmark", "sample", "sponsor", "badge",
+    "shields.io", "glyphicons", "backicon", "logout", "logon",
+)
+
+
+def _asset_score(path: str, repo: str, alt: str = "", *, readme: bool = False) -> int:
+    """Rank repository branding using identity, context and image format."""
+    path = unquote(path).lower()
+    parts = path.split("/")
+    filename = parts[-1]
+    if not filename.endswith((".svg", ".png", ".ico", ".webp", ".jpg", ".jpeg")):
+        return 0
+    if set(parts[:-1]) & _ASSET_NOISE_DIRS or any(
+        term in f"{path} {alt.lower()}" for term in _ASSET_NOISE_WORDS
+    ):
+        return 0
+    stem = filename.rsplit(".", 1)[0]
+    compact = re.sub(r"[^a-z0-9]", "", repo.lower())
+    stem_compact = re.sub(r"[^a-z0-9]", "", stem)
+    alt_compact = re.sub(r"[^a-z0-9]", "", alt.lower())
+    identity = len(compact) >= 3 and stem_compact in {
+        compact, compact + "logo", "logo" + compact, compact + "icon",
+    }
+    branding = bool(re.search(r"(?:^|[-_.])(?:logo|brand|favicon|wordmark)(?:$|[-_.])", stem))
+    # A README can describe any image using the project's name. That is not
+    # branding evidence unless the asset itself or its caption identifies it
+    # as a logo. In particular, diagrams and screenshots may have the same
+    # project-name alt text as the actual brand mark.
+    alt_branding = readme and len(compact) >= 3 and compact in alt_compact and bool(
+        re.search(r"\b(?:logo|wordmark|brand mark|favicon)\b", alt.lower())
+    )
+    if alt_branding:
+        identity = True
+    if not (identity or branding):
+        return 0
+    if not readme and not identity and not (
+        len(parts) == 1 or set(parts[:-1]) <= {"assets", "docs", "images", "img", ".github", "static", "public", "_static", "branding"}
+    ):
+        return 0
+    return (
+        (80 if identity else 45) + (35 if readme else 0)
+        + (20 if filename.endswith(".svg") else 10 if filename.endswith(".png") else 0)
+        + (10 if branding else 0)
+    )
+
+
+def _readme_assets(text: str, owner: str, repo: str) -> list[str]:
+    """Extract ranked, repo-local logo images from Markdown and HTML."""
+    candidates = []
+    for match in re.finditer(r"!\[([^\]]*)\]\(\s*<?([^\s)>]+)>?(?:\s+[^)]*)?\)", text):
+        candidates.append((match.group(2), match.group(1)))
+    references = {
+        match.group(1).lower(): match.group(2)
+        for match in re.finditer(r"^\s*\[([^\]]+)\]:\s*<?([^\s>]+)>?", text, re.M)
+    }
+    for match in re.finditer(r"!\[([^\]]*)\]\[([^\]]*)\]", text):
+        alt, ref = match.groups()
+        if src := references.get((ref or alt).lower()):
+            candidates.append((src, alt))
+    for match in re.finditer(r"^\s*\.\. (?:image|figure)::\s*(\S+)(?:\n\s+:alt:\s*([^\n]+))?", text, re.M):
+        candidates.append((match.group(1), match.group(2) or ""))
+    for img in BeautifulSoup(text, "html.parser").find_all("img"):
+        candidates.append((img.get("src") or "", img.get("alt") or ""))
+
+    prefix = f"/{owner.lower()}/{repo.lower()}/"
+    ranked: dict[str, int] = {}
+    for src, alt in candidates:
+        try:
+            parsed = urlparse(src)
+        except ValueError:
+            continue
+        if parsed.scheme or parsed.netloc:
+            if parsed.scheme != "https" or not parsed.path.lower().startswith(prefix):
+                continue
+            relative = parsed.path[len(prefix):]
+            if parsed.hostname == "github.com" and relative.startswith("blob/"):
+                relative = relative[5:]
+            elif parsed.hostname != "raw.githubusercontent.com":
+                continue
+            # Only use the repository's current branch or a simple branch ref.
+            _, sep, path = relative.partition("/")
+            if not sep:
+                continue
+        else:
+            path = parsed.path
+        path = posixpath.normpath(unquote(path).lstrip("/"))
+        if path.startswith("../") or path == "..":
+            continue
+        score = _asset_score(path, repo, str(alt), readme=True)
+        if score:
+            ranked[path] = max(score, ranked.get(path, 0))
+    return sorted(ranked, key=lambda path: (-ranked[path], len(path), path))
 
 
 def _data_uri_bytes(uri: str) -> bytes:
@@ -253,9 +355,21 @@ class HeuristicStrategy(BaseStrategy):
                         "image/svg+xml",
                         source=f"github:{eff_owner}/{eff_repo}:{target}",
                     )
-                    if data_uri:
+                    if data_uri and self.accept_image(data_uri, probe_url):
                         log.info("✓ Icon hit for %r via repo GraphQL probe (%s)", pkg_name or eff_repo, target)
                         return data_uri, "github_repo_probe", probe_url
+
+            readme = next(
+                (data[key]["text"] for key in ("readme", "readme_lower", "readme_rst")
+                 if isinstance(data.get(key), dict) and data[key].get("text")),
+                "",
+            )
+            for path in _readme_assets(readme, eff_owner, eff_repo)[:5]:
+                url = f"https://raw.githubusercontent.com/{eff_owner}/{eff_repo}/HEAD/{quote(path)}"
+                icon = await self._fetch_image(url)
+                if icon:
+                    log.info("✓ Icon hit for %r via README asset (%s)", pkg_name or eff_repo, url)
+                    return icon, "github_readme", url
 
             if data.get("usesCustomOpenGraphImage"):
                 og_url = data.get("openGraphImageUrl")

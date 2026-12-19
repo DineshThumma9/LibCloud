@@ -125,6 +125,8 @@ class ImageResolver:
         self.registry = RegistryStrategy(self.client, self.processor, self.url_cache)
         self.github = HeuristicStrategy(self.client, self.processor, self.github_token, self.url_cache, self.ghc)
         self.favicon = FaviconStrategy(self.client, self.processor, self.url_cache)
+        for strategy in (self.iconlib, self.github, self.favicon):
+            strategy.accept_image = self._accept_image
 
     @property
     def validation_failures(self) -> list[dict]:
@@ -157,6 +159,13 @@ class ImageResolver:
             log.warning("✗ ML rejected a generic placeholder icon from %s", method)
             return False
         self.ml_stats["generic_would_reject"] += 1
+        return True
+
+    def _accept_image(self, icon: str, url: str = "", method: str = "candidate") -> bool:
+        """Reject learned placeholders at fetch time so a strategy can try its next candidate."""
+        if self.ml.active and not self._ml_allow_icon(icon, method):
+            record_attempt("ml", url=url, status="rejected_generic")
+            return False
         return True
 
     def _family_group_key(self, entry: dict) -> Optional[str]:

@@ -144,7 +144,7 @@ class FaviconStrategy(BaseStrategy):
                     svg = a.find("svg")
                     if svg:
                         data_uri = self.processor.to_data_uri(str(svg).encode("utf-8"), "image/svg+xml")
-                        if data_uri:
+                        if data_uri and self.accept_image(data_uri, base_url):
                             log.info("✓ Brand logo hit for %r via inline SVG (%s)", pkg_name or domain, domain)
                             return data_uri, "homepage_favicon", base_url
 

@@ -77,6 +77,7 @@ class IconLib(BaseStrategy):
         if self.catalog_store is not None:
             entry = await self.catalog_store.find_by_alias(slug)
             if entry:
+                self._record_attempt(slug, "catalog_match", source="identity")
                 candidate_urls: list[str] = []
 
                 # 1. Prefer theme-specific variants if requested
@@ -136,6 +137,8 @@ class IconLib(BaseStrategy):
                         f"https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/{compact}/{compact}-{style}.svg"
                     )
 
+        if candidate_urls and (compact in simpleicons_slugs or kebab in simpleicons_slugs or compact in devicon_variants):
+            self._record_attempt(slug, "catalog_match", source="identity")
         for url in dict.fromkeys(candidate_urls):
             icon = await self._fetch_image(url)
             if icon:

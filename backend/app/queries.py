@@ -97,6 +97,16 @@ query GetLibImage($owner: String!, $name: String!) {
     usesCustomOpenGraphImage
     openGraphImageUrl
 
+    readme: object(expression: "HEAD:README.md") {
+      ... on Blob { text }
+    }
+    readme_lower: object(expression: "HEAD:readme.md") {
+      ... on Blob { text }
+    }
+    readme_rst: object(expression: "HEAD:README.rst") {
+      ... on Blob { text }
+    }
+
     logo_root: object(expression: "HEAD:logo.svg") {
       ... on Blob { text }
     }
