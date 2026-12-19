@@ -167,7 +167,7 @@ export const CHIP_SHAPES: {
   {
     id: "cookie",
     label: "Cookie",
-    description: "Scalloped 12-lobe badges.",
+    description: "Scalloped 9-lobe badges.",
   },
 ];
 

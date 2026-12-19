@@ -151,9 +151,10 @@ def _chip_fill(chip: str, theme: dict[str, Any]) -> tuple[str, str, float]:
     if chip == "transparent":
         return "transparent", "transparent", 0.0
     if chip == "dark":
-        return PLATE_DARK, theme["line"], 1.0
-    fill = PLATE_ON_DARK if theme["dark"] else PLATE_ON_LIGHT
-    return fill, theme["line"], 1.0
+        return PLATE_DARK, "rgba(255, 255, 255, 0.16)", 1.0
+    if theme["dark"]:
+        return PLATE_ON_DARK, "rgba(255, 255, 255, 0.35)", 1.0
+    return PLATE_ON_LIGHT, theme["line"], 1.0
 
 
 def _icon_for(node: Node, theme: dict[str, Any]) -> str:
@@ -197,18 +198,29 @@ def _chip_svg(
         )
         return f'    <polygon points="{points}" {common} />\n'
     if shape == "cookie":
-        lobes = 12
-        steps = lobes * 8
-        base = radius * 0.97
-        amp = radius * 0.08
+        lobes = 9
+        inner = radius * 0.84
+        ctrl = radius * 1.16
+        step = math.tau / lobes
+        splay = step * 0.14
+        start_angle = -math.pi / 2 - step / 2
         parts = []
-        for i in range(steps):
-            theta = (i / steps) * math.tau
-            r = base + amp * math.cos(lobes * theta)
-            x = r * math.cos(theta)
-            y = r * math.sin(theta)
-            cmd = "M" if i == 0 else "L"
-            parts.append(f"{cmd}{x:.2f},{y:.2f}")
+        for i in range(lobes):
+            a0 = start_angle + i * step
+            a1 = start_angle + (i + 1) * step
+            if i == 0:
+                parts.append(
+                    f"M{inner * math.cos(a0):.2f},{inner * math.sin(a0):.2f}"
+                )
+            cp1x = ctrl * math.cos(a0 + splay)
+            cp1y = ctrl * math.sin(a0 + splay)
+            cp2x = ctrl * math.cos(a1 - splay)
+            cp2y = ctrl * math.sin(a1 - splay)
+            ex = inner * math.cos(a1)
+            ey = inner * math.sin(a1)
+            parts.append(
+                f"C{cp1x:.2f},{cp1y:.2f} {cp2x:.2f},{cp2y:.2f} {ex:.2f},{ey:.2f}"
+            )
         parts.append("Z")
         return f'    <path d="{" ".join(parts)}" {common} />\n'
     return f'    <circle cx="0" cy="0" r="{radius:.2f}" {common} />\n'
@@ -477,12 +489,27 @@ def render_scene(
 
     edge_svg = _edges_svg(geoms, theme["muted"]) if decorations == "edges" else ""
 
-    filter_svg = (
-        f'    <filter id="logo-shadow" x="-30%" y="-30%" width="160%" height="160%">\n'
-        f'      <feDropShadow dx="0" dy="4" stdDeviation="5" '
-        f'flood-opacity="{theme["shadow_opacity"]}" />\n'
-        f'    </filter>\n'
-    )
+    if theme["dark"]:
+        filter_svg = (
+            f'    <filter id="logo-shadow" x="-30%" y="-30%" width="160%" height="160%">\n'
+            f'      <feDropShadow dx="0" dy="0" stdDeviation="4" '
+            f'flood-color="#94a3b8" flood-opacity="0.16" result="glow" />\n'
+            f'      <feDropShadow dx="0" dy="4" stdDeviation="5" '
+            f'flood-color="#000000" flood-opacity="{theme["shadow_opacity"]}" result="shadow" />\n'
+            f'      <feMerge>\n'
+            f'        <feMergeNode in="glow" />\n'
+            f'        <feMergeNode in="shadow" />\n'
+            f'        <feMergeNode in="SourceGraphic" />\n'
+            f'      </feMerge>\n'
+            f'    </filter>\n'
+        )
+    else:
+        filter_svg = (
+            f'    <filter id="logo-shadow" x="-30%" y="-30%" width="160%" height="160%">\n'
+            f'      <feDropShadow dx="0" dy="4" stdDeviation="5" '
+            f'flood-opacity="{theme["shadow_opacity"]}" />\n'
+            f'    </filter>\n'
+        )
 
     return (
         f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" '

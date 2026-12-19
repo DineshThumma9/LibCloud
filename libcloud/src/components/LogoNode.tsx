@@ -10,6 +10,7 @@ type LogoNodeProps = {
   chipFill: string;
   chipShape: ChipShape;
   transparentChips: boolean;
+  isDarkTheme: boolean;
   setNodeRef: (id: string, el: SVGGElement | null) => void;
   setMotionRef: (id: string, el: SVGGElement | null) => void;
   onPointerEnter: (node: SVGGElement) => void;
@@ -30,17 +31,30 @@ function chipPoints(radius: number): string {
 }
 
 function cookiePath(radius: number): string {
-  const lobes = 12;
-  const steps = lobes * 8;
-  const base = radius * 0.97;
-  const amp = radius * 0.08;
+  // 9-lobe Material 3 Expressive scalloped cookie via cubic Beziers.
+  const lobes = 9;
+  const inner = radius * 0.84;
+  const ctrl = radius * 1.16;
+  const step = (Math.PI * 2) / lobes;
+  const splay = step * 0.14;
+  const startAngle = -Math.PI / 2 - step / 2;
   const parts: string[] = [];
-  for (let i = 0; i < steps; i++) {
-    const theta = (i / steps) * Math.PI * 2;
-    const r = base + amp * Math.cos(lobes * theta);
-    const x = (r * Math.cos(theta)).toFixed(2);
-    const y = (r * Math.sin(theta)).toFixed(2);
-    parts.push(`${i === 0 ? "M" : "L"}${x},${y}`);
+
+  for (let i = 0; i < lobes; i++) {
+    const a0 = startAngle + i * step;
+    const a1 = startAngle + (i + 1) * step;
+    if (i === 0) {
+      parts.push(
+        `M${(inner * Math.cos(a0)).toFixed(2)},${(inner * Math.sin(a0)).toFixed(2)}`
+      );
+    }
+    const cp1x = (ctrl * Math.cos(a0 + splay)).toFixed(2);
+    const cp1y = (ctrl * Math.sin(a0 + splay)).toFixed(2);
+    const cp2x = (ctrl * Math.cos(a1 - splay)).toFixed(2);
+    const cp2y = (ctrl * Math.sin(a1 - splay)).toFixed(2);
+    const ex = (inner * Math.cos(a1)).toFixed(2);
+    const ey = (inner * Math.sin(a1)).toFixed(2);
+    parts.push(`C${cp1x},${cp1y} ${cp2x},${cp2y} ${ex},${ey}`);
   }
   parts.push("Z");
   return parts.join(" ");
@@ -54,6 +68,7 @@ export function LogoNode({
   chipFill,
   chipShape,
   transparentChips,
+  isDarkTheme,
   setNodeRef,
   setMotionRef,
   onPointerEnter,
@@ -69,9 +84,17 @@ export function LogoNode({
       ? "dark"
       : "auto";
 
+  const stroke = transparentChips
+    ? "transparent"
+    : darkChip
+      ? "rgba(255, 255, 255, 0.16)"
+      : isDarkTheme
+        ? "rgba(255, 255, 255, 0.35)"
+        : "var(--line)";
+
   const chipProps = {
     fill: chipFill,
-    stroke: transparentChips ? "transparent" : "var(--line)",
+    stroke,
     strokeWidth: transparentChips ? 0 : 1,
     filter: "url(#logo-shadow)",
   };

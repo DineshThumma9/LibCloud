@@ -2,15 +2,29 @@ import { CHIP_SHAPES, type ChipShape } from "../../lib/presets";
 import { Dropdown, type DropdownOption } from "../Dropdown";
 
 const COOKIE_GLYPH_PATH = (() => {
-  const lobes = 10;
-  const steps = lobes * 6;
+  const lobes = 9;
+  const radius = 6.2;
+  const inner = radius * 0.84;
+  const ctrl = radius * 1.16;
+  const step = (Math.PI * 2) / lobes;
+  const splay = step * 0.14;
+  const startAngle = -Math.PI / 2 - step / 2;
   const parts: string[] = [];
-  for (let i = 0; i < steps; i++) {
-    const theta = (i / steps) * Math.PI * 2;
-    const r = 5.7 + 0.75 * Math.cos(lobes * theta);
-    const x = (8 + r * Math.cos(theta)).toFixed(2);
-    const y = (8 + r * Math.sin(theta)).toFixed(2);
-    parts.push(`${i === 0 ? "M" : "L"}${x},${y}`);
+  for (let i = 0; i < lobes; i++) {
+    const a0 = startAngle + i * step;
+    const a1 = startAngle + (i + 1) * step;
+    if (i === 0) {
+      parts.push(
+        `M${(8 + inner * Math.cos(a0)).toFixed(2)},${(8 + inner * Math.sin(a0)).toFixed(2)}`
+      );
+    }
+    const cp1x = (8 + ctrl * Math.cos(a0 + splay)).toFixed(2);
+    const cp1y = (8 + ctrl * Math.sin(a0 + splay)).toFixed(2);
+    const cp2x = (8 + ctrl * Math.cos(a1 - splay)).toFixed(2);
+    const cp2y = (8 + ctrl * Math.sin(a1 - splay)).toFixed(2);
+    const ex = (8 + inner * Math.cos(a1)).toFixed(2);
+    const ey = (8 + inner * Math.sin(a1)).toFixed(2);
+    parts.push(`C${cp1x},${cp1y} ${cp2x},${cp2y} ${ex},${ey}`);
   }
   return `${parts.join(" ")} Z`;
 })();

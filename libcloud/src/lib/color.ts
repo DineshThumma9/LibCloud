@@ -2,9 +2,9 @@ const HEX_COLOR = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const SVG_PAINT =
   /(?:fill|stroke|stop-color|color)\s*[:=]\s*["']?\s*(#[0-9a-fA-F]{3,6}|rgba?\([^)]*\)|white|black|currentColor)/gi;
 const DARK_ICON_INK = "#0f172a";
-export const PLATE_ON_DARK = "#f1f5f9";
+export const PLATE_ON_DARK = "#F4F6FB";
 export const PLATE_ON_LIGHT = "#ffffff";
-export const PLATE_DARK = "#111827";
+export const PLATE_DARK = "#1B2336";
 
 function colorChannels(color: string): [number, number, number] | null {
   const value = color.trim();

@@ -202,12 +202,38 @@ export function CloudCanvas({
                 width="160%"
                 height="160%"
               >
-                <feDropShadow
-                  dx="0"
-                  dy="4"
-                  stdDeviation="5"
-                  floodOpacity={preset.shadowOpacity}
-                />
+                {preset.dark ? (
+                  <>
+                    <feDropShadow
+                      dx="0"
+                      dy="0"
+                      stdDeviation="4"
+                      floodColor="#94a3b8"
+                      floodOpacity={0.16}
+                      result="glow"
+                    />
+                    <feDropShadow
+                      dx="0"
+                      dy="4"
+                      stdDeviation="5"
+                      floodColor="#000000"
+                      floodOpacity={preset.shadowOpacity}
+                      result="shadow"
+                    />
+                    <feMerge>
+                      <feMergeNode in="glow" />
+                      <feMergeNode in="shadow" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </>
+                ) : (
+                  <feDropShadow
+                    dx="0"
+                    dy="4"
+                    stdDeviation="5"
+                    floodOpacity={preset.shadowOpacity}
+                  />
+                )}
               </filter>
             </defs>
 
@@ -261,6 +287,7 @@ export function CloudCanvas({
                   chipFill={chipFill}
                   chipShape={chipShape}
                   transparentChips={transparentChips}
+                  isDarkTheme={preset.dark}
                   setNodeRef={setNodeRef}
                   setMotionRef={setMotionRef}
                   onPointerEnter={(node) => {

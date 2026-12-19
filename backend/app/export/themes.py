@@ -85,9 +85,9 @@ DEFAULT_SORT = "most-used"
 DEFAULT_SHAPE = "circle"
 
 # Plate colours mirrored from ``libcloud/src/lib/color.ts``.
-PLATE_ON_DARK = "#f1f5f9"
+PLATE_ON_DARK = "#F4F6FB"
 PLATE_ON_LIGHT = "#ffffff"
-PLATE_DARK = "#111827"
+PLATE_DARK = "#1B2336"
 
 
 def resolve_theme(theme: str | None) -> str:

@@ -119,7 +119,7 @@ export function useForceLayout(
   const sort = options.sort ?? 'most-used';
   const padding =
     options.padding ??
-    Math.max(3, Math.min(8, 1600 / Math.max(logos.length, 1)));
+    Math.max(8, Math.min(13, 1600 / Math.max(logos.length, 1) + 5));
 
   // Map of logo.id -> DOM <g class="logo-node">
   const nodeRefs = useRef<Map<string, SVGGElement>>(new Map());
@@ -237,7 +237,10 @@ export function useForceLayout(
       .force('y', d3.forceY<SimNode>(centerY).strength(layout.yStrength))
       .force(
         'collide',
-        d3.forceCollide<SimNode>((d) => d.radius + padding).strength(0.85)
+        d3
+          .forceCollide<SimNode>((d) => d.radius + padding)
+          .strength(0.95)
+          .iterations(2)
       );
 
     if (layout.radial) {
