@@ -46,6 +46,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer  # noqa: E402
 
 from app.config import settings  # noqa: E402
 from app.constants import SLUG_MAP  # noqa: E402
+from app.identity import cached_package_name, identity_keys  # noqa: E402
 from app.services.icon_fingerprint import decode_data_uri, fingerprints_close, icon_fingerprint  # noqa: E402
 from ml.compare_runs import (  # noqa: E402
     all_run_dirs,
@@ -280,27 +281,64 @@ async def fetch_icon_docs() -> list[tuple[str, str, str]]:
             continue
         try:
             for slug, icon_uri, source_url in await from_db(uri, db_name):
-                merged.setdefault(slug.lower(), (slug, icon_uri, source_url))
+                package = cached_package_name(slug).lower()
+                if slug.startswith("pkg:v1:"):
+                    merged[package] = (package, icon_uri, source_url)
+                else:
+                    merged.setdefault(package, (package, icon_uri, source_url))
         except Exception:
             continue
     return list(merged.values())
 
 
 def build_generic_digests(docs: list[tuple[str, str, str]], min_owners: int) -> list[str]:
-    """Images with identical bytes under unrelated source owners are placeholders."""
-    groups: dict[str, list[str]] = defaultdict(list)
-    for _slug, uri, source_url in docs:
+    """Discover repeated favicon placeholders across independent package families."""
+    groups: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for slug, uri, source_url in docs:
+        if "gstatic.com/favicon" not in source_url:
+            continue
+        owner = source_owner(source_url)
         decoded = decode_data_uri(uri)
-        if not decoded:
+        if not decoded or not owner:
             continue
         _, data = decoded
-        groups[hashlib.sha256(data).hexdigest()].append(source_owner(source_url))
+        groups[hashlib.sha256(data).hexdigest()].append((cached_package_name(slug), owner))
     generic = []
-    for digest, owners in groups.items():
-        distinct = {owner for owner in owners if owner}
-        if len(distinct) >= min_owners:
+    for digest, members in groups.items():
+        if len({owner for _, owner in members}) < min_owners:
+            continue
+        families: list[set[str]] = []
+        for slug, _ in members:
+            keys = identity_keys(slug)
+            if not keys:
+                continue
+            related = [family for family in families if family & keys]
+            if related:
+                keys = keys.union(*related)
+                families = [family for family in families if family not in related]
+            families.append(keys)
+        if len(families) >= min_owners:
             generic.append(digest)
     return generic
+
+
+def build_generic_fingerprints(docs: list[tuple[str, str, str]], generic_digests: list[str]) -> list[dict]:
+    """Fingerprint favicon bytes whose digest was already verified across owners."""
+    known = set(generic_digests)
+    fingerprints: set[tuple[str, str]] = set()
+    for _, uri, source_url in docs:
+        if "gstatic.com/favicon" not in source_url:
+            continue
+        decoded = decode_data_uri(uri)
+        if not decoded or hashlib.sha256(decoded[1]).hexdigest() not in known:
+            continue
+        fp = icon_fingerprint(uri)
+        if fp and fp[0] != "bytes":
+            fingerprints.add(fp)
+    return [
+        {"kind": kind, "fp": fp, "placeholder": True}
+        for kind, fp in sorted(fingerprints)
+    ]
 
 
 def build_scope_families(
@@ -373,7 +411,7 @@ def main() -> None:
     parser.add_argument("--anchor-sim", type=float, default=0.90)
     parser.add_argument("--scope-family-min-slugs", type=int, default=3)
     parser.add_argument("--scope-family-min-share", type=float, default=0.70)
-    parser.add_argument("--generic-owners", type=int, default=2)
+    parser.add_argument("--generic-owners", type=int, default=3)
     args = parser.parse_args()
 
     corpus = load_corpus()
@@ -403,8 +441,15 @@ def main() -> None:
     )
     icon_docs = asyncio.run(fetch_icon_docs())
     generic = build_generic_digests(icon_docs, args.generic_owners)
+    generic_set = set(generic)
+    family_docs = [
+        (slug, uri, source)
+        for slug, uri, source in icon_docs
+        if (decoded := decode_data_uri(uri)) is not None
+        and hashlib.sha256(decoded[1]).hexdigest() not in generic_set
+    ]
     scope_families = build_scope_families(
-        icon_docs, aliases, corpus.names, args.scope_family_min_slugs, args.scope_family_min_share
+        family_docs, aliases, corpus.names, args.scope_family_min_slugs, args.scope_family_min_share
     )
 
     payload = {
@@ -426,6 +471,7 @@ def main() -> None:
         "alias_meta": meta,
         "scope_families": dict(sorted(scope_families.items())),
         "generic_digests": sorted(generic),
+        "generic_fingerprints": build_generic_fingerprints(icon_docs, generic),
     }
 
     out = Path(args.out)

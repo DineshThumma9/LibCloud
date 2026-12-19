@@ -235,9 +235,17 @@ class MLRuntime:
             
     def is_generic_icon(self, icon_uri: str) -> bool:
         """True when the image is a learned placeholder, not a brand logo."""
-        if not self.enabled or not self.generic_digests:
+        if not self.enabled:
             return False
-        return self.icon_digest(icon_uri).lower() in self.generic_digests
+        if self.icon_digest(icon_uri).lower() in self.generic_digests:
+            return True
+        # Only explicitly learned placeholder fingerprints are eligible for
+        # rejection. Brand-specific template fingerprints are merge guards.
+        placeholders = [item for item in self.generic_fingerprints if item.get("placeholder")]
+        if not placeholders:
+            return False
+        fp = icon_fingerprint(icon_uri)
+        return fp is not None and any(fp == (item["kind"], item["fp"]) for item in placeholders)
 
     def summary(self) -> dict:
         return {
@@ -249,6 +257,7 @@ class MLRuntime:
             "prefix_families_available": len(self.prefix_brands),
             "scope_families_available": len(self.scope_families),
             "generic_digests_available": len(self.generic_digests),
+            "generic_fingerprints_available": len(self.generic_fingerprints),
         }
 
 

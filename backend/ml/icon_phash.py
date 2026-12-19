@@ -35,6 +35,7 @@ BACKEND = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND))
 
 from app.config import settings  # noqa: E402
+from app.identity import cached_package_name  # noqa: E402
 from app.storage.mongo import get_client  # noqa: E402
 from ml.compare_runs import (  # noqa: E402
     Corpus,
@@ -127,7 +128,7 @@ async def load_icons() -> tuple[list[Icon], int]:
             continue
         icons.append(
             Icon(
-                slug=doc["_id"],
+                slug=cached_package_name(doc["_id"]),
                 digest=hashlib.sha256(data).hexdigest(),
                 dhash=value,
                 svg_key=key or "",

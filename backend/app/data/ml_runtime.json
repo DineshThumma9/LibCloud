@@ -1705,7 +1705,6 @@
     "yamlish": "yaml"
   },
   "generated_at": "2026-12-13T12:05:41.545570+00:00",
-  "generic_fingerprints": [],
   "generic_digests": [
     "0d45778b7cb89372dd4710f38874c5b87045a8bbc8aba5bb7f40fbaf5fcb8808",
     "0f90c847eee452b88d59a953a7867024e2f08a02a1f0983b6ce9cbe4409deeb2",
@@ -1722,6 +1721,7 @@
     "4b32e2c6f2c90859f807c1343cdda86360203dbd151a2df6f17abc6089e6e969",
     "5afbfa3a3cec707733b982d71f232eacb8987e1e55ea738c39a9dca387a0eff3",
     "5ba9a02e3c9808ed738746163a73c9a9d9bf03e02ac12213f1c55a967c0d7326",
+    "61f3dc74f24383ac59f0879cce386acf89bbab8d7d85bc026bf777dc09be0d2c",
     "773f53ab301e475a1000d63f025f0fc7c0793ab9e6cba91070aa2107f6e47852",
     "7e20b2c69ccd125293d151f158d41270da58f49d94efedfb1a5bec7c7f678452",
     "836fd3c75caec5937e27db02df771d355a980f0d73aed1f4b1af5267125e01b8",
@@ -1746,6 +1746,7 @@
     "ef4723942963f25dce58ea27d015b438e378568627ef122e48bd3e0432b136f6",
     "fc00b57cb2213fdc9fe0df35521fed305c07fcd481cfd5f6be4fe435dbbf2cb6"
   ],
+  "generic_fingerprints": [],
   "scope_families": {
     "accounts": {
       "brand": null,
