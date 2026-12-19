@@ -18,7 +18,6 @@ THEMES: dict[str, dict[str, Any]] = {
         "accent": "#c2410c",
         "accent_ink": "#fff7ed",
         "decorations": "dots",
-        "shadow_opacity": 0.14,
     },
     "ink": {
         "dark": True,
@@ -30,7 +29,6 @@ THEMES: dict[str, dict[str, Any]] = {
         "accent": "#d7ff3f",
         "accent_ink": "#11130a",
         "decorations": "none",
-        "shadow_opacity": 0.30,
     },
     "graph": {
         "dark": True,
@@ -42,7 +40,6 @@ THEMES: dict[str, dict[str, Any]] = {
         "accent": "#34d399",
         "accent_ink": "#06251b",
         "decorations": "edges",
-        "shadow_opacity": 0.28,
     },
     "techy": {
         "dark": True,
@@ -54,7 +51,6 @@ THEMES: dict[str, dict[str, Any]] = {
         "accent": "#f5a524",
         "accent_ink": "#1a1205",
         "decorations": "techy",
-        "shadow_opacity": 0.24,
     },
     "space": {
         "dark": True,
@@ -66,7 +62,6 @@ THEMES: dict[str, dict[str, Any]] = {
         "accent": "#a78bfa",
         "accent_ink": "#150d2b",
         "decorations": "stars",
-        "shadow_opacity": 0.32,
     },
 }
 

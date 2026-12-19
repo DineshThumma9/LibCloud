@@ -96,7 +96,6 @@ export function LogoNode({
     fill: chipFill,
     stroke,
     strokeWidth: transparentChips ? 0 : 1,
-    filter: "url(#logo-shadow)",
   };
 
   return (

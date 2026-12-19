@@ -912,3 +912,22 @@ async def test_negative_cache_skips_second_probe_for_provider_missing_only(monke
 
 
 
+
+
+def test_family_representative_compares_individual_member_counts(tmp_path):
+    from collections import Counter
+    from app.models import PKGInfo
+
+    resolver = ImageResolver.__new__(ImageResolver)
+    resolver.ml = _ml_runtime_with_remotion_family(tmp_path)
+    resolver.ml_stats = Counter()
+    grouped = resolver._group_packages([
+        ("@remotion/bundler", PKGInfo(count=2, dep_origin="ts")),
+        ("@remotion/player", PKGInfo(count=3, dep_origin="ts")),
+        ("@remotion/renderer", PKGInfo(count=4, dep_origin="ts")),
+    ])
+    merged, events = resolver._merge_family_groups(grouped)
+
+    assert list(merged) == ["@remotion/renderer"]
+    assert merged["@remotion/renderer"]["count"] == 9
+    assert events[0]["total_count"] == 9

@@ -31,7 +31,6 @@ export type Preset = {
   tokens: ThemeTokens;
   layout: PresetLayout;
   decorations: "dots" | "none" | "edges" | "techy" | "stars";
-  shadowOpacity: number;
 };
 
 export type CanvasSize = {
@@ -58,7 +57,6 @@ export const PRESETS: Record<PresetId, Preset> = {
     },
     layout: { charge: -8, xStrength: 0.07, yStrength: 0.07, grid: 0, radial: false, hubBias: false },
     decorations: "dots",
-    shadowOpacity: 0.14,
   },
   ink: {
     id: "ink",
@@ -76,7 +74,6 @@ export const PRESETS: Record<PresetId, Preset> = {
     },
     layout: { charge: -8, xStrength: 0.07, yStrength: 0.07, grid: 0, radial: false, hubBias: false },
     decorations: "none",
-    shadowOpacity: 0.3,
   },
   graph: {
     id: "graph",
@@ -94,7 +91,6 @@ export const PRESETS: Record<PresetId, Preset> = {
     },
     layout: { charge: -10, xStrength: 0.06, yStrength: 0.06, grid: 0, radial: false, hubBias: true },
     decorations: "edges",
-    shadowOpacity: 0.28,
   },
   techy: {
     id: "techy",
@@ -112,7 +108,6 @@ export const PRESETS: Record<PresetId, Preset> = {
     },
     layout: { charge: -9, xStrength: 0.08, yStrength: 0.08, grid: 20, radial: false, hubBias: false },
     decorations: "techy",
-    shadowOpacity: 0.24,
   },
   space: {
     id: "space",
@@ -130,7 +125,6 @@ export const PRESETS: Record<PresetId, Preset> = {
     },
     layout: { charge: -8, xStrength: 0.03, yStrength: 0.03, grid: 0, radial: true, hubBias: false },
     decorations: "stars",
-    shadowOpacity: 0.32,
   },
 };
 

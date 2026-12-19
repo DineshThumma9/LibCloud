@@ -172,10 +172,7 @@ def _chip_svg(
     stroke: str,
     stroke_width: float,
 ) -> str:
-    common = (
-        f'fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}" '
-        f'filter="url(#logo-shadow)"'
-    )
+    common = f'fill="{fill}" stroke="{stroke}" stroke-width="{stroke_width}"'
     if shape == "square":
         side = radius * 2
         rx = radius * 0.22
@@ -489,33 +486,10 @@ def render_scene(
 
     edge_svg = _edges_svg(geoms, theme["muted"]) if decorations == "edges" else ""
 
-    if theme["dark"]:
-        filter_svg = (
-            f'    <filter id="logo-shadow" x="-30%" y="-30%" width="160%" height="160%">\n'
-            f'      <feDropShadow dx="0" dy="0" stdDeviation="4" '
-            f'flood-color="#94a3b8" flood-opacity="0.16" result="glow" />\n'
-            f'      <feDropShadow dx="0" dy="4" stdDeviation="5" '
-            f'flood-color="#000000" flood-opacity="{theme["shadow_opacity"]}" result="shadow" />\n'
-            f'      <feMerge>\n'
-            f'        <feMergeNode in="glow" />\n'
-            f'        <feMergeNode in="shadow" />\n'
-            f'        <feMergeNode in="SourceGraphic" />\n'
-            f'      </feMerge>\n'
-            f'    </filter>\n'
-        )
-    else:
-        filter_svg = (
-            f'    <filter id="logo-shadow" x="-30%" y="-30%" width="160%" height="160%">\n'
-            f'      <feDropShadow dx="0" dy="4" stdDeviation="5" '
-            f'flood-opacity="{theme["shadow_opacity"]}" />\n'
-            f'    </filter>\n'
-        )
-
     return (
         f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
         f'xmlns="http://www.w3.org/2000/svg" '
         f'style="display: block; margin: auto; max-width: 100%; height: auto;">\n'
-        f'  <defs>\n{filter_svg}  </defs>\n'
         f'  <rect width="{width}" height="{height}" fill="{theme["canvas"]}" />\n'
         f"{decor_svg}"
         f"{edge_svg}"

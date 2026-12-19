@@ -51,7 +51,7 @@ log = logging.getLogger(__name__)
 
 router = APIRouter()
 
-RENDER_VERSION = 1
+RENDER_VERSION = 2
 MAX_SCENE_BYTES = 8_000_000
 _RASTERIZE_SEMAPHORE = asyncio.Semaphore(2)
 
@@ -207,7 +207,7 @@ def _cache_key(
     max_logos: int,
     shape: str,
 ) -> str:
-    version = doc.get("render_version", RENDER_VERSION)
+    version = RENDER_VERSION
     return f'{doc["share_id"]}:{version}:{kind}:{theme}:{size}:{sort_by}:{max_logos}:{shape}'
 
 
@@ -290,7 +290,7 @@ async def _render_png(
 def _etag(
     doc: dict, kind: str, theme: str, size: str, sort_by: str, max_logos: int, shape: str
 ) -> str:
-    version = doc.get("render_version", RENDER_VERSION)
+    version = RENDER_VERSION
     raw = f"{kind}:{theme}:{size}:{sort_by}:{max_logos}:{shape}"
     digest = hashlib.sha256(raw.encode()).hexdigest()[:16]
     return f'"{version}-{digest}-{doc["share_id"]}"'

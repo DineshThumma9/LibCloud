@@ -194,49 +194,6 @@ export function CloudCanvas({
             className="h-full w-full select-none"
             style={{ display: "block", ...presetCssVars(preset) } as CSSProperties}
           >
-            <defs>
-              <filter
-                id="logo-shadow"
-                x="-30%"
-                y="-30%"
-                width="160%"
-                height="160%"
-              >
-                {preset.dark ? (
-                  <>
-                    <feDropShadow
-                      dx="0"
-                      dy="0"
-                      stdDeviation="4"
-                      floodColor="#94a3b8"
-                      floodOpacity={0.16}
-                      result="glow"
-                    />
-                    <feDropShadow
-                      dx="0"
-                      dy="4"
-                      stdDeviation="5"
-                      floodColor="#000000"
-                      floodOpacity={preset.shadowOpacity}
-                      result="shadow"
-                    />
-                    <feMerge>
-                      <feMergeNode in="glow" />
-                      <feMergeNode in="shadow" />
-                      <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                  </>
-                ) : (
-                  <feDropShadow
-                    dx="0"
-                    dy="4"
-                    stdDeviation="5"
-                    floodOpacity={preset.shadowOpacity}
-                  />
-                )}
-              </filter>
-            </defs>
-
             <style>{`
               .logo-node { cursor: pointer; }
               .cloud-tip-layer { opacity: 0; pointer-events: none; transition: opacity 0.12s ease; }

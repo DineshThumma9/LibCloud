@@ -58,6 +58,8 @@ def test_all_themes_sizes_and_sorts_render():
                 assert svg.startswith("<svg")
                 assert svg.endswith("</svg>")
                 assert "React" in svg
+                assert "logo-shadow" not in svg
+                assert "feDropShadow" not in svg
 
 
 def test_theme_changes_the_output():

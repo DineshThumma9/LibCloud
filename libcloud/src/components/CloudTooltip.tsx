@@ -16,7 +16,7 @@ export function CloudTooltip({ groupRef, rectRef, textRef }: CloudTooltipProps) 
         fill="var(--surface)"
         stroke="var(--accent)"
         strokeWidth={1}
-        filter="url(#logo-shadow)"
+        style={{ filter: "drop-shadow(0 2px 3px rgba(0, 0, 0, 0.2))" }}
       />
       <text
         ref={textRef}
