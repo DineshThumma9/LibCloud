@@ -1,11 +1,17 @@
 from unittest.mock import AsyncMock, patch
 from urllib.parse import parse_qs, urlparse
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.config import settings
 from app.main import app
 from app.routes.auth import COOKIE_NAME, STATE_COOKIE, seal_token, unseal_token
+
+
+@pytest.fixture(autouse=True)
+def use_request_url_by_default(monkeypatch):
+    monkeypatch.setattr(settings, "app_public_url", "")
 
 
 def test_seal_and_unseal_token_roundtrip():
@@ -118,6 +124,50 @@ def test_oauth_callback_redirects_to_frontend_url(monkeypatch):
 
     assert cb.status_code == 307
     assert cb.headers["location"] == "https://frontend.example"
+
+
+def test_oauth_uses_public_callback_behind_proxy(monkeypatch):
+    monkeypatch.setattr(settings, "github_client_id", "client-id")
+    monkeypatch.setattr(settings, "github_client_secret", "client-secret")
+    monkeypatch.setattr(settings, "oauth_session_secret", "session-secret")
+    monkeypatch.setattr(settings, "app_public_url", "https://frontend.example")
+    monkeypatch.setattr(settings, "frontend_url", "https://frontend.example")
+
+    client = TestClient(app, base_url="https://frontend.example")
+    login = client.get(
+        "/api/auth/github/login",
+        headers={"x-forwarded-host": "backend.example", "x-forwarded-proto": "http"},
+        follow_redirects=False,
+    )
+    params = parse_qs(urlparse(login.headers["location"]).query)
+    callback_url = "https://frontend.example/api/auth/github/callback"
+    assert params["redirect_uri"] == [callback_url]
+    assert "Secure" in login.headers["set-cookie"]
+    assert login.headers["cache-control"] == "no-store"
+    state = params["state"][0]
+    assert client.cookies.get(STATE_COOKIE) == state
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {"access_token": "gho_oauth_token"}
+
+    with patch("app.routes.auth.httpx.AsyncClient.post", new=AsyncMock(return_value=FakeResponse())) as exchange:
+        cb = client.get(
+            callback_url,
+            params={"code": "abc", "state": state},
+            headers={"x-forwarded-host": "other-backend.example", "x-forwarded-proto": "http"},
+            follow_redirects=False,
+        )
+
+    assert cb.status_code == 307
+    assert exchange.call_args.kwargs["data"]["redirect_uri"] == callback_url
+    assert cb.headers["location"] == "https://frontend.example"
+    assert cb.headers["cache-control"] == "no-store"
+    assert any(COOKIE_NAME in cookie and "Secure" in cookie for cookie in cb.headers.get_list("set-cookie"))
+    assert not client.cookies.get(STATE_COOKIE)
+    assert client.get("/api/auth/status").json() == {"enabled": True, "connected": True}
 
 
 def test_public_oauth_login_requests_dependency_graph_scope(monkeypatch):

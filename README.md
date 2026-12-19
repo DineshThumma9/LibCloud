@@ -87,7 +87,7 @@ Copy `backend/.env.example` to `backend/.env` (do not create `backend/app/.env`)
 | `MONGO_DB_NAME` | `my_mongodb` | Database name. |
 | `OPS_USER` / `OPS_PASSWORD` | empty | Enable the `/ops` dashboard. If either is empty, `/api/ops/*` returns `503`. |
 | `FRONTEND_URL` | empty | Extra allowed CORS origin. Only needed for split frontend/backend origins. |
-| `APP_PUBLIC_URL` | empty | Public base URL used in generated share links and README Markdown (no trailing slash). Set to your public domain in production. |
+| `APP_PUBLIC_URL` | empty | Browser-facing base URL for share links, README Markdown, and GitHub OAuth callbacks (no trailing slash). Set to your public domain in production. |
 | `MAX_CONCURRENT_REPO_SCANS` | `5` | Parallel repository scans. |
 | `MAX_CONCURRENT_ICON_RESOLVES` | `10` | Shared-access icon lookup pool. |
 | `GITHUB_GRAPHQL_BATCH_SIZE` | `5` | Shared-access repositories per dependency query. |
@@ -107,7 +107,9 @@ Copy `backend/.env.example` to `backend/.env` (do not create `backend/app/.env`)
 
 PNG/OG rendering uses the vendored `resvg-py` wheel (no system libraries required), so share images work on managed platforms without `librsvg2-bin`; if `rsvg-convert` is installed it is kept as a local fallback.
 
-The frontend uses relative paths, so the simplest production setup serves it from the same origin as the API (or rewrites `/libcloud`, `/api`, and `/s/` via `libcloud/vercel.json`). `FRONTEND_URL` only opens CORS; it does not rewrite API requests.
+The frontend uses relative paths, so the simplest production setup serves it from the same origin as the API (or rewrites `/libcloud`, `/api`, and `/s/` via `libcloud/vercel.json`). `FRONTEND_URL` configures CORS and the destination after a successful OAuth connection. API requests use the configured proxy or rewrites.
+
+For GitHub OAuth behind a reverse proxy, set `APP_PUBLIC_URL` to the public frontend origin and register `<APP_PUBLIC_URL>/api/auth/github/callback` in the GitHub OAuth app. Start the connection from that same origin so the browser sends its OAuth state cookie on the callback.
 
 ## Docker (full stack + MongoDB)
 

@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import hmac
+import logging
 import secrets
 from urllib.parse import urlencode
 
@@ -12,6 +13,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from app.config import settings
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+log = logging.getLogger(__name__)
 COOKIE_NAME = "libcloud_gh_token"
 STATE_COOKIE = "libcloud_oauth_state"
 GITHUB_OAUTH_URL = "https://github.com/login/oauth"
@@ -49,6 +51,8 @@ def _is_https(request: Request) -> bool:
 
 
 def _callback_uri(request: Request) -> str:
+    if settings.app_public_url:
+        return f"{settings.app_public_url.rstrip('/')}/api/auth/github/callback"
     url = request.url_for("github_callback")
     forwarded_host = request.headers.get("x-forwarded-host")
     if forwarded_host:
@@ -85,21 +89,23 @@ async def github_login(
     # include write permissions, so private repository access remains opt-in.
     requested_scopes = set((scope or "").replace(",", " ").split())
     request_private_repos = private or private_repos or "repo" in requested_scopes
+    callback_uri = _callback_uri(request)
     params = urlencode(
         {
             "client_id": settings.github_client_id,
-            "redirect_uri": _callback_uri(request),
+            "redirect_uri": callback_uri,
             "scope": "repo" if request_private_repos else "read:user public_repo",
             "state": state,
         }
     )
     resp = RedirectResponse(f"{GITHUB_OAUTH_URL}/authorize?{params}")
+    resp.headers["Cache-Control"] = "no-store"
     resp.set_cookie(
         STATE_COOKIE,
         state,
         httponly=True,
         samesite="lax",
-        secure=_is_https(request),
+        secure=_is_https(request) or callback_uri.startswith("https://"),
         max_age=600,
     )
     return resp
@@ -115,8 +121,13 @@ async def github_callback(
         raise HTTPException(status_code=503, detail="GitHub OAuth is not configured")
     expected = request.cookies.get(STATE_COOKIE, "")
     if not code or not state or not expected or not hmac.compare_digest(state, expected):
+        log.warning(
+            "GitHub OAuth callback rejected (code present=%s, state present=%s, state cookie present=%s)",
+            bool(code), bool(state), bool(expected),
+        )
         raise HTTPException(status_code=400, detail="Invalid OAuth state")
 
+    callback_uri = _callback_uri(request)
     async with httpx.AsyncClient(timeout=15) as client:
         res = await client.post(
             f"{GITHUB_OAUTH_URL}/access_token",
@@ -125,7 +136,7 @@ async def github_callback(
                 "client_id": settings.github_client_id,
                 "client_secret": settings.github_client_secret,
                 "code": code,
-                "redirect_uri": _callback_uri(request),
+                "redirect_uri": callback_uri,
             },
         )
 
@@ -138,13 +149,14 @@ async def github_callback(
 
     redirect_to = (settings.frontend_url or "").strip().rstrip("/") or "/"
     resp = RedirectResponse(redirect_to)
+    resp.headers["Cache-Control"] = "no-store"
     resp.delete_cookie(STATE_COOKIE)
     resp.set_cookie(
         COOKIE_NAME,
         seal_token(token, settings.oauth_session_secret or ""),
         httponly=True,
         samesite="lax",
-        secure=_is_https(request),
+        secure=_is_https(request) or callback_uri.startswith("https://"),
         max_age=60 * 60 * 24 * 30,
     )
     return resp
