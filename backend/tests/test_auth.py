@@ -57,8 +57,9 @@ def test_oauth_flow_and_scan_cookie_precedence(monkeypatch):
             follow_redirects=False,
         )
 
-    assert cb.status_code == 307
-    assert cb.headers["location"] == "/"
+    assert cb.status_code == 200
+    assert "location" not in cb.headers
+    assert 'content="0;url=/"' in cb.text
     assert client.cookies.get(COOKIE_NAME)
     assert client.get("/api/auth/status").json() == {"enabled": True, "connected": True}
 
@@ -122,8 +123,9 @@ def test_oauth_callback_redirects_to_frontend_url(monkeypatch):
             follow_redirects=False,
         )
 
-    assert cb.status_code == 307
-    assert cb.headers["location"] == "https://frontend.example"
+    assert cb.status_code == 200
+    assert "location" not in cb.headers
+    assert 'content="0;url=https://frontend.example"' in cb.text
 
 
 def test_oauth_uses_public_callback_behind_proxy(monkeypatch):
@@ -161,9 +163,12 @@ def test_oauth_uses_public_callback_behind_proxy(monkeypatch):
             follow_redirects=False,
         )
 
-    assert cb.status_code == 307
+    assert cb.status_code == 200
     assert exchange.call_args.kwargs["data"]["redirect_uri"] == callback_url
-    assert cb.headers["location"] == "https://frontend.example"
+    assert "location" not in cb.headers
+    assert 'content="0;url=https://frontend.example"' in cb.text
+    assert cb.headers["content-type"].startswith("text/html")
+    assert cb.headers["referrer-policy"] == "no-referrer"
     assert cb.headers["cache-control"] == "no-store"
     assert any(COOKIE_NAME in cookie and "Secure" in cookie for cookie in cb.headers.get_list("set-cookie"))
     assert not client.cookies.get(STATE_COOKIE)

@@ -3,12 +3,13 @@ import hashlib
 import hmac
 import logging
 import secrets
+from html import escape
 from urllib.parse import urlencode
 
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from app.config import settings
 
@@ -148,8 +149,17 @@ async def github_callback(
         raise HTTPException(status_code=400, detail="Failed to obtain GitHub token")
 
     redirect_to = (settings.frontend_url or "").strip().rstrip("/") or "/"
-    resp = RedirectResponse(redirect_to)
-    resp.headers["Cache-Control"] = "no-store"
+    destination = escape(redirect_to, quote=True)
+    # The callback passes through external proxies. Return an HTML navigation
+    # so the browser can continue after receiving the OAuth session cookies.
+    resp = HTMLResponse(
+        f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        f'<meta http-equiv="refresh" content="0;url={destination}">'
+        '<title>GitHub connected</title></head><body>'
+        f'<p>GitHub connected. <a href="{destination}">Continue to LibCloud</a>.</p>'
+        '</body></html>',
+        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+    )
     resp.delete_cookie(STATE_COOKIE)
     resp.set_cookie(
         COOKIE_NAME,
