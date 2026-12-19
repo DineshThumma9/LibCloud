@@ -9,6 +9,7 @@ import {
   type SortId,
 } from "../lib/presets";
 import { ExportPopover } from "./toolbar/ExportPopover";
+import { GitHubConnectButton } from "./toolbar/GitHubConnectButton";
 import { PresetDropdown } from "./toolbar/PresetDropdown";
 import { ScanControls } from "./toolbar/ScanControls";
 import { SettingsPopover } from "./toolbar/SettingsPopover";
@@ -130,6 +131,8 @@ export function Toolbar({
             onClose={closeAll}
             onShare={onShare}
           />
+
+          <GitHubConnectButton />
         </div>
       </div>
     </section>

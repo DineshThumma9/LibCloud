@@ -12,7 +12,10 @@ export default defineConfig({
   server: {
     proxy: {
       '/libcloud': backendUrl,
-      '/api': backendUrl,
+      '/api': {
+        target: backendUrl,
+        xfwd: true,
+      },
       '/s/': backendUrl,
     },
   },

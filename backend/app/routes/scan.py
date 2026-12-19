@@ -6,7 +6,10 @@ from fastapi.responses import StreamingResponse
 
 from app.events import stream_events
 from app.jobs import JobManager
+from app.routes.auth import unseal_token
 from app.services.pipeline import run_pipeline
+from app.config import settings
+
 
 router = APIRouter()
 
@@ -22,6 +25,9 @@ async def libcloud(
     if not token and auth.lower().startswith("bearer "):
         token = auth.split(" ", 1)[1].strip()
 
+    if not token and settings.oauth_session_secret:
+        token = unseal_token(request.cookies.get("libcloud_gh_token",""),settings.oauth_session_secret)
+        
     job_manager = JobManager()
     job_task = asyncio.create_task(run_pipeline(job_manager, clean_username, token))
 

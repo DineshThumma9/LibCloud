@@ -115,6 +115,11 @@ class Settings(BaseSettings):
     rate_limit_backoff_base_seconds: float = 1.0
     rate_limit_backoff_max_seconds: float = 30.0
 
+    github_client_id: Optional[str] = None 
+    github_client_secret: Optional[str] = None 
+    oauth_session_secret: Optional[str] = None 
+    
+
     @field_validator("port", mode="before")
     @classmethod
     def parse_port(cls, v):

@@ -1,0 +1,147 @@
+import base64
+import hashlib
+import hmac
+import secrets
+from urllib.parse import urlencode
+
+import httpx
+from cryptography.fernet import Fernet, InvalidToken
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+
+from app.config import settings
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+COOKIE_NAME = "libcloud_gh_token"
+STATE_COOKIE = "libcloud_oauth_state"
+GITHUB_OAUTH_URL = "https://github.com/login/oauth"
+
+
+def _fernet(secret: str) -> Fernet:
+    key = base64.urlsafe_b64encode(hashlib.sha256(secret.encode()).digest())
+    return Fernet(key)
+
+
+def seal_token(token: str, secret: str) -> str:
+    return _fernet(secret).encrypt(token.encode()).decode()
+
+
+def unseal_token(cookie: str, secret: str) -> str | None:
+    if not cookie or not secret:
+        return None
+    try:
+        return _fernet(secret).decrypt(cookie.encode()).decode()
+    except InvalidToken:
+        return None
+
+
+def _oauth_ready() -> bool:
+    return bool(
+        settings.github_client_id
+        and settings.github_client_secret
+        and settings.oauth_session_secret
+    )
+
+
+def _is_https(request: Request) -> bool:
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    return proto.split(",", 1)[0].strip().lower() == "https"
+
+
+def _callback_uri(request: Request) -> str:
+    url = request.url_for("github_callback")
+    forwarded_host = request.headers.get("x-forwarded-host")
+    if forwarded_host:
+        url = url.replace(netloc=forwarded_host.split(",", 1)[0].strip())
+    if _is_https(request) and url.scheme != "https":
+        url = url.replace(scheme="https")
+    return str(url)
+
+
+@router.get("/status")
+async def oauth_status(request: Request):
+    enabled = _oauth_ready()
+    connected = bool(
+        enabled
+        and unseal_token(
+            request.cookies.get(COOKIE_NAME, ""),
+            settings.oauth_session_secret or "",
+        )
+    )
+    return {"enabled": enabled, "connected": connected}
+
+
+@router.get("/github/login")
+async def github_login(request: Request):
+    if not _oauth_ready():
+        raise HTTPException(status_code=503, detail="GitHub OAuth is not configured")
+    state = secrets.token_urlsafe(24)
+    params = urlencode(
+        {
+            "client_id": settings.github_client_id,
+            "redirect_uri": _callback_uri(request),
+            "scope": "repo",
+            "state": state,
+        }
+    )
+    resp = RedirectResponse(f"{GITHUB_OAUTH_URL}/authorize?{params}")
+    resp.set_cookie(
+        STATE_COOKIE,
+        state,
+        httponly=True,
+        samesite="lax",
+        secure=_is_https(request),
+        max_age=600,
+    )
+    return resp
+
+
+@router.get("/github/callback", name="github_callback")
+async def github_callback(
+    request: Request,
+    code: str | None = None,
+    state: str | None = None,
+):
+    if not _oauth_ready():
+        raise HTTPException(status_code=503, detail="GitHub OAuth is not configured")
+    expected = request.cookies.get(STATE_COOKIE, "")
+    if not code or not state or not expected or not hmac.compare_digest(state, expected):
+        raise HTTPException(status_code=400, detail="Invalid OAuth state")
+
+    async with httpx.AsyncClient(timeout=15) as client:
+        res = await client.post(
+            f"{GITHUB_OAUTH_URL}/access_token",
+            headers={"Accept": "application/json"},
+            data={
+                "client_id": settings.github_client_id,
+                "client_secret": settings.github_client_secret,
+                "code": code,
+                "redirect_uri": _callback_uri(request),
+            },
+        )
+
+    if res.status_code != 200:
+        raise HTTPException(status_code=502, detail="GitHub OAuth token exchange failed")
+
+    token = res.json().get("access_token")
+    if not token:
+        raise HTTPException(status_code=400, detail="Failed to obtain GitHub token")
+
+    resp = RedirectResponse("/")
+    resp.delete_cookie(STATE_COOKIE)
+    resp.set_cookie(
+        COOKIE_NAME,
+        seal_token(token, settings.oauth_session_secret or ""),
+        httponly=True,
+        samesite="lax",
+        secure=_is_https(request),
+        max_age=60 * 60 * 24 * 30,
+    )
+    return resp
+
+
+@router.post("/disconnect")
+async def disconnect():
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie(COOKIE_NAME)
+    return resp

@@ -20,6 +20,7 @@ export async function startLibCloudStream(
 
   const response = await fetch(endpoint, {
     method: "GET",
+    credentials: "include",
     headers: {
       Accept: "text/event-stream",
       ...(params.token ? { Authorization: `Bearer ${params.token}` } : {}),
@@ -76,6 +77,34 @@ export interface ShareResponse {
   og_url: string;
   markdown: string;
   variants: Record<string, string>;
+}
+
+export interface OAuthStatus {
+  enabled: boolean;
+  connected: boolean;
+}
+
+export async function getOAuthStatus(): Promise<OAuthStatus> {
+  try {
+    const response = await fetch("/api/auth/status", {
+      credentials: "include",
+    });
+    if (!response.ok) return { enabled: false, connected: false };
+    const data = (await response.json()) as Partial<OAuthStatus>;
+    return {
+      enabled: Boolean(data.enabled),
+      connected: Boolean(data.connected),
+    };
+  } catch {
+    return { enabled: false, connected: false };
+  }
+}
+
+export async function disconnectOAuth(): Promise<void> {
+  await fetch("/api/auth/disconnect", {
+    method: "POST",
+    credentials: "include",
+  });
 }
 
 export async function createShare(payload: {

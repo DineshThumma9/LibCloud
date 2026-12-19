@@ -1,0 +1,70 @@
+from unittest.mock import AsyncMock, patch
+
+from fastapi.testclient import TestClient
+
+from app.config import settings
+from app.main import app
+from app.routes.auth import COOKIE_NAME, STATE_COOKIE, seal_token, unseal_token
+
+
+def test_seal_and_unseal_token_roundtrip():
+    secret = "test-secret-key"
+    sealed = seal_token("gho_12345", secret)
+    assert sealed != "gho_12345"
+    assert unseal_token(sealed, secret) == "gho_12345"
+    assert unseal_token(sealed, "wrong-secret") is None
+    assert unseal_token("not-a-valid-token", secret) is None
+
+
+def test_oauth_flow_and_scan_cookie_precedence(monkeypatch):
+    monkeypatch.setattr(settings, "github_client_id", "client-id")
+    monkeypatch.setattr(settings, "github_client_secret", "client-secret")
+    monkeypatch.setattr(settings, "oauth_session_secret", "session-secret")
+
+    client = TestClient(app)
+
+    status = client.get("/api/auth/status").json()
+    assert status == {"enabled": True, "connected": False}
+
+    login = client.get("/api/auth/github/login", follow_redirects=False)
+    assert login.status_code == 307
+    assert "https://github.com/login/oauth/authorize?" in login.headers["location"]
+    assert "scope=repo" in login.headers["location"]
+    state = client.cookies.get(STATE_COOKIE)
+    assert state
+
+    bad_cb = client.get("/api/auth/github/callback?code=abc&state=wrong", follow_redirects=False)
+    assert bad_cb.status_code == 400
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {"access_token": "gho_oauth_token"}
+
+    with patch("app.routes.auth.httpx.AsyncClient.post", new=AsyncMock(return_value=FakeResponse())):
+        cb = client.get(
+            f"/api/auth/github/callback?code=abc&state={state}",
+            follow_redirects=False,
+        )
+
+    assert cb.status_code == 307
+    assert cb.headers["location"] == "/"
+    assert client.cookies.get(COOKIE_NAME)
+    assert client.get("/api/auth/status").json() == {"enabled": True, "connected": True}
+
+    captured_tokens: list[str | None] = []
+
+    async def fake_pipeline(jm, _username, token=None):
+        captured_tokens.append(token)
+        await jm.emit("done", {"total": 0})
+
+    with patch("app.routes.scan.run_pipeline", side_effect=fake_pipeline):
+        client.get("/libcloud?username=octocat")
+        client.get("/libcloud?username=octocat", headers={"Authorization": "Bearer ghp_manual"})
+
+    assert captured_tokens == ["gho_oauth_token", "ghp_manual"]
+
+    disc = client.post("/api/auth/disconnect")
+    assert disc.status_code == 200
+    assert client.get("/api/auth/status").json() == {"enabled": True, "connected": False}

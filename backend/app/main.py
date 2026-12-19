@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from app.config import settings
-from app.routes import health, ops, scan, shares
+from app.routes import auth, health, ops, scan, shares
 
 LOG_FILE = Path(os.getenv("LOG_FILE", Path(__file__).resolve().parent.parent / "run.log"))
 
@@ -68,7 +68,7 @@ def create_app() -> FastAPI:
     )
     # SVG responses embed base64 icons and compress extremely well.
     app.add_middleware(GZipMiddleware, minimum_size=1024)
-
+    app.include_router(auth.router)
     app.include_router(scan.router)
     app.include_router(shares.router)
     app.include_router(health.router)
