@@ -11,6 +11,7 @@ type ScanControlsProps = {
   scanAll: boolean;
   onScanAllChange: (value: boolean) => void;
   isLoading: boolean;
+  isExporting: boolean;
   onUsernameChange: (value: string) => void;
   onMaxCountChange: (value: string) => void;
   onGenerate: () => void;
@@ -23,6 +24,7 @@ export function ScanControls({
   scanAll,
   onScanAllChange,
   isLoading,
+  isExporting,
   onUsernameChange,
   onMaxCountChange,
   onGenerate,
@@ -71,7 +73,7 @@ export function ScanControls({
         <input
           className={`${inputClass} h-9 pl-9`}
           placeholder="GitHub username"
-          disabled={isLoading}
+          disabled={isLoading || isExporting}
           value={username}
           onChange={(e) => onUsernameChange(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && onGenerate()}
@@ -88,7 +90,7 @@ export function ScanControls({
             key={label}
             type="button"
             aria-pressed={scanAll === all}
-            disabled={isLoading}
+            disabled={isLoading || isExporting}
             onClick={() => onScanAllChange(all)}
             className={`h-full rounded-md px-2.5 transition enabled:cursor-pointer disabled:opacity-60 ${scanAll === all ? "bg-accent/10 font-semibold text-accent" : "text-muted hover:text-ink"}`}
           >
@@ -102,11 +104,12 @@ export function ScanControls({
 
       <button
         type="button"
-        className={`h-9 min-w-[120px] rounded-lg px-4 font-semibold shadow-sm transition cursor-pointer ${
+        className={`h-9 min-w-[120px] rounded-lg px-4 font-semibold shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
           isLoading
             ? "bg-rose-600 text-white hover:bg-rose-500"
             : "bg-accent text-accent-ink hover:opacity-90"
         }`}
+        disabled={!isLoading && isExporting}
         onClick={isLoading ? onAbort : onGenerate}
       >
         {isLoading ? "Stop" : "Generate cloud"}

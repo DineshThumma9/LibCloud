@@ -45,6 +45,9 @@ function App() {
   }, [])
 
   const logosMap = useCloudStore((s) => s.logos)
+  const progress = useCloudStore((s) => s.progress)
+  const scanUsername = progress.username || username
+  const [layoutReady, setLayoutReady] = useState(false)
   const logos = useMemo(() => Array.from(logosMap.values()), [logosMap])
   const graphRef = useRef<SVGSVGElement | null>(null)
 
@@ -83,6 +86,8 @@ function App() {
     () => new Set()
   )
 
+  const [measuredIcons, setMeasuredIcons] = useState<Map<string, string> | null>(null)
+
   useEffect(() => {
     let cancelled = false
     const entries: { id: string; icon: string }[] = []
@@ -90,7 +95,12 @@ function App() {
       const icon = renderedIcons.get(logo.id) ?? logo.icon
       if (icon) entries.push({ id: logo.id, icon })
     }
-    if (entries.length === 0) return
+    if (entries.length === 0) {
+      setMeasuredLightIds(new Set())
+      setBlankIconIds(new Set())
+      setMeasuredIcons(renderedIcons)
+      return
+    }
 
     void (async () => {
       const lightIds = new Set<string>()
@@ -109,6 +119,7 @@ function App() {
         setBlankIconIds((previous) =>
           setsEqual(previous, blankIds) ? previous : blankIds
         )
+        setMeasuredIcons(renderedIcons)
       }
     })()
 
@@ -142,18 +153,28 @@ function App() {
     if (rateLimited) setAccessOpen(true)
   }, [rateLimited])
 
-  const { share, shareMarkdown } = useShare({
+  const exportBlockedReason = isLoading
+    ? 'Wait for repository scanning and logo resolution to finish.'
+    : visibleLogos.length === 0
+      ? 'Generate a cloud before exporting.'
+      : !layoutReady || measuredIcons !== renderedIcons
+        ? 'Finishing the cloud layout…'
+        : ''
+  const partialResults = !isLoading && visibleLogos.length > 0 && (progress.phase !== 'complete' || rateLimited)
+
+  const { share, shareResult, copyResult, busyAction } = useShare({
     graphRef,
-    username,
+    username: scanUsername,
     preset,
     size,
     sort,
     maxLogos,
     chipShape,
-    seed: username || 'libcloud',
+    seed: scanUsername || 'libcloud',
     logos: visibleLogos,
     blankIconIds,
-    hasLogos: visibleLogos.length > 0,
+    transparentChips,
+    blockedReason: exportBlockedReason,
   })
 
   useEffect(() => {
@@ -188,7 +209,11 @@ function App() {
         isLoading={isLoading}
         showMissingLogos={showMissingLogos}
         transparentChips={transparentChips}
-        shareMarkdown={shareMarkdown}
+        shareResult={shareResult}
+        copyResult={copyResult}
+        exportBusyAction={busyAction}
+        exportBlockedReason={exportBlockedReason}
+        partialResults={partialResults}
         onUsernameChange={setUsername}
         onMaxCountChange={setMaxCount}
         onPresetChange={setPresetId}
@@ -207,7 +232,7 @@ function App() {
           oauth={oauth}
           token={token}
           rateLimited={rateLimited}
-          isLoading={isLoading}
+          isLoading={isLoading || Boolean(busyAction)}
           onClose={() => setAccessOpen(false)}
           onDisconnect={() => setOAuth((previous) => ({ ...previous, connected: false }))}
           onConnect={() => {
@@ -240,8 +265,9 @@ function App() {
         chipShape={chipShape}
         isLoading={isLoading}
         statusText={statusText}
-        seed={username || 'libcloud'}
+        seed={scanUsername || 'libcloud'}
         graphRef={graphRef}
+        onLayoutReadyChange={setLayoutReady}
       />
 
       <section id="spacer" className="border-t border-line"></section>

@@ -33,6 +33,7 @@ type CloudCanvasProps = {
   statusText: string;
   seed: string;
   graphRef: RefObject<SVGSVGElement | null>;
+  onLayoutReadyChange: (ready: boolean) => void;
 };
 
 export function CloudCanvas({
@@ -49,6 +50,7 @@ export function CloudCanvas({
   statusText,
   seed,
   graphRef,
+  onLayoutReadyChange,
 }: CloudCanvasProps) {
   const { width, height } = size;
   const progress = useCloudStore((s) => s.progress);
@@ -65,6 +67,7 @@ export function CloudCanvas({
     layout: preset.layout,
     sort,
     onTick: () => tickHandlerRef.current(),
+    onSettledChange: onLayoutReadyChange,
   });
   const { setMotionRef, handlePointerEnter, handlePointerLeave } =
     useLogoMotion(logos);

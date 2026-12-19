@@ -19,6 +19,7 @@ interface ForceLayoutOptions {
   layout?: PresetLayout;
   sort?: SortId;
   onTick?: () => void;
+  onSettledChange?: (settled: boolean) => void;
 }
 
 const DEFAULT_LAYOUT: PresetLayout = PRESETS.paper.layout;
@@ -87,12 +88,16 @@ function createDragBehavior(
   node: SimNode,
   sim: d3.Simulation<SimNode, undefined>,
   width: number,
-  height: number
+  height: number,
+  onSettledChange?: (settled: boolean) => void
 ) {
   return d3
     .drag<SVGGElement, unknown>()
     .on('start', (event) => {
-      if (!event.active) sim.alphaTarget(0.35).restart();
+      if (!event.active) {
+        onSettledChange?.(false);
+        sim.alphaTarget(0.35).restart();
+      }
       node.fx = node.x;
       node.fy = node.y;
       animateNodeGrab(el);
@@ -128,6 +133,7 @@ export function useForceLayout(
   const simRef = useRef<d3.Simulation<SimNode, undefined> | null>(null);
   // The canvas uses this to keep decorative edges in sync with the layout.
   const onTickRef = useRef(options.onTick);
+  const onSettledRef = useRef(options.onSettledChange);
 
   useEffect(() => {
     onTickRef.current = options.onTick;
@@ -137,6 +143,7 @@ export function useForceLayout(
     if (!logos || logos.length === 0) {
       if (simRef.current) simRef.current.stop();
       simNodesRef.current.clear();
+      onSettledRef.current?.(false);
       return;
     }
 
@@ -200,6 +207,8 @@ export function useForceLayout(
     }
 
     const sim = simRef.current;
+    onSettledRef.current?.(false);
+    sim.on('end', () => onSettledRef.current?.(true));
     // Re-register each run so snapping and bounds follow the current preset.
     sim.on('tick', () => {
       // Direct DOM transform updates — NO React setState inside tick!
@@ -269,7 +278,7 @@ export function useForceLayout(
       if (!node) continue;
       d3.select(el)
         .on(".drag", null)
-        .call(createDragBehavior(el, node, sim, width, height));
+        .call(createDragBehavior(el, node, sim, width, height, (settled) => onSettledRef.current?.(settled)));
     }
 
     return () => {
@@ -288,7 +297,7 @@ export function useForceLayout(
       if (node && sim) {
         d3.select(el)
           .on(".drag", null)
-          .call(createDragBehavior(el, node, sim, width, height));
+          .call(createDragBehavior(el, node, sim, width, height, (settled) => onSettledRef.current?.(settled)));
       }
     } else {
       nodeRefs.current.delete(id);

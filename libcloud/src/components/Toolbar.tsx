@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ShareAction } from "../hooks/useShare";
+import type { ShareAction, ShareResult } from "../hooks/useShare";
 import {
   PRESETS,
   SIZES,
@@ -31,7 +31,11 @@ type ToolbarProps = {
   isLoading: boolean;
   showMissingLogos: boolean;
   transparentChips: boolean;
-  shareMarkdown?: string | null;
+  shareResult: ShareResult | null;
+  copyResult: () => void;
+  exportBusyAction: ShareAction | null;
+  exportBlockedReason: string;
+  partialResults: boolean;
   onUsernameChange: (value: string) => void;
   onMaxCountChange: (value: string) => void;
   onPresetChange: (value: PresetId) => void;
@@ -59,7 +63,11 @@ export function Toolbar({
   isLoading,
   showMissingLogos,
   transparentChips,
-  shareMarkdown,
+  shareResult,
+  copyResult,
+  exportBusyAction,
+  exportBlockedReason,
+  partialResults,
   onUsernameChange,
   onMaxCountChange,
   onPresetChange,
@@ -102,9 +110,10 @@ export function Toolbar({
           scanAll={scanAll}
           onScanAllChange={onScanAllChange}
           isLoading={isLoading}
+          isExporting={Boolean(exportBusyAction)}
           onUsernameChange={onUsernameChange}
           onMaxCountChange={onMaxCountChange}
-          onGenerate={onGenerate}
+          onGenerate={() => { if (!exportBusyAction) onGenerate(); }}
           onAbort={onAbort}
         />
 
@@ -128,8 +137,11 @@ export function Toolbar({
             open={openExport}
             preset={preset}
             size={size}
-            username={username}
-            shareMarkdown={shareMarkdown}
+            shareResult={shareResult}
+            busyAction={exportBusyAction}
+            blockedReason={exportBlockedReason}
+            partialResults={partialResults}
+            copyResult={copyResult}
             onToggle={toggleExport}
             onClose={closeAll}
             onShare={onShare}

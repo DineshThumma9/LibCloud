@@ -28,11 +28,11 @@ export interface ScenePayload {
   nodes: SceneNodePayload[];
 }
 
-export async function svgToPngDataUrl(
+export async function svgToPngBlob(
   svg: string,
   width = 1600,
   height = 900
-): Promise<string> {
+): Promise<Blob> {
   const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   try {
@@ -48,7 +48,12 @@ export async function svgToPngDataUrl(
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas is not supported");
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/png");
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((png) => {
+        if (png) resolve(png);
+        else reject(new Error("Could not encode PNG"));
+      }, "image/png");
+    });
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -62,6 +67,12 @@ export function buildSvgString(
 ): string {
   const clone = source.cloneNode(true) as SVGSVGElement;
   clone.querySelector(".cloud-tip-layer")?.remove();
+  // Entrance and hover effects are transient UI state, not part of an exported image.
+  for (const motion of clone.querySelectorAll<SVGGElement>(".logo-motion")) {
+    motion.removeAttribute("transform");
+    motion.style.removeProperty("transform");
+    motion.style.removeProperty("opacity");
+  }
   clone.setAttribute("width", String(size.width));
   clone.setAttribute("height", String(size.height));
   clone.setAttribute("viewBox", `0 0 ${size.width} ${size.height}`);
@@ -107,16 +118,20 @@ export function buildScene(
 
   const nodes: SceneNodePayload[] = [];
   for (const group of source.querySelectorAll<SVGGElement>("g.logo-node")) {
-    const match = /translate\(([-\d.]+),\s*([-\d.]+)\)/.exec(
+    const match = /translate\(\s*([-+\d.eE]+)[,\s]+([-+\d.eE]+)\s*\)/.exec(
       group.getAttribute("transform") || ""
     );
-    const x = match ? Number(match[1]) : 0;
-    const y = match ? Number(match[2]) : 0;
+    const x = match ? Number(match[1]) : NaN;
+    const y = match ? Number(match[2]) : NaN;
     const radius = Number(
       group.dataset.radius ||
         group.querySelector("circle")?.getAttribute("r") ||
         0
     );
+
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radius) || radius <= 0) {
+      throw new Error("The cloud layout is still settling. Please try again.");
+    }
 
     const slug = group.dataset.slug || "";
     const logo = bySlug.get(slug);
@@ -128,8 +143,8 @@ export function buildScene(
       slug,
       name,
       count: Number(group.dataset.count || 0),
-      x: round4(x / size.width),
-      y: round4(y / size.height),
+      x: round4(Math.max(0, Math.min(1, x / size.width))),
+      y: round4(Math.max(0, Math.min(1, y / size.height))),
       r: round4(radius / minDimension),
       chip,
       letter: group.dataset.letter || name[0]?.toUpperCase() || "?",

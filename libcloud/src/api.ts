@@ -116,30 +116,44 @@ export async function createShare(payload: {
   defaults: SceneDefaults;
   scene: ScenePayload;
 }): Promise<ShareResponse> {
-  const response = await fetch('/api/shares', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 30_000);
+  try {
+    const response = await fetch("/api/shares", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
 
-  if (!response.ok) {
-    let detail = response.statusText || `HTTP ${response.status}`;
-    try {
-      const data = await response.json();
-      if (typeof data?.detail === "string") {
-        detail = data.detail;
-      } else if (Array.isArray(data?.detail)) {
-        detail = data.detail.map((item: any) => item.msg || item.message).join(", ");
-      } else if (data?.message) {
-        detail = data.message;
+    if (!response.ok) {
+      let detail = response.statusText || `HTTP ${response.status}`;
+      try {
+        const data = await response.json();
+        if (typeof data?.detail === "string") {
+          detail = data.detail;
+        } else if (Array.isArray(data?.detail)) {
+          detail = data.detail.map((item: any) => item.msg || item.message).join(", ");
+        } else if (data?.message) {
+          detail = data.message;
+        }
+      } catch {
+        // Keep the status text.
       }
-    } catch {
-      // Keep the status text.
+      throw new Error(detail || "Could not save share");
     }
-    throw new Error(detail || "Could not save share");
-  }
 
-  return response.json();
+    const data = await response.json() as ShareResponse;
+    if (!data.share_id || typeof data.page_url !== "string" || !data.page_url) {
+      throw new Error("The share service returned an incomplete link. Please try again.");
+    }
+    return data;
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error("Share creation timed out. Please try again.");
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
 
 /** Build a themed image URL for an existing immutable share. */
