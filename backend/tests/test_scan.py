@@ -297,7 +297,7 @@ class TestUserNotFound:
     async def test_pipeline_marks_401_non_retryable_and_500_retryable(self, monkeypatch):
         from types import SimpleNamespace
         from unittest.mock import AsyncMock
-        from app.client import GitHubAPIError
+        from app.client import GitHubAPIError, GitHubRateLimitError
         from tests.helpers import RecordingJobManager
         from app.services.pipeline import run_pipeline
 
@@ -308,6 +308,7 @@ class TestUserNotFound:
         for status, msg, expected_retryable in (
             (401, "Invalid or expired GitHub token.", "false"),
             (503, "GitHub API error (HTTP 503).", "true"),
+            (429, "GitHub API rate limit exceeded.", "true"),
         ):
             class FailingAPI:
                 def __init__(self, *args, **kwargs):
@@ -321,6 +322,8 @@ class TestUserNotFound:
                     return None
 
                 async def fetch_all_repos_deps(self):
+                    if status == 429:
+                        raise GitHubRateLimitError()
                     raise GitHubAPIError(msg, status_code=status)
 
             class DummyResolver:
@@ -349,6 +352,7 @@ class TestUserNotFound:
             err = [d for t, d in jm.events if t == "error"][0]
             assert err["message"] == msg
             assert err["retryable"] == expected_retryable
+            assert err["code"] == ("github_rate_limit" if status == 429 else "")
 
     @pytest.mark.anyio
     async def test_empty_username_in_pipeline_emits_error(self):
@@ -497,8 +501,8 @@ class TestLibcloudHttpRoute:
 
         calls = []
 
-        async def fake_run_pipeline(job_manager, username: str, token: str = None):
-            calls.append((username, token))
+        async def fake_run_pipeline(job_manager, username: str, token: str = None, scan_all: bool = False):
+            calls.append((username, token, scan_all))
             await job_manager.emit("job.accepted", {"username": username, "run_id": "run-1"})
             await job_manager.emit("done", {"job_id": job_manager.job_id, "run_id": "run-1"})
 
@@ -522,19 +526,19 @@ class TestLibcloudHttpRoute:
         ]
         assert [e["type"] for e in events] == ["job.accepted", "done"]
         assert events[0]["data"]["username"] == "octocat"
-        assert calls[0] == ("octocat", "header-pat-999")
+        assert calls[0] == ("octocat", "header-pat-999", False)
 
         # Query tokens are ignored so PATs never land in access logs.
         resp2 = client.post(
-            "/libcloud?username=alice&token=query-pat-111",
+            "/libcloud?username=alice&token=query-pat-111&scan_all=true",
             headers={"Authorization": "Bearer header-pat-999"},
         )
         assert resp2.status_code == 200
-        assert calls[1] == ("alice", "header-pat-999")
+        assert calls[1] == ("alice", "header-pat-999", True)
 
         resp3 = client.post("/libcloud?username=bob&token=query-pat-222")
         assert resp3.status_code == 200
-        assert calls[2] == ("bob", None)
+        assert calls[2] == ("bob", None, False)
 
 
 class TestEmptyRepoFilteringAndSingleWalk:
@@ -976,3 +980,49 @@ async def test_large_repo_skips_tarball_and_uses_git_tree(monkeypatch):
 
 
 
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("scan_all, expected_count, expected_pages", [(False, 300, 4), (True, 449, 5)])
+async def test_repo_limit_counts_eligible_repos_in_recent_order(scan_all, expected_count, expected_pages):
+    nodes = [
+        {"name": f"repo-{i}", "isFork": i == 0, "defaultBranchRef": {"target": {"oid": str(i)}}}
+        for i in range(450)
+    ]
+    pages = [
+        {"user": {"repositories": {
+            "totalCount": len(nodes),
+            "nodes": nodes[i:i + 100],
+            "pageInfo": {"hasNextPage": i + 100 < len(nodes), "endCursor": str(i + 100)},
+        }}}
+        for i in range(0, len(nodes), 100)
+    ]
+    api = GraphGithubAPI("octocat", scan_all=scan_all)
+    api.ghc.execute = AsyncMock(side_effect=pages)
+    try:
+        repos = await api.fetch_all_user_repos()
+    finally:
+        await api.aclose()
+
+    assert [repo["name"] for repo in repos] == [f"repo-{i}" for i in range(1, expected_count + 1)]
+    assert api.ghc.execute.await_count == expected_pages
+    assert api.repo_count == expected_count
+
+
+@pytest.mark.anyio
+async def test_batch_rate_limit_does_not_fall_back_to_individual_scans():
+    from app.client import GitHubRateLimitError
+
+    api, _ = make_api()
+    api.fetch_all_user_repos = AsyncMock(return_value=[
+        {"name": "repo", "defaultBranchRef": {"target": {"oid": "sha"}}}
+    ])
+    api.ghc.execute = AsyncMock(side_effect=GitHubRateLimitError())
+    api.fetch_repo_deps = AsyncMock()
+    try:
+        with pytest.raises(GitHubRateLimitError):
+            await api.fetch_all_repos_deps(export_csv=False)
+    finally:
+        await api.aclose()
+
+    api.fetch_repo_deps.assert_not_awaited()

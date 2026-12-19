@@ -57,7 +57,7 @@ def test_oauth_flow_and_scan_cookie_precedence(monkeypatch):
 
     captured_tokens: list[str | None] = []
 
-    async def fake_pipeline(jm, _username, token=None):
+    async def fake_pipeline(jm, _username, token=None, scan_all=False):
         captured_tokens.append(token)
         await jm.emit("done", {"total": 0})
 

@@ -1,5 +1,14 @@
 import { eventsLookUp, eventMessages, type EventEnvelope } from './schemas';
 
+export class ScanError extends Error {
+  code: string;
+
+  constructor(message: string, code = "") {
+    super(message);
+    this.code = code;
+  }
+}
+
 export interface StreamOptions {
   onEvent?: (type: string, data: any, envelope: EventEnvelope) => void;
   onStatusChange?: (statusText: string) => void;
@@ -54,7 +63,7 @@ export async function readSSEStream(
       if (eventType === "done") {
         options.onDone?.();
       } else if (eventType === "error") {
-        options.onError?.(new Error(rawData?.message || "Pipeline error"));
+        options.onError?.(new ScanError(rawData?.message || "Pipeline error", rawData?.code || ""));
       }
     } catch (err) {
       console.warn("Failed to parse SSE JSON payload:", jsonStr, err);

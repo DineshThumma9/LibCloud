@@ -1,10 +1,24 @@
 
 
+import asyncio
+
 from app.events import Event,EventBus 
 import uuid 
 import time 
 
 
+
+
+async def gather_scan_tasks(*coroutines):
+    """Cancel remaining scan work when any concurrent task fails."""
+    tasks = [asyncio.ensure_future(coro) for coro in coroutines]
+    try:
+        return await asyncio.gather(*tasks)
+    except BaseException:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
 
 
 class JobManager:

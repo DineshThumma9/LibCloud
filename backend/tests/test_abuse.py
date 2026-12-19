@@ -45,7 +45,7 @@ async def test_global_concurrent_scan_cap():
 
 
 def test_libcloud_rate_limit_per_ip(monkeypatch):
-    async def fake_run_pipeline(job_manager, username, token=None):
+    async def fake_run_pipeline(job_manager, username, token=None, scan_all=False):
         await job_manager.emit("done", {})
 
     monkeypatch.setattr("app.routes.scan.run_pipeline", fake_run_pipeline)

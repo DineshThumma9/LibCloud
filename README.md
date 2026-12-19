@@ -194,7 +194,7 @@ Local maintenance scripts in `backend/scripts/` (ignored by `.gitignore` except 
 
 | Method | Path | Description |
 | :--- | :--- | :--- |
-| `GET` / `POST` | `/libcloud?username=<user>` | Starts a scan and streams progress as Server-Sent Events (`text/event-stream`). |
+| `GET` / `POST` | `/libcloud?username=<user>` | Scans up to 300 eligible repositories, most recently pushed first, and streams progress as Server-Sent Events (`text/event-stream`). Add `scan_all=true` for the full history. |
 | `POST` | `/api/shares` | Stores an immutable layout scene (`username`, optional `title`, `defaults`, `scene`). Returns the share id, page/image URLs, README Markdown, and one URL per theme. |
 | `GET` | `/s/{share_id}` | Public share page with theme/size/sort switcher. |
 | `GET` | `/s/{share_id}/cloud.svg?theme=&size=&sort_by=&max=` | Themed SVG, cached and ETagged. |
@@ -207,6 +207,8 @@ Local maintenance scripts in `backend/scripts/` (ignored by `.gitignore` except 
 | `GET` | `/api/ops/details/{kind}` | Detail rows by kind (`resolved`, `failures`, `unnormalized`, `filtered`, `validation`, `attempts`; optional `username`/`run_id`). |
 | `GET` | `/api/ops/search?q=` | Search run details. |
 | `GET` | `/api/ops/runs/{run_id}/{kind}.csv` | CSV export. |
+
+The scan toolbar lets users select all repositories and manage GitHub access through OAuth (when configured) or a personal access token. The CLI supports `scan --scan-all`. GitHub quota exhaustion is reported with the `github_rate_limit` event code.
 
 For `/libcloud`, pass the token as `Authorization: Bearer <token>`. The `token` query parameter is not accepted so user PATs never end up in access logs or browser history.
 

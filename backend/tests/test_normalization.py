@@ -69,7 +69,7 @@ class TestTechnologyNormalization:
             ("langchain-redis", "pyproject.toml", "Redis", "py"),
             ("langchain-mcp-adapters", "pyproject.toml", "MCP", "py"),
             ("mcp-server-qdrant", "pyproject.toml", "Qdrant", "py"),
-            ("mcp", "pyproject.toml", "FastMCP", "py"),
+            ("mcp", "pyproject.toml", "MCP", "py"),
             ("sse-starlette", "pyproject.toml", "Starlette", "py"),
             ("uvloop", "pyproject.toml", "libuv", "py"),
             ("python-jose", "pyproject.toml", "JWT", "py"),
@@ -912,3 +912,31 @@ class TestExpandedNoiseAndPytest:
             norm, lang = parser.normalize_pkg(raw, fname)
             assert norm == expected, f"Expected {raw} ({fname}) -> {expected}, got {norm}"
             assert lang == expected_lang
+
+
+def test_corrected_package_aliases_have_independent_identities():
+    from app.constants import slug_for
+    from app.constants.languages.rust import NOISE_RUST, NORM_RUST
+    from app.constants.no_logo import NO_LOGO_EXPECTED
+
+    parser = DependencyParser()
+    for raw, manifest, name, slug in (
+        ("prettier-plugin-tailwindcss", "package.json", "Prettier", "prettier"),
+        ("date-fns", "package.json", "date-fns", "datefns"),
+        ("dayjs", "package.json", "Day.js", "dayjs"),
+        ("mcp", "pyproject.toml", "MCP", "modelcontextprotocol"),
+        ("fastmcp", "pyproject.toml", "FastMCP", "fastmcp"),
+        ("requests", "requirements.txt", "Requests", "requests"),
+        ("bcrypt", "package.json", "Bcrypt", "bcrypt"),
+        ("black", "requirements.txt", "Black", "black"),
+        ("flake8", "requirements.txt", "Flake8", "flake8"),
+        ("mypy", "requirements.txt", "Mypy", "mypy"),
+        ("pylint", "requirements.txt", "Pylint", "pylint"),
+        ("beautifulsoup4", "requirements.txt", "Beautiful Soup", "beautifulsoup4"),
+    ):
+        norm, _ = parser.normalize_pkg(raw, manifest)
+        assert norm == name
+        assert slug_for(norm) == slug
+
+    assert not (NOISE_RUST & NORM_RUST.keys())
+    assert not ({"viper", "logrus"} & NO_LOGO_EXPECTED)

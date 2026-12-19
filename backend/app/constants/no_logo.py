@@ -108,9 +108,9 @@ NO_LOGO_EXPECTED: frozenset[str] = frozenset(
         "lxml_html_clean", "multitasking", "sgmllib3k", "tinysegmenter",
         # Go / Rust low-level helpers
         "afero", "doublestar", "flume", "foreign-types", "godotenv",
-        "grep-searcher", "lumberjack.v2", "logr", "logrus", "os_pipe",
+        "grep-searcher", "lumberjack.v2", "logr", "os_pipe",
         "procfs", "reflect2", "rlimit", "slog-shim", "stdr", "strcase",
-        "viper", "vt100", "ureq", "x11rb",
+        "vt100", "ureq", "x11rb",
         "ansi-parser", "cascadia", "circl", "cron", "debounce", "fasttemplate",
         "gomusicbrainz", "goquery", "gosod", "keyring", "nanojson", "native-tls",
         "reflector", "safehtml", "smbj", "streaming-iterator", "stringish",

@@ -8,6 +8,8 @@ const inputClass =
 type ScanControlsProps = {
   username: string;
   maxCount: string;
+  scanAll: boolean;
+  onScanAllChange: (value: boolean) => void;
   isLoading: boolean;
   onUsernameChange: (value: string) => void;
   onMaxCountChange: (value: string) => void;
@@ -18,6 +20,8 @@ type ScanControlsProps = {
 export function ScanControls({
   username,
   maxCount,
+  scanAll,
+  onScanAllChange,
   isLoading,
   onUsernameChange,
   onMaxCountChange,
@@ -67,11 +71,33 @@ export function ScanControls({
         <input
           className={`${inputClass} h-9 pl-9`}
           placeholder="GitHub username"
+          disabled={isLoading}
           value={username}
           onChange={(e) => onUsernameChange(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && onGenerate()}
           aria-label="GitHub username"
         />
+      </div>
+
+      <div className="group relative flex h-9 items-center rounded-lg border border-line bg-canvas p-0.5 text-xs font-medium" role="group" aria-label="Repository scan scope" aria-describedby="repo-scope-hint">
+        {[
+          { all: false, label: "300 recent" },
+          { all: true, label: "All repos" },
+        ].map(({ all, label }) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={scanAll === all}
+            disabled={isLoading}
+            onClick={() => onScanAllChange(all)}
+            className={`h-full rounded-md px-2.5 transition enabled:cursor-pointer disabled:opacity-60 ${scanAll === all ? "bg-accent/10 font-semibold text-accent" : "text-muted hover:text-ink"}`}
+          >
+            {label}
+          </button>
+        ))}
+        <div id="repo-scope-hint" role="tooltip" className="pointer-events-none absolute left-0 top-full z-40 mt-2 w-64 rounded-lg border border-line bg-surface p-3 text-xs leading-relaxed text-ink shadow-lg opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+          By default, we scan up to the 300 most recently pushed repositories. Choose All repos to scan the full repository history. Full scans can take longer.
+        </div>
       </div>
 
       <button

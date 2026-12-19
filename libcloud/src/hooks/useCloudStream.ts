@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { startLibCloudStream } from "../api";
+import { ScanError } from "../streaming";
 import { useCloudStore } from "../state";
 
 type UseCloudStreamArgs = {
   username: string;
   token: string;
+  scanAll: boolean;
 };
 
-export function useCloudStream({ username, token }: UseCloudStreamArgs) {
+export function useCloudStream({ username, token, scanAll }: UseCloudStreamArgs) {
   const [isLoading, setIsLoading] = useState(false);
   const [statusText, setStatusText] = useState("");
+  const [rateLimited, setRateLimited] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
   const resetStore = useCloudStore((s) => s.reset);
 
@@ -22,9 +25,10 @@ export function useCloudStream({ username, token }: UseCloudStreamArgs) {
     setIsLoading(false);
   }, []);
 
-  const streamResponse = useCallback(async () => {
+  const streamResponse = useCallback(async (tokenOverride?: string) => {
     abortStream();
     resetStore();
+    setRateLimited(false);
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -35,7 +39,8 @@ export function useCloudStream({ username, token }: UseCloudStreamArgs) {
       await startLibCloudStream(
         {
           username: username.trim(),
-          token: token.trim() || undefined,
+          token: (tokenOverride ?? token).trim() || undefined,
+          scanAll,
         },
         {
           signal: controller.signal,
@@ -44,10 +49,19 @@ export function useCloudStream({ username, token }: UseCloudStreamArgs) {
               setStatusText(text);
             }
           },
-          onEvent: (type, data) => useCloudStore.getState().handleEvent(type, data),
+          onEvent: (type, data) => {
+            if (abortControllerRef.current !== controller) return;
+            useCloudStore.getState().handleEvent(type, data);
+            if (type === "warn" && data.code === "github_rate_limit") setRateLimited(true);
+          },
           onError: (err) => {
             if (abortControllerRef.current !== controller) return;
             setIsLoading(false);
+            if (err instanceof ScanError && err.code === "github_rate_limit") {
+              setRateLimited(true);
+              setStatusText("GitHub rate limit reached");
+              return;
+            }
             toast.error("Stream Error", {
               description: err.message || "Pipeline error occurred",
             });
@@ -75,14 +89,14 @@ export function useCloudStream({ username, token }: UseCloudStreamArgs) {
         setIsLoading(false);
       }
     }
-  }, [abortStream, resetStore, token, username]);
+  }, [abortStream, resetStore, token, username, scanAll]);
 
-  const handleGenerate = useCallback(() => {
+  const handleGenerate = useCallback((tokenOverride?: string) => {
     if (!username.trim()) {
       toast.error("Please enter a valid GitHub username");
       return;
     }
-    streamResponse();
+    streamResponse(tokenOverride);
   }, [streamResponse, username]);
 
   useEffect(() => {
@@ -91,5 +105,5 @@ export function useCloudStream({ username, token }: UseCloudStreamArgs) {
     };
   }, [abortStream]);
 
-  return { isLoading, statusText, handleGenerate, abortStream };
+  return { isLoading, statusText, rateLimited, handleGenerate, abortStream };
 }

@@ -65,6 +65,7 @@ def _drain_job_events(jm: JobManager) -> tuple[str, str]:
 def scan(
     usernames: list[str] = typer.Argument(..., help="One or more GitHub usernames to scan."),
     json_out: bool = typer.Option(False, "--json", help="Print machine-readable JSON output."),
+    scan_all: bool = typer.Option(False, "--scan-all", help="Scan every eligible repository instead of the 300 most recent."),
 ):
     """Run the dependency scan pipeline for one or more GitHub users."""
 
@@ -74,7 +75,7 @@ def scan(
             if not json_out:
                 console.print(f"[bold cyan]Scanning[/bold cyan] {user}...")
             jm = JobManager()
-            await run_pipeline(jm, user)
+            await run_pipeline(jm, user, scan_all=scan_all)
             run_id, error_msg = _drain_job_events(jm)
             summary = _load_run_summary(user, run_id) or {
                 "username": user,

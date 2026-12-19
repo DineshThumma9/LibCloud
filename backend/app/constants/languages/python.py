@@ -163,7 +163,7 @@ NORM_PY = {
     "openai": "OpenAI",
     "anthropic": "Anthropic",
     "groq": "Groq",
-    "mcp": "FastMCP",
+    "mcp": "MCP",
     "fastmcp": "FastMCP",
     "langchain-mcp-adapters": "MCP",
     "langchain-mcp-adapter": "MCP",

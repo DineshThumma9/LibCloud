@@ -6,7 +6,7 @@ from typing import Optional
 from urllib.parse import quote, quote_plus, unquote, urlparse
 from bs4 import BeautifulSoup
 import httpx
-from app.client import GitHubAPIError, GraphGithubClient
+from app.client import GitHubAPIError, GraphGithubClient, is_github_rate_limited
 from app.config import settings
 from app.constants import is_generic_host
 from app.queries import IMAGE_QUERY
@@ -189,6 +189,7 @@ class HeuristicStrategy(BaseStrategy):
     ):
         super().__init__(client, processor, url_cache)
         self.github_token = github_token
+        self.rest_rate_limited = False
         self.ghc = ghc or GraphGithubClient(token=github_token)
         self.favicon = favicon or FaviconStrategy(client, processor, self.url_cache)
         self.github_avatar_url = "https://github.com/{owner}.png?size=128"
@@ -232,6 +233,8 @@ class HeuristicStrategy(BaseStrategy):
                 headers=gh_headers,
                 follow_redirects=True,
             )
+            if is_github_rate_limited(res):
+                self.rest_rate_limited = True
             if res.status_code == 200:
                 account_type = res.json().get("type", "")
                 self.gh_cache[cache_key] = account_type
@@ -264,6 +267,8 @@ class HeuristicStrategy(BaseStrategy):
                 headers=headers,
                 follow_redirects=True,
             )
+            if is_github_rate_limited(meta):
+                self.rest_rate_limited = True
             if meta.status_code == 200:
                 full_name = (meta.json() or {}).get("full_name") or ""
                 return self._record_canonical_repo(orig_owner, orig_repo, full_name)
@@ -281,6 +286,8 @@ class HeuristicStrategy(BaseStrategy):
 
         try:
             response = await self.client.get(url, headers=gh_headers, follow_redirects=True)
+            if is_github_rate_limited(response):
+                self.rest_rate_limited = True
             if response.status_code != 200:
                 self._tree_cache[cache_key] = None
                 return None
@@ -423,7 +430,8 @@ class HeuristicStrategy(BaseStrategy):
                         res = (owner, repo, custom_domain)
                         self._search_cache[cache_key] = res
                         return res
-            elif res_search.status_code in (403, 429):
+            elif is_github_rate_limited(res_search):
+                self.rest_rate_limited = True
                 headers = getattr(res_search, "headers", None) or {}
                 retry_after = parse_retry_after(
                     headers.get("Retry-After") or headers.get("retry-after")

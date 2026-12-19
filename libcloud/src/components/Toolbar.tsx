@@ -19,7 +19,10 @@ import { SortDropdown } from "./toolbar/SortDropdown";
 
 type ToolbarProps = {
   username: string;
-  token: string;
+  scanAll: boolean;
+  githubAccessLabel: string;
+  onScanAllChange: (value: boolean) => void;
+  onGitHubAccess: () => void;
   maxCount: string;
   presetId: PresetId;
   sizeId: SizeId;
@@ -30,7 +33,6 @@ type ToolbarProps = {
   transparentChips: boolean;
   shareMarkdown?: string | null;
   onUsernameChange: (value: string) => void;
-  onTokenChange: (value: string) => void;
   onMaxCountChange: (value: string) => void;
   onPresetChange: (value: PresetId) => void;
   onSizeChange: (value: SizeId) => void;
@@ -45,7 +47,10 @@ type ToolbarProps = {
 
 export function Toolbar({
   username,
-  token,
+  scanAll,
+  githubAccessLabel,
+  onScanAllChange,
+  onGitHubAccess,
   maxCount,
   presetId,
   sizeId,
@@ -56,7 +61,6 @@ export function Toolbar({
   transparentChips,
   shareMarkdown,
   onUsernameChange,
-  onTokenChange,
   onMaxCountChange,
   onPresetChange,
   onSizeChange,
@@ -95,6 +99,8 @@ export function Toolbar({
         <ScanControls
           username={username}
           maxCount={maxCount}
+          scanAll={scanAll}
+          onScanAllChange={onScanAllChange}
           isLoading={isLoading}
           onUsernameChange={onUsernameChange}
           onMaxCountChange={onMaxCountChange}
@@ -110,15 +116,12 @@ export function Toolbar({
         <div className="flex items-center gap-2">
           <SettingsPopover
             open={openSettings}
-            token={token}
             showMissingLogos={showMissingLogos}
             transparentChips={transparentChips}
             onToggle={toggleSettings}
             onClose={closeAll}
-            onTokenChange={onTokenChange}
             onToggleMissingLogos={onToggleMissingLogos}
             onToggleTransparentChips={onToggleTransparentChips}
-            onGenerate={onGenerate}
           />
 
           <ExportPopover
@@ -132,7 +135,7 @@ export function Toolbar({
             onShare={onShare}
           />
 
-          <GitHubConnectButton />
+          <GitHubConnectButton label={githubAccessLabel} onClick={onGitHubAccess} />
         </div>
       </div>
     </section>

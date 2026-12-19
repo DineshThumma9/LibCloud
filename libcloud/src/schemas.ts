@@ -111,6 +111,7 @@ export const DoneSchema = z.object({
 export type Done = z.infer<typeof DoneSchema>;
 
 export const ErrorEvtSchema = z.object({
+  code: z.string().default(""),
   phase: z.string().default("pipeline"),
   message: z.string().default("Unknown error"),
   retryable: z.union([z.string(), z.boolean()]).default(false),

@@ -211,3 +211,17 @@ class TestMongoCooldownRecovery:
         assert store._indexes_ready is True
         assert store._db_available
 
+
+
+@pytest.mark.anyio
+async def test_repo_cache_rejects_old_normalization_version():
+    from unittest.mock import MagicMock
+    from app.models import PKGInfo
+    from app.storage.repos import RepoStore
+
+    store = RepoStore(MagicMock())
+    store._db_available = False
+    store._mem_repos["u/r"] = {"repo_sha": "sha", "pkg_dic": {"React": {"count": 3}}}
+    assert await store.get_repo_deps("u", "r", "sha") is None
+    await store.save_repo_deps("u", "r", "sha", {"date-fns": PKGInfo(count=3)})
+    assert "date-fns" in await store.get_repo_deps("u", "r", "sha")

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Toaster } from 'sonner'
+import { getOAuthStatus, type OAuthStatus } from './api'
+import { GitHubAccessDialog } from './components/GitHubAccessDialog'
 import { CloudCanvas } from './components/CloudCanvas'
 import { Toolbar } from './components/Toolbar'
 import { useCloudStream } from './hooks/useCloudStream'
@@ -10,9 +12,21 @@ import { measureIconAppearance, setsEqual } from './lib/icon'
 import { PRESETS, SIZES, presetCssVars, type ChipShape, type PresetId, type SizeId, type SortId } from './lib/presets'
 import { useCloudStore } from './state'
 
+const OAUTH_SCAN_KEY = 'libcloud.oauth-scan'
+
+function readOAuthScan(): { username?: string; scanAll?: boolean } {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(OAUTH_SCAN_KEY) || '{}')
+    return { username: typeof saved?.username === 'string' ? saved.username : '', scanAll: saved?.scanAll === true }
+  } catch {
+    return {}
+  }
+}
+
 function App() {
   const [maxCount, setMaxCount] = useState<string>('100')
-  const [username, setUsername] = useState<string>('')
+  const [username, setUsername] = useState<string>(() => readOAuthScan().username || '')
+  const [scanAll, setScanAll] = useState(() => Boolean(readOAuthScan().scanAll))
   const [sort, setSort] = useState<SortId>('most-used')
   const [presetId, setPresetId] = useState<PresetId>('paper')
   const [sizeId, setSizeId] = useState<SizeId>('web')
@@ -20,6 +34,15 @@ function App() {
   const [showMissingLogos, setShowMissingLogos] = useState<boolean>(false)
   const [transparentChips, setTransparentChips] = useState<boolean>(false)
   const [token, setToken] = useState<string>('')
+  const [oauth, setOAuth] = useState<OAuthStatus>({ enabled: false, connected: false })
+  const [accessOpen, setAccessOpen] = useState(false)
+
+  useEffect(() => {
+    try { sessionStorage.removeItem(OAUTH_SCAN_KEY) } catch { /* Storage may be unavailable. */ }
+    let active = true
+    getOAuthStatus().then((status) => { if (active) setOAuth(status) })
+    return () => { active = false }
+  }, [])
 
   const logosMap = useCloudStore((s) => s.logos)
   const logos = useMemo(() => Array.from(logosMap.values()), [logosMap])
@@ -109,10 +132,15 @@ function App() {
     return fills
   }, [visibleLogos, renderedIcons, preset.dark, measuredLightIds])
 
-  const { isLoading, statusText, handleGenerate, abortStream } = useCloudStream({
+  const { isLoading, statusText, rateLimited, handleGenerate, abortStream } = useCloudStream({
     username,
     token,
+    scanAll,
   })
+
+  useEffect(() => {
+    if (rateLimited) setAccessOpen(true)
+  }, [rateLimited])
 
   const { share, shareMarkdown } = useShare({
     graphRef,
@@ -148,7 +176,10 @@ function App() {
 
       <Toolbar
         username={username}
-        token={token}
+        scanAll={scanAll}
+        onScanAllChange={setScanAll}
+        githubAccessLabel={token.trim() ? 'Token added' : oauth.connected ? 'GitHub connected' : 'GitHub access'}
+        onGitHubAccess={() => setAccessOpen(true)}
         maxCount={maxCount}
         presetId={presetId}
         sizeId={sizeId}
@@ -159,7 +190,6 @@ function App() {
         transparentChips={transparentChips}
         shareMarkdown={shareMarkdown}
         onUsernameChange={setUsername}
-        onTokenChange={setToken}
         onMaxCountChange={setMaxCount}
         onPresetChange={setPresetId}
         onSizeChange={setSizeId}
@@ -168,9 +198,35 @@ function App() {
         onShare={share}
         onToggleMissingLogos={() => setShowMissingLogos(!showMissingLogos)}
         onToggleTransparentChips={() => setTransparentChips(!transparentChips)}
-        onGenerate={handleGenerate}
+        onGenerate={() => handleGenerate()}
         onAbort={abortStream}
       />
+
+      {accessOpen && (
+        <GitHubAccessDialog
+          oauth={oauth}
+          token={token}
+          rateLimited={rateLimited}
+          isLoading={isLoading}
+          onClose={() => setAccessOpen(false)}
+          onDisconnect={() => setOAuth((previous) => ({ ...previous, connected: false }))}
+          onConnect={() => {
+            try { sessionStorage.setItem(OAUTH_SCAN_KEY, JSON.stringify({ username, scanAll })) } catch { /* Sign-in still works. */ }
+          }}
+          onApply={(nextToken, retry) => {
+            setToken(nextToken)
+            setAccessOpen(false)
+            if (retry) handleGenerate(nextToken)
+          }}
+        />
+      )}
+
+      {rateLimited && !isLoading && (
+        <div className="mx-auto flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs text-muted" role="status">
+          GitHub quota reached. Results may be incomplete.
+          <button type="button" className="font-medium text-accent hover:underline cursor-pointer" onClick={() => setAccessOpen(true)}>Manage access</button>
+        </div>
+      )}
 
       <CloudCanvas
         logos={visibleLogos}

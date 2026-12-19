@@ -4,6 +4,7 @@ import type { ScenePayload } from "./lib/svgExport";
 type LibCloudParams = {
   username: string;
   token?: string;
+  scanAll?: boolean;
 };
 
 /**
@@ -16,6 +17,7 @@ export async function startLibCloudStream(
   options: StreamOptions = {}
 ): Promise<void> {
   const query = new URLSearchParams({ username: params.username.trim() });
+  if (params.scanAll) query.set("scan_all", "true");
   const endpoint = `/libcloud?${query.toString()}`;
 
   const response = await fetch(endpoint, {
@@ -101,10 +103,11 @@ export async function getOAuthStatus(): Promise<OAuthStatus> {
 }
 
 export async function disconnectOAuth(): Promise<void> {
-  await fetch("/api/auth/disconnect", {
+  const response = await fetch("/api/auth/disconnect", {
     method: "POST",
     credentials: "include",
   });
+  if (!response.ok) throw new Error("Could not disconnect GitHub.");
 }
 
 export async function createShare(payload: {

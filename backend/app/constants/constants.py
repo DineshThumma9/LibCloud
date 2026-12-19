@@ -258,7 +258,7 @@ NORM_PATTERNS: dict[str, list[tuple[re.Pattern, str]]] = {
     "ts": [
         (re.compile(r"^eslint-plugin-"), "ESLint"),
         (re.compile(r"^eslint-config-"), "ESLint"),
-        (re.compile(r"^prettier-plugin-"), "ESLint"),
+        (re.compile(r"^prettier-plugin-"), "Prettier"),
         (re.compile(r"^react-native($|-)"), "React Native"),
         (re.compile(r"^react-"), "React"),
         (re.compile(r"^babel($|-)"), "Babel"),

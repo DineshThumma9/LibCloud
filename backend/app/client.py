@@ -9,7 +9,7 @@ log = logging.getLogger(__name__)
 
 _HTTP_ERROR_MESSAGES = {
     401: "Invalid or expired GitHub token.",
-    403: "GitHub API rate limit exceeded.",
+    403: "GitHub API access forbidden.",
     429: "GitHub API rate limit exceeded.",
 }
 
@@ -21,6 +21,27 @@ class GitHubAPIError(RuntimeError):
         self.status_code = status_code
         self.message = message
         super().__init__(message)
+
+
+class GitHubRateLimitError(GitHubAPIError):
+    """GitHub rejected a request because its API quota was exhausted."""
+
+    def __init__(self, status_code: int = 429):
+        super().__init__("GitHub API rate limit exceeded.", status_code=status_code)
+
+
+def is_github_rate_limited(response) -> bool:
+    if response.status_code == 429:
+        return True
+    if response.status_code != 403:
+        return False
+    headers = getattr(response, "headers", None) or {}
+    if headers.get("Retry-After") or headers.get("X-RateLimit-Remaining") == "0":
+        return True
+    try:
+        return "rate limit" in response.text.lower()
+    except Exception:
+        return False
 
 
 class GraphGithubClient:
@@ -46,6 +67,7 @@ class GraphGithubClient:
             req_headers["Authorization"] = f"Bearer {self.token}"
         self._headers = req_headers
         self._timeout = timeout
+        self.rate_limited = False
         self.client = client or RateLimitedClient(headers=req_headers, timeout=timeout)
 
     async def __aenter__(self):
@@ -82,6 +104,9 @@ class GraphGithubClient:
             status=str(response.status_code),
             elapsed_ms=int((time.perf_counter() - started) * 1000),
         )
+        if is_github_rate_limited(response):
+            self.rate_limited = True
+            raise GitHubRateLimitError(response.status_code)
         if response.status_code != 200:
             msg = _HTTP_ERROR_MESSAGES.get(
                 response.status_code,
@@ -92,6 +117,15 @@ class GraphGithubClient:
 
         body = response.json() or {}
         errors = body.get("errors") or []
+        if any(
+            isinstance(err, dict) and (
+                err.get("type") == "RATE_LIMITED"
+                or "rate limit" in str(err.get("message", "")).lower()
+            )
+            for err in errors
+        ):
+            self.rate_limited = True
+            raise GitHubRateLimitError(response.status_code)
         if errors:
             log.warning("GraphQL errors: %s", errors)
             # Only NOT_FOUND errors are expected when probing missing users/repos.

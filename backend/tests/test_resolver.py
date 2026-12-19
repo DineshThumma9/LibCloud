@@ -126,13 +126,17 @@ async def test_resolve_groups_by_canonical_name_and_miss_cache_by_slug():
     from tests.helpers import RecordingJobManager
 
     jm = RecordingJobManager()
-    resolver = ImageResolver(github_token=None, job_manager=jm)
+    cache = MagicMock()
+    cache.get_icon_miss = AsyncMock(return_value=None)
+    cache.save_icon = AsyncMock()
+    cache.save_icon_miss = AsyncMock()
+    resolver = ImageResolver(github_token=None, job_manager=jm, cache=cache)
     resolver.db_cache.resolve = AsyncMock(return_value=None)
     resolver.resolve_package = AsyncMock(return_value=None)
 
     async def fake_iconlib(slug, theme=None):
-        if slug == "python":
-            return ("data:image/svg+xml;base64,PY", "cdn_catalog", "https://cdn.simpleicons.org/python")
+        if slug in {"black", "beautifulsoup4"}:
+            return (f"data:image/svg+xml;base64,{slug}", "cdn_catalog", f"https://example.test/{slug}.svg")
         return None
 
     resolver.iconlib.resolve = fake_iconlib
@@ -180,7 +184,11 @@ async def test_resolve_groups_validated_scope_family_into_one_badge(tmp_path):
     from tests.helpers import RecordingJobManager
 
     jm = RecordingJobManager()
-    resolver = ImageResolver(github_token=None, job_manager=jm)
+    cache = MagicMock()
+    cache.get_icon_miss = AsyncMock(return_value=None)
+    cache.save_icon = AsyncMock()
+    cache.save_icon_miss = AsyncMock()
+    resolver = ImageResolver(github_token=None, job_manager=jm, cache=cache)
     resolver.ml = _ml_runtime_with_remotion_family(tmp_path)
     resolver.db_cache.resolve = AsyncMock(return_value=None)
     seen_slugs = []
@@ -195,6 +203,7 @@ async def test_resolve_groups_validated_scope_family_into_one_badge(tmp_path):
             {
                 "@remotion/bundler": PKGInfo(count=2, dep_origin="ts", raw_names={"@remotion/bundler"}),
                 "@remotion/player": PKGInfo(count=3, dep_origin="ts", raw_names={"@remotion/player"}),
+                "@remotion/renderer": PKGInfo(count=4, dep_origin="ts", raw_names={"@remotion/renderer"}),
             },
             export_csv=False,
         )
@@ -202,13 +211,13 @@ async def test_resolve_groups_validated_scope_family_into_one_badge(tmp_path):
         await resolver.aclose()
 
     assert len(items) == 1
-    assert items[0][2] == 5
+    assert items[0][2] == 9
     # One lookup for the whole family, under the most-used member.
-    assert seen_slugs == ["@remotion/player"]
+    assert seen_slugs == ["@remotion/renderer"]
     resolved = [d for t, d in jm.events if t == "icon.resolved"]
     assert len(resolved) == 1
-    assert resolved[0]["count"] == 5
-    assert resolver.ml_stats["family_merged"] == 1
+    assert resolved[0]["count"] == 9
+    assert resolver.ml_stats["family_merged"] == 2
 
 
 @pytest.mark.anyio

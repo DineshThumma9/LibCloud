@@ -222,7 +222,7 @@ class TestGraphGithubClientErrors:
 
         for status, expected_msg in (
             (401, "Invalid or expired GitHub token."),
-            (403, "GitHub API rate limit exceeded."),
+            (403, "GitHub API access forbidden."),
             (429, "GitHub API rate limit exceeded."),
             (502, "GitHub API error (HTTP 502)."),
         ):
@@ -262,3 +262,20 @@ class TestGraphGithubClientErrors:
             await client.aclose()
 
         assert data == {"user": None}
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("response", [
+    httpx.Response(403, headers={"X-RateLimit-Remaining": "0"}),
+    httpx.Response(403, json={"message": "You have exceeded a secondary rate limit."}),
+    httpx.Response(429),
+    httpx.Response(200, json={"data": {"user": None}, "errors": [{"type": "RATE_LIMITED", "message": "API quota exhausted"}]}),
+])
+async def test_github_rate_limit_error_including_graphql_partial_data(response):
+    from app.client import GitHubRateLimitError
+
+    async with make_client(lambda req: response) as client:
+        github = GraphGithubClient(token="token", client=client)
+        with pytest.raises(GitHubRateLimitError):
+            await github.execute({"query": "{viewer{login}}"})
+        assert github.rate_limited

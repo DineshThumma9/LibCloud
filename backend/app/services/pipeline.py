@@ -6,11 +6,11 @@ import logging
 import time
 from typing import Optional
 
-from app.client import GitHubAPIError
+from app.client import GitHubAPIError, GitHubRateLimitError
 from app.config import settings
 from app.constants import slug_for
 from app.deps import get_db
-from app.jobs import JobManager
+from app.jobs import JobManager, gather_scan_tasks
 from app.models import PKGInfo
 from app.reporting.persist import persist_run_reports
 from app.reporting.runs import RunContext
@@ -108,7 +108,7 @@ def _build_details(
     }
 
 
-async def run_pipeline(job_manager: JobManager, username: str, token: str = None):
+async def run_pipeline(job_manager: JobManager, username: str, token: str = None, scan_all: bool = False):
     clean_username = (username or "").strip()
     if not clean_username:
         await job_manager.emit("error", {
@@ -124,6 +124,7 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
     started_monotonic = time.monotonic()
     status = "completed"
     error_message = ""
+    error_code = ""
     error_retryable = True
     api: Optional[GraphGithubAPI] = None
     resolver: Optional[ImageResolver] = None
@@ -149,6 +150,7 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
                 job_manager=job_manager,
                 client=resolver.client,
                 cache=db,
+                scan_all=scan_all,
             ) as api:
                 supports_stream = (
                     hasattr(resolver, "resolve_stream")
@@ -158,7 +160,7 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
                     pkg_queue: asyncio.Queue = asyncio.Queue()
                     scan_done = asyncio.Event()
                     pkg_dic = defaultdict(PKGInfo)
-                    _, badge_items = await asyncio.gather(
+                    _, badge_items = await gather_scan_tasks(
                         api.fetch_all_repos_deps(
                             pkg_queue=pkg_queue,
                             scan_done=scan_done,
@@ -175,6 +177,8 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
     except Exception as e:
         status = "failed"
         error_message = str(e)
+        if isinstance(e, GitHubRateLimitError):
+            error_code = "github_rate_limit"
         error_retryable = not (
             "does not exist" in error_message.lower()
             or (isinstance(e, GitHubAPIError) and e.status_code == 401)
@@ -214,10 +218,20 @@ async def run_pipeline(job_manager: JobManager, username: str, token: str = None
         await job_manager.emit("error", {
             "phase": "pipeline",
             "message": error_message,
+            "code": error_code,
             "retryable": "true" if error_retryable else "false",
             "run_id": run.run_id,
         })
     else:
+        github = getattr(resolver, "github", None)
+        if (
+            getattr(getattr(resolver, "ghc", None), "rate_limited", False)
+            or getattr(github, "rest_rate_limited", False)
+        ):
+            await job_manager.emit("warn", {
+                "code": "github_rate_limit",
+                "message": "GitHub API rate limit reached during icon resolution. Some logos may be missing.",
+            })
         await job_manager.emit("done", {
             "job_id": job_manager.job_id,
             "scene_url": "",

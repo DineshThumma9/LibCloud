@@ -66,8 +66,8 @@ const handleRepoPage: EventHandler = (data, { nextProgress }) => {
 };
 
 const handleRepoListed: EventHandler = (data, { nextProgress }) => {
-  if (data?.total) {
-    nextProgress.totalRepos = Number(data.total);
+  if (typeof data?.total === "number") {
+    nextProgress.totalRepos = data.total;
   }
 };
 

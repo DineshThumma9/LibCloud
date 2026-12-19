@@ -194,8 +194,8 @@ NORM_TS = {
     "socket.io-client": "Socket.io",
     "lodash": "Lodash",
     "lodash-es": "Lodash",
-    "date-fns": "React",        # date utility almost always with React
-    "dayjs": "React",
+    "date-fns": "date-fns",
+    "dayjs": "Day.js",
     # --- Monitoring & Analytics ---
     "sentry": "Sentry",
     "posthog": "PostHog",

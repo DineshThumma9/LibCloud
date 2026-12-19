@@ -22,6 +22,7 @@ router = APIRouter()
 async def libcloud(
     username: str,
     request: Request,
+    scan_all: bool = False,
 ):
     enforce_scan_rate_limit(request)
 
@@ -43,7 +44,7 @@ async def libcloud(
 
     job_manager = JobManager()
     try:
-        job_task = asyncio.create_task(run_pipeline(job_manager, clean_username, token))
+        job_task = asyncio.create_task(run_pipeline(job_manager, clean_username, token, scan_all=scan_all))
     except Exception:
         release_scan_slot()
         raise

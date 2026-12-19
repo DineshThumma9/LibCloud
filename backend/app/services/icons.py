@@ -180,10 +180,8 @@ class ImageResolver:
 
         Only learned evidence merges entries up front: an alias brand
         (`@anthropic-ai/sdk` -> `anthropic`) or a phash-validated
-        brand-less scope family (`@remotion/*`). Entries that merely
-        share a generic slug (Black and Beautiful Soup both slug-map to
-        `python`) keep their own lookups; the post-resolution merge
-        collapses their identical icons in the cloud view instead.
+        brand-less scope family (`@remotion/*`). Entries sharing only a slug
+        keep their own lookups until post-resolution deduplication.
         """
         norm_name = entry["norm_name"]
         alias = self.ml.alias(norm_name)
@@ -223,6 +221,7 @@ class ImageResolver:
             return grouped, []
         merged: dict[tuple[str, str], dict] = {}
         members_by_key: dict[tuple[str, str], list[tuple[str, int]]] = {}
+        winner_counts: dict[tuple[str, str], int] = {}
         absorbed = 0
         for entry in grouped.values():
             group_key = self._family_group_key(entry)
@@ -233,6 +232,7 @@ class ImageResolver:
             current = merged.get(key)
             if current is None:
                 merged[key] = dict(entry)
+                winner_counts[key] = entry["count"]
                 members_by_key[key] = [(entry["norm_name"], entry["count"])]
                 continue
             absorbed += 1
@@ -243,12 +243,13 @@ class ImageResolver:
             cur_is_brand = slug_for(current["norm_name"]) == group_key
             new_is_brand = slug_for(entry["norm_name"]) == group_key
             if (new_is_brand and not cur_is_brand) or (
-                new_is_brand == cur_is_brand and entry["count"] > current["count"] - entry["count"]
+                new_is_brand == cur_is_brand and entry["count"] > winner_counts[key]
             ):
                 keep_count = current["count"]
                 current.clear()
                 current.update(entry)
                 current["count"] = keep_count
+                winner_counts[key] = entry["count"]
         if self.ml.active:
             if absorbed:
                 self.ml_stats["family_merged"] += absorbed
@@ -657,7 +658,7 @@ class ImageResolver:
             raw_name = norm_name
 
         # Skip cross-language all_norm remapping when dep_origin is already known
-        # (prevents e.g. Python's "mcp" -> "FastMCP" from overwriting "MCP").
+        # (prevents e.g. another ecosystem's normalization from overwriting the current name).
         canonical_name = norm_name if dep_origin else all_norm.get(norm_name.lower(), norm_name)
         slug = slug_for(canonical_name)
         if _is_noise(canonical_name, slug, dep_origin):
@@ -813,22 +814,28 @@ class ImageResolver:
                 )
             return res
 
-        while True:
-            item = await pkg_queue.get()
-            if item is None:
-                break
-            norm_name, val = item
-            entry = self._normalize_entry(norm_name, val)
-            if entry is None:
-                continue
-            key = entry["norm_name"]
-            if key in seen_keys:
-                continue
-            seen_keys.add(key)
-            seq += 1
-            tasks.append(asyncio.create_task(run_one(seq, entry)))
+        try:
+            while True:
+                item = await pkg_queue.get()
+                if item is None:
+                    break
+                norm_name, val = item
+                entry = self._normalize_entry(norm_name, val)
+                if entry is None:
+                    continue
+                key = entry["norm_name"]
+                if key in seen_keys:
+                    continue
+                seen_keys.add(key)
+                seq += 1
+                tasks.append(asyncio.create_task(run_one(seq, entry)))
 
-        raw_results = await asyncio.gather(*tasks) if tasks else []
+            raw_results = await asyncio.gather(*tasks) if tasks else []
+        except BaseException:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            raise
 
         # Attach final accumulated counts from pkg_dic and apply family/phash merges.
         final_grouped = self._group_packages(pkg_dic.items())

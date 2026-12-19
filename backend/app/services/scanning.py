@@ -13,11 +13,11 @@ from typing import Callable, Iterable, Optional
 
 import httpx
 
-from app.client import GitHubAPIError, GraphGithubClient
+from app.client import GitHubAPIError, GitHubRateLimitError, GraphGithubClient, is_github_rate_limited
 from app.config import settings
 from app.constants import TARGETS, is_noise_pkg, slug_for
 from app.deps import get_db
-from app.jobs import JobManager
+from app.jobs import JobManager, gather_scan_tasks
 from app.models import PKGInfo, merge_pkg_dicts
 from app.parsers import DependencyParser, cargo_workspace_names
 from app.queries import REPO_DEP_QUERY, REPOS_QUERY, build_batch_repo_dep_query
@@ -25,6 +25,8 @@ from app.storage import DepsDB
 
 
 log = logging.getLogger(__name__)
+
+DEFAULT_REPO_LIMIT = 300
 
 _SCAN_SEMAPHORE: Optional[asyncio.Semaphore] = None
 _SCAN_IGNORE_PARTS = frozenset({"node_modules", ".venv", "venv", ".git", "target"})
@@ -63,6 +65,7 @@ class GraphGithubAPI:
         report_dir: Optional[Path] = None,
         client: Optional[httpx.AsyncClient] = None,
         cache: Optional[DepsDB] = None,
+        scan_all: bool = False,
     ):
         self.token = token or os.environ.get("GITHUB_TOKEN")
         self.allow_fork = allow_fork
@@ -73,6 +76,7 @@ class GraphGithubAPI:
         self.job_manager = job_manager 
         self.report_dir = Path(report_dir) if report_dir is not None else None
         self.repo_count = 0
+        self.repo_limit = None if scan_all else DEFAULT_REPO_LIMIT
         
 
     @property
@@ -130,6 +134,8 @@ class GraphGithubAPI:
                 async with stream_fn(
                     "GET", url, headers=headers, follow_redirects=True, timeout=25.0
                 ) as res:
+                    if url.startswith("https://api.github.com/") and is_github_rate_limited(res):
+                        raise GitHubRateLimitError(res.status_code)
                     if res.status_code != 200:
                         return res.status_code, None
                     declared = _declared_length(res.headers)
@@ -145,6 +151,8 @@ class GraphGithubAPI:
                     return 200, b"".join(chunks)
 
             res = await self.ghc.client.get(url, headers=headers, follow_redirects=True, timeout=25.0)
+            if url.startswith("https://api.github.com/") and is_github_rate_limited(res):
+                raise GitHubRateLimitError(res.status_code)
             if res.status_code == 200:
                 if _too_large(res):
                     return 200, None
@@ -168,6 +176,8 @@ class GraphGithubAPI:
                         log.info("  │  tarball > %d bytes for %s/%s — skipping unpack", max_bytes, self.username, repo)
                         return None
                     return content
+        except GitHubRateLimitError:
+            raise
         except Exception as e:
             log.warning("  │  tarball fetch failed for %s/%s: %s", self.username, repo, e)
         return None
@@ -183,6 +193,8 @@ class GraphGithubAPI:
         except Exception as e:
             log.warning("  │  git/trees lookup failed for %s/%s: %s", self.username, repo, e)
             return False
+        if is_github_rate_limited(res):
+            raise GitHubRateLimitError(res.status_code)
         if res.status_code != 200:
             return False
 
@@ -225,13 +237,17 @@ class GraphGithubAPI:
                             "Accept": "application/vnd.github.raw+json",
                         }
                         r = await self.ghc.client.get(api_url, headers=api_headers, timeout=15.0)
+                        if is_github_rate_limited(r):
+                            raise GitHubRateLimitError(r.status_code)
                         if r.status_code == 200:
                             return rel_path, r.content
+                except GitHubRateLimitError:
+                    raise
                 except Exception as e:
                     log.debug("  │  manifest fetch failed for %s/%s/%s: %s", self.username, repo, rel_path, e)
                 return rel_path, None
 
-        fetched = await asyncio.gather(*(fetch_manifest(p) for p in manifest_paths))
+        fetched = await gather_scan_tasks(*(fetch_manifest(p) for p in manifest_paths))
         entries = [(path, (lambda raw=content: raw)) for path, content in fetched if content is not None]
         if not entries:
             # Every manifest fetch failed (rate limit / transient error). Do not
@@ -401,9 +417,13 @@ class GraphGithubAPI:
                     continue
                 log.debug("  + %-40s", name)
                 all_repos.append(repo)
+                if self.repo_limit is not None and len(all_repos) >= self.repo_limit:
+                    break
 
             page_info = repos_container.get("pageInfo") or {}
-            has_next = page_info.get("hasNextPage", False)
+            has_next = page_info.get("hasNextPage", False) and (
+                self.repo_limit is None or len(all_repos) < self.repo_limit
+            )
             cursor = page_info.get("endCursor")
             total_so_far += len(nodes)
             total_repos = total_count if total_count > 0 else total_so_far
@@ -603,6 +623,11 @@ class GraphGithubAPI:
                 )
                 try:
                     await asyncio.wait_for(proc.communicate(), timeout=25.0)
+                except asyncio.CancelledError:
+                    if proc.returncode is None:
+                        proc.kill()
+                        await proc.wait()
+                    raise
                 except asyncio.TimeoutError:
                     proc.kill()
                     await proc.wait()
@@ -670,7 +695,7 @@ class GraphGithubAPI:
             try:
                 result = await self.ghc.execute(dep_json)
             except GitHubAPIError as e:
-                if e.status_code == 401:
+                if isinstance(e, GitHubRateLimitError) or e.status_code == 401:
                     raise
                 log.warning("  │  GraphQL dependency lookup failed for %s/%s (%s) — falling back", self.username, repo, e)
                 result = None
@@ -719,7 +744,7 @@ class GraphGithubAPI:
                     await pkg_queue.put((norm_name, pkg_info))
 
         try:
-            # Fetches every repo of users
+            # Discover eligible repositories in most-recently-pushed order.
             repos = await self.fetch_all_user_repos()
 
             log.info("=" * 60)
@@ -769,7 +794,7 @@ class GraphGithubAPI:
                     })
                 return item, repo_pkg
 
-            cache_results = await asyncio.gather(*(check_cache(t) for t in targets))
+            cache_results = await gather_scan_tasks(*(check_cache(t) for t in targets))
             uncached: list[tuple[int, str, str, int]] = [
                 item for item, cached_pkg in cache_results if cached_pkg is None
             ]
@@ -785,7 +810,7 @@ class GraphGithubAPI:
                     async with semp:
                         batch_data = await self.ghc.execute(payload)
                 except GitHubAPIError as e:
-                    if e.status_code == 401:
+                    if isinstance(e, GitHubRateLimitError) or e.status_code == 401:
                         raise
                     log.warning("Batch GraphQL failed (%s) — falling back to per-repo scan for %d repo(s)", e, len(batch))
 
@@ -799,7 +824,7 @@ class GraphGithubAPI:
                                 disk_usage_kb=disk_kb,
                             )
 
-                    fallback_results = await asyncio.gather(*(
+                    fallback_results = await gather_scan_tasks(*(
                         fallback_one(i, repo_name, repo_sha, disk_kb)
                         for i, repo_name, repo_sha, disk_kb in batch
                     ))
@@ -849,11 +874,11 @@ class GraphGithubAPI:
                                 "package_count": len(repo_pkg),
                             })
 
-                await asyncio.gather(*(
+                await gather_scan_tasks(*(
                     process_repo(i, repo_name, repo_sha, disk_kb) for i, repo_name, repo_sha, disk_kb in batch
                 ))
 
-            await asyncio.gather(*(scan_batch(batch) for batch in batches))
+            await gather_scan_tasks(*(scan_batch(batch) for batch in batches))
 
             top_10 = sorted(pkg_dics.items(), key=lambda x: x[1].count, reverse=True)[:10]
             log.info("=" * 60)

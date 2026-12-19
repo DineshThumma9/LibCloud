@@ -66,13 +66,14 @@ def test_scan_does_not_return_stale_run_on_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "runs_dir", str(tmp_path))
     _write_run(tmp_path, "carol", "20261201_01", {"status": "completed", "package_count": 99})
 
-    async def fake_run_pipeline(jm, user, token=None):
+    async def fake_run_pipeline(jm, user, token=None, scan_all=False):
+        assert scan_all is True
         _write_run(tmp_path, user, "20261207_99", {"status": "failed", "error": "rate limited", "package_count": 0})
         await jm.emit("error", {"phase": "pipeline", "message": "rate limited", "run_id": "20261207_99"})
 
     monkeypatch.setattr(cli, "run_pipeline", fake_run_pipeline)
 
-    res = runner.invoke(cli.app, ["scan", "carol", "--json"])
+    res = runner.invoke(cli.app, ["scan", "carol", "--json", "--scan-all"])
     assert res.exit_code == 1
     payload = json.loads(res.stdout)
     assert payload[0]["run_id"] == "20261207_99"
