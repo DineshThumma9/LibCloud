@@ -155,7 +155,10 @@ Web runs store summaries and detail rows in MongoDB (`runs`, `run_resolved`, `ru
 | :--- | :--- |
 | `no_logo_expected` | Curated utility/CLI/helper with no brand mark; not requested at all, written to `no_logo_expected.csv`, counted separately, never in `failed_count`. |
 | `identity_unmapped` | The lookup name is a scope/role word (`core`, `web`, `v1`) rather than a brand. |
-| `provider_missing` | Every source returned 404/410 or the package does not publish a logo. |
+| `identity_unverified` | A name-search identity could not be confirmed, or a source was rejected as an unrelated logo. |
+| `brand_asset_missing` | A catalog identity was found, but its logo could not be retrieved. |
+| `linked_asset_missing` | Registry project links were found, but no acceptable asset was discovered. |
+| `provider_missing` | No acceptable image or stronger identity evidence was found. |
 | `rejected_banner` | A candidate was fetched but rejected as a wide GitHub OpenGraph banner. |
 | `rejected_placeholder` | A candidate was rejected as a default/placeholder favicon or learned generic icon. |
 | `rate_limited` | GitHub returned 403/429, or any host returned 429. |
@@ -164,6 +167,19 @@ Web runs store summaries and detail rows in MongoDB (`runs`, `run_resolved`, `ru
 | `wrong_icon` | Reserved for correctness audits; never emitted as a miss. |
 
 `summary.json` carries `failed_count` (real misses only), `no_logo_expected_count`, `failure_reasons`, and `icon_attempt_count`. No-logo packages have their own count and CSV and are not part of any failure total or rate.
+
+### Logo evaluation
+
+Use saved regular and benchmark runs to build a reproducible review sample:
+
+```bash
+cd backend
+uv run libcloud audit --date 20261219 --include-benchmarks
+uv run libcloud evaluation-build --date 20261219 --limit 500 --out data/ml/evaluation-20261219.csv
+uv run libcloud evaluation-score data/ml/evaluation-20261219.csv
+```
+
+The dataset deduplicates package/source/outcome pairs and samples across resolution methods and failure reasons. Exact catalog identity matches and existing curated no-logo records receive provenance-based seed labels. Unverified source identities remain pending review. Review the source image and package identity independently before setting `label_source` to `manual`. Supported labels are `correct`, `wrong_icon`, `valid_parent_brand`, `no_logo_expected`, `known_brand_missing`, and `uncertain`. Leave `label` empty for pending review. Rebuilding the same CSV preserves manual labels and notes. The scoring command reports precision and coverage using independent manual reviews.
 
 Local maintenance scripts in `backend/scripts/` (ignored by `.gitignore` except `pipeline_demo.py`):
 - `uv run python scripts/seed_catalog.py`: compiles `app/catalog/*.json` (Devicon, SimpleIcons, Iconify) into MongoDB `tech_catalog`.

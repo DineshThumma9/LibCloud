@@ -16,6 +16,9 @@ from app.constants.no_logo import is_generic_identity, is_no_logo_expected
 # Failure reasons emitted from the resolver.
 NO_LOGO_EXPECTED = "no_logo_expected"
 IDENTITY_UNMAPPED = "identity_unmapped"
+IDENTITY_UNVERIFIED = "identity_unverified"
+BRAND_ASSET_MISSING = "brand_asset_missing"
+LINKED_ASSET_MISSING = "linked_asset_missing"
 PROVIDER_MISSING = "provider_missing"
 REJECTED_BANNER = "rejected_banner"
 REJECTED_PLACEHOLDER = "rejected_placeholder"
@@ -28,6 +31,9 @@ UNKNOWN = "unknown"
 FAILURE_REASONS = (
     NO_LOGO_EXPECTED,
     IDENTITY_UNMAPPED,
+    IDENTITY_UNVERIFIED,
+    BRAND_ASSET_MISSING,
+    LINKED_ASSET_MISSING,
     PROVIDER_MISSING,
     REJECTED_BANNER,
     REJECTED_PLACEHOLDER,
@@ -41,6 +47,9 @@ FAILURE_REASONS = (
 HARD_FAILURE_REASONS = frozenset(
     {
         IDENTITY_UNMAPPED,
+        IDENTITY_UNVERIFIED,
+        BRAND_ASSET_MISSING,
+        LINKED_ASSET_MISSING,
         PROVIDER_MISSING,
         REJECTED_BANNER,
         REJECTED_PLACEHOLDER,
@@ -116,6 +125,15 @@ def classify_failure(
         return REJECTED_PLACEHOLDER
     if _has_provider_error(attempts):
         return PROVIDER_ERROR
+    if _has_validation(attempts, "rejected_identity"):
+        return IDENTITY_UNVERIFIED
+    identity_statuses = {str(_field(a, "status")) for a in attempts if _field(a, "source") == "identity"}
+    if "catalog_match" in identity_statuses:
+        return BRAND_ASSET_MISSING
+    if "registry_link" in identity_statuses:
+        return LINKED_ASSET_MISSING
+    if "name_search" in identity_statuses:
+        return IDENTITY_UNVERIFIED
     return PROVIDER_MISSING if attempts else UNKNOWN
 
 

@@ -16,6 +16,7 @@ from app.config import settings
 from app.jobs import JobManager
 from app.services.pipeline import run_pipeline
 from app.deps import get_db
+from app.reporting.evaluation import build_evaluation, score_evaluation
 
 app = typer.Typer(help="LibCloud developer & AI testing CLI.", no_args_is_help=True)
 console = Console()
@@ -121,10 +122,19 @@ def audit(
     date: Optional[str] = typer.Option(None, "--date", help="Filter run_ids starting with YYYYMMDD."),
     limit: int = typer.Option(25, "--limit", help="Max rows per section."),
     json_out: bool = typer.Option(False, "--json", help="Print machine-readable JSON output."),
+    include_benchmarks: bool = typer.Option(False, "--include-benchmarks", help="Include saved benchmark runs."),
 ):
     """Aggregate failed icons and unnormalized packages across stored runs."""
     pattern = f"*/{date}*" if date else "*/*"
     run_dirs = [p for p in sorted(_runs_root().glob(pattern)) if (p / "summary.json").exists()]
+    if include_benchmarks:
+        known = {(p.parent.name, p.name) for p in run_dirs}
+        for summary in sorted((_runs_root().parent / "benchmarks").rglob("summary.json")):
+            d = summary.parent
+            key = (d.parent.name, d.name)
+            if (not date or d.name.startswith(date)) and key not in known:
+                run_dirs.append(d)
+                known.add(key)
 
     failed = defaultdict(lambda: {"users": set(), "count": 0})
     unnorm = defaultdict(lambda: {"users": set(), "count": 0})
@@ -168,6 +178,25 @@ def audit(
         for r in rows:
             table.add_row(r["name"], r[key2], str(r["users"]), str(r["count"]))
         console.print(table)
+
+
+@app.command("evaluation-build")
+def evaluation_build(
+    out: Path = typer.Option(..., "--out", help="Output CSV; existing labels are preserved."),
+    date: str = typer.Option("", "--date", help="Run ID prefix (YYYYMMDD)."),
+    limit: int = typer.Option(500, "--limit", min=1, help="Target review sample size."),
+    roots: Optional[list[Path]] = typer.Option(None, "--root", help="Override report roots; repeatable."),
+):
+    """Build a stratified logo evaluation dataset from historical run reports."""
+    run_root = _runs_root()
+    result = build_evaluation(roots or [run_root, run_root.parent / "benchmarks"], out, date=date, limit=limit)
+    typer.echo(json.dumps(result, indent=2))
+
+
+@app.command("evaluation-score")
+def evaluation_score(dataset: Path = typer.Argument(..., exists=True, dir_okay=False)):
+    """Summarize labels and calculate precision on the assessed sample."""
+    typer.echo(json.dumps(score_evaluation(dataset), indent=2))
 
 
 @app.command()
