@@ -524,13 +524,17 @@ class TestLibcloudHttpRoute:
         assert events[0]["data"]["username"] == "octocat"
         assert calls[0] == ("octocat", "header-pat-999")
 
-        # POST with explicit query token takes precedence over Bearer header
+        # Query tokens are ignored so PATs never land in access logs.
         resp2 = client.post(
             "/libcloud?username=alice&token=query-pat-111",
             headers={"Authorization": "Bearer header-pat-999"},
         )
         assert resp2.status_code == 200
-        assert calls[1] == ("alice", "query-pat-111")
+        assert calls[1] == ("alice", "header-pat-999")
+
+        resp3 = client.post("/libcloud?username=bob&token=query-pat-222")
+        assert resp3.status_code == 200
+        assert calls[2] == ("bob", None)
 
 
 class TestEmptyRepoFilteringAndSingleWalk:

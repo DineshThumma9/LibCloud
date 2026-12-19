@@ -87,7 +87,7 @@ Copy `backend/.env.example` to `backend/.env` (do not create `backend/app/.env`)
 | `MONGO_DB_NAME` | `my_mongodb` | Database name. |
 | `OPS_USER` / `OPS_PASSWORD` | empty | Enable the `/ops` dashboard. If either is empty, `/api/ops/*` returns `503`. |
 | `FRONTEND_URL` | empty | Extra allowed CORS origin. Only needed for split frontend/backend origins. |
-| `APP_PUBLIC_URL` | empty | Public base URL used in generated share links and README Markdown (no trailing slash). |
+| `APP_PUBLIC_URL` | empty | Public base URL used in generated share links and README Markdown (no trailing slash). Set to your public domain in production. |
 | `MAX_CONCURRENT_REPO_SCANS` | `5` | Parallel repository scans. |
 | `MAX_CONCURRENT_ICON_RESOLVES` | `10` | Parallel icon lookups. |
 | `REQUEST_TIMEOUT_SECONDS` | `10.0` | HTTP timeout for icon/registry requests. |
@@ -96,9 +96,11 @@ Copy `backend/.env.example` to `backend/.env` (do not create `backend/app/.env`)
 | `RATE_LIMIT_DEFAULT_RPS` / `RATE_LIMIT_DEFAULT_BURST` | `10.0` / `10` | Fallback per-host token-bucket limits for hosts not in `RATE_LIMITS`. |
 | `RATE_LIMIT_MAX_RETRIES` / `RATE_LIMIT_BACKOFF_*` | `3` / `1.0s`–`30.0s` | Retry count and exponential backoff caps for `429`/`403` rate limits and `5xx` errors. |
 | `RUNS_DIR` | `backend/data/runs` | Run report and CLI artifact directory. |
-| `PERSIST_RUN_REPORTS` | `true` | When true, web runs also write the `/ops` detail CSVs plus `summary.json` under `RUNS_DIR/<username>/<run_id>/`. |
+| `PERSIST_RUN_REPORTS` | `false` | When true, web runs also write the `/ops` detail CSVs plus `summary.json` under `RUNS_DIR/<username>/<run_id>/`. Leave false on ephemeral managed filesystems; MongoDB stores the runs. |
 | `ICON_CACHE_READ` | `true` | Set to `false` for a cold benchmark: icon-cache reads are skipped, but successful lookups are still written. |
-| `LOG_FILE` | `backend/run.log` | Log file destination alongside stdout. |
+| `LOG_FILE` | `backend/run.log` | Local log file destination, written only when `ENV` is `dev`/`development`/`local`/`test`. Production logs to stdout only. |
+
+PNG/OG rendering uses the vendored `resvg-py` wheel (no system libraries required), so share images work on managed platforms without `librsvg2-bin`; if `rsvg-convert` is installed it is kept as a local fallback.
 
 The frontend uses relative paths, so the simplest production setup serves it from the same origin as the API (or rewrites `/libcloud`, `/api`, and `/s/` via `libcloud/vercel.json`). `FRONTEND_URL` only opens CORS; it does not rewrite API requests.
 
@@ -145,7 +147,7 @@ Artifacts are written to `backend/data/runs/<username>/<run_id>/`:
 | `filtered.csv` | Noise/unsupported manifest records |
 | `unnormalized.csv` | Packages that could not be normalized |
 
-Web runs store summaries and detail rows in MongoDB (`runs`, `run_resolved`, `run_failures`, `run_no_logo`, `run_unnormalized`, `run_filtered`, `run_validation`, `run_attempts`) and—while `PERSIST_RUN_REPORTS=true` (the default)—also write the detail CSVs plus `summary.json` under `RUNS_DIR/<username>/<run_id>/`. Set `PERSIST_RUN_REPORTS=false` to keep web reports in MongoDB only.
+Web runs store summaries and detail rows in MongoDB (`runs`, `run_resolved`, `run_failures`, `run_no_logo`, `run_unnormalized`, `run_filtered`, `run_validation`, `run_attempts`). Setting `PERSIST_RUN_REPORTS=true` (off by default) additionally writes the detail CSVs plus `summary.json` under `RUNS_DIR/<username>/<run_id>/`; leave it disabled on managed platforms with ephemeral or read-only filesystems.
 
 ### Failure taxonomy
 
@@ -206,7 +208,7 @@ Local maintenance scripts in `backend/scripts/` (ignored by `.gitignore` except 
 | `GET` | `/api/ops/search?q=` | Search run details. |
 | `GET` | `/api/ops/runs/{run_id}/{kind}.csv` | CSV export. |
 
-For `/libcloud`, pass the token as `Authorization: Bearer <token>`. The `token` query parameter is also accepted, but headers are safer because URLs can leak through logs and browser history.
+For `/libcloud`, pass the token as `Authorization: Bearer <token>`. The `token` query parameter is not accepted so user PATs never end up in access logs or browser history.
 
 SSE events include `job.accepted`, `repo.discovered`, `repo.page`, `repo.listed`, `repo.scan.start`, `repo.scan.done`, `package.found`, `icon.resolved`, `icon.failed`, `done`, and `error`. Each event is a JSON envelope with `job_id`, `type`, `ts`, `seq`, and `data`.
 

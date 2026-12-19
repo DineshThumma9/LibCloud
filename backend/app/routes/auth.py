@@ -137,7 +137,8 @@ async def github_callback(
     if not token:
         raise HTTPException(status_code=400, detail="Failed to obtain GitHub token")
 
-    resp = RedirectResponse("/")
+    redirect_to = (settings.frontend_url or "").strip().rstrip("/") or "/"
+    resp = RedirectResponse(redirect_to)
     resp.delete_cookie(STATE_COOKIE)
     resp.set_cookie(
         COOKIE_NAME,

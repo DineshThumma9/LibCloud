@@ -13,6 +13,7 @@ import html as html_lib
 import json
 import logging
 import re
+import shutil
 import subprocess
 from datetime import datetime, timezone
 from typing import Literal
@@ -225,7 +226,20 @@ async def _render_svg(
     return svg
 
 
-def _rasterize(svg: bytes) -> bytes:
+def _rasterize_with_resvg(svg: bytes) -> bytes:
+    """Render PNG with the vendored resvg wheel (no system libraries)."""
+    import resvg_py
+
+    try:
+        png = resvg_py.svg_to_bytes(svg_string=svg.decode("utf-8"))
+    except Exception as exc:
+        raise RuntimeError(f"resvg render failed: {exc}") from exc
+    if not png or not png.startswith(b"\x89PNG"):
+        raise RuntimeError("resvg produced no PNG output")
+    return png
+
+
+def _rasterize_with_rsvg(svg: bytes) -> bytes:
     try:
         proc = subprocess.run(
             ["rsvg-convert", "--format=png"],
@@ -233,7 +247,7 @@ def _rasterize(svg: bytes) -> bytes:
             capture_output=True,
             timeout=20,
         )
-    except FileNotFoundError as exc:  # pragma: no cover - deployment guard
+    except FileNotFoundError as exc:
         raise RuntimeError("rsvg-convert is not installed") from exc
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("PNG render timed out") from exc
@@ -241,6 +255,22 @@ def _rasterize(svg: bytes) -> bytes:
         detail = proc.stderr.decode("utf-8", "ignore").strip()
         raise RuntimeError(detail[:300] or "PNG render failed")
     return proc.stdout
+
+
+def _rasterize(svg: bytes) -> bytes:
+    """PNG-encode an SVG, preferring the embedded resvg wheel.
+
+    Managed platforms usually do not ship librsvg2-bin, so the pure-wheel
+    resvg renderer runs first; rsvg-convert stays as a local fallback for
+    hosts that bundle fonts/librsvg and want identical output to rsvg.
+    """
+    try:
+        return _rasterize_with_resvg(svg)
+    except RuntimeError as exc:
+        if shutil.which("rsvg-convert") is None:
+            raise
+        log.info("resvg render failed (%s); falling back to rsvg-convert", exc)
+        return _rasterize_with_rsvg(svg)
 
 
 async def _render_png(

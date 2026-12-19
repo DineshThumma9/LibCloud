@@ -14,27 +14,45 @@ from app.routes import auth, health, ops, scan, shares
 LOG_FILE = Path(os.getenv("LOG_FILE", Path(__file__).resolve().parent.parent / "run.log"))
 
 
+def _file_logging_enabled() -> bool:
+    """Only write a local log file in explicitly local/dev environments."""
+    env = os.getenv("ENV", "").strip().lower()
+    return env in {"dev", "development", "local", "test"}
+
+
 def setup_logging():
-    LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
     formatter = logging.Formatter(
-        fmt="%(asctime)s  %(levelname)-8s  %(name)s  %(message)s",
+        fmt="%(asctime)s  %(levelname)-8s %(name)s  %(message)s",
         datefmt="%H:%M:%S",
     )
 
     stream_handler = logging.StreamHandler(sys.stdout)
     stream_handler.setFormatter(formatter)
+    handlers: list[logging.Handler] = [stream_handler]
 
-    file_handler = logging.FileHandler(LOG_FILE, mode="a", encoding="utf-8")
-    file_handler.setFormatter(formatter)
+    log_file: Path | None = None
+    if _file_logging_enabled():
+        try:
+            LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+            file_handler = logging.FileHandler(LOG_FILE, mode="a", encoding="utf-8")
+            file_handler.setFormatter(formatter)
+            handlers.append(file_handler)
+            log_file = LOG_FILE
+        except OSError:
+            # Read-only/ephemeral deployments still get stdout logging.
+            pass
 
     root_logger = logging.getLogger()
     root_logger.setLevel(logging.INFO)
-    root_logger.handlers = [stream_handler, file_handler]
+    root_logger.handlers = handlers
 
-    # Propagate uvicorn and app loggers to root so they stream to stdout and file
+    # Propagate uvicorn and app loggers to root so they stream to stdout (and
+    # to the local log file in development).
     for logger_name in ("uvicorn", "uvicorn.error", "uvicorn.access", "app"):
         l = logging.getLogger(logger_name)
         l.propagate = True
+
+    return log_file
 
 
 setup_logging()
@@ -42,8 +60,11 @@ setup_logging()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    setup_logging()
-    logging.info("Server started. Logging to console and %s", LOG_FILE)
+    log_file = setup_logging()
+    if log_file is not None:
+        logging.info("Server started. Logging to console and %s", log_file)
+    else:
+        logging.info("Server started. Logging to console only.")
     yield
     logging.info("Server shutting down.")
 

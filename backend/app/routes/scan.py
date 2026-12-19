@@ -1,5 +1,4 @@
 import asyncio
-from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -23,14 +22,14 @@ router = APIRouter()
 async def libcloud(
     username: str,
     request: Request,
-    token: Optional[str] = None,
 ):
     enforce_scan_rate_limit(request)
 
     clean_username = (username or "").strip()
+    token = None
     auth = request.headers.get("authorization", "")
-    if not token and auth.lower().startswith("bearer "):
-        token = auth.split(" ", 1)[1].strip()
+    if auth.lower().startswith("bearer "):
+        token = auth.split(" ", 1)[1].strip() or None
 
     if not token and settings.oauth_session_secret:
         token = unseal_token(request.cookies.get("libcloud_gh_token",""),settings.oauth_session_secret)

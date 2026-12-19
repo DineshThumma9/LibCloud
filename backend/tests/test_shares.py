@@ -234,6 +234,51 @@ def test_png_and_og_routes(client_and_db):
     assert og.content.startswith(b"\x89PNG\r\n\x1a\n")
 
 
+def test_png_and_og_routes_work_without_rsvg_convert(client_and_db, monkeypatch):
+    """Managed platforms don't ship librsvg2-bin; the embedded resvg wheel renders."""
+    monkeypatch.setattr(shutil, "which", lambda _: None)
+    client, _ = client_and_db
+    share_id = _create(client, _payload())["share_id"]
+
+    png = client.get(f"/s/{share_id}/cloud.png?theme=ink&size=social")
+    assert png.status_code == 200
+    assert png.content.startswith(b"\x89PNG\r\n\x1a\n")
+
+    og = client.get(f"/s/{share_id}/og.png")
+    assert og.status_code == 200
+    assert og.content.startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def test_rasterize_falls_back_to_rsvg_when_resvg_fails(monkeypatch):
+    from app.routes import shares as shares_mod
+
+    monkeypatch.setattr(
+        shares_mod,
+        "_rasterize_with_resvg",
+        lambda svg: (_ for _ in ()).throw(RuntimeError("resvg render failed: boom")),
+    )
+    monkeypatch.setattr(shares_mod.shutil, "which", lambda _: "/usr/bin/rsvg-convert")
+    monkeypatch.setattr(
+        shares_mod.subprocess,
+        "run",
+        lambda *a, **kw: type("P", (), {"returncode": 0, "stdout": b"\x89PNG-fallback", "stderr": b""})(),
+    )
+    assert shares_mod._rasterize(b"<svg/>") == b"\x89PNG-fallback"
+
+
+def test_rasterize_raises_without_any_renderer(monkeypatch):
+    from app.routes import shares as shares_mod
+
+    monkeypatch.setattr(
+        shares_mod,
+        "_rasterize_with_resvg",
+        lambda svg: (_ for _ in ()).throw(RuntimeError("resvg render failed: boom")),
+    )
+    monkeypatch.setattr(shares_mod.shutil, "which", lambda _: None)
+    with pytest.raises(RuntimeError, match="resvg render failed"):
+        shares_mod._rasterize(b"<svg/>")
+
+
 @pytest.mark.anyio
 async def test_png_rasterization_is_concurrency_capped(monkeypatch):
     import asyncio

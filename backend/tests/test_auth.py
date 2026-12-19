@@ -20,6 +20,7 @@ def test_oauth_flow_and_scan_cookie_precedence(monkeypatch):
     monkeypatch.setattr(settings, "github_client_id", "client-id")
     monkeypatch.setattr(settings, "github_client_secret", "client-secret")
     monkeypatch.setattr(settings, "oauth_session_secret", "session-secret")
+    monkeypatch.setattr(settings, "frontend_url", "")
 
     client = TestClient(app)
 
@@ -89,3 +90,30 @@ def test_oauth_private_repo_scope_requires_explicit_opt_in(monkeypatch):
     )
     assert scope_login.status_code == 307
     assert "scope=repo" in scope_login.headers["location"]
+
+
+def test_oauth_callback_redirects_to_frontend_url(monkeypatch):
+    monkeypatch.setattr(settings, "github_client_id", "client-id")
+    monkeypatch.setattr(settings, "github_client_secret", "client-secret")
+    monkeypatch.setattr(settings, "oauth_session_secret", "session-secret")
+    monkeypatch.setattr(settings, "frontend_url", "https://frontend.example/")
+
+    client = TestClient(app)
+    login = client.get("/api/auth/github/login", follow_redirects=False)
+    state = client.cookies.get(STATE_COOKIE)
+    assert login.status_code == 307 and state
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {"access_token": "gho_oauth_token"}
+
+    with patch("app.routes.auth.httpx.AsyncClient.post", new=AsyncMock(return_value=FakeResponse())):
+        cb = client.get(
+            f"/api/auth/github/callback?code=abc&state={state}",
+            follow_redirects=False,
+        )
+
+    assert cb.status_code == 307
+    assert cb.headers["location"] == "https://frontend.example"

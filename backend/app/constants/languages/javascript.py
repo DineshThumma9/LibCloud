@@ -59,6 +59,15 @@ NOISE_TS = {
     "vue-component-type-helpers", "@docusaurus/module-type-aliases",
     # Test/coverage/build/runtime plumbing (from 20-user audit)
     "prop-types", "istanbul", "c8", "tap-spec", "jsx-loader", "is-ci",
+    # Build/test/macro/internal plumbing (from Dec 19 scan audit)
+    "inline-manifest-webpack-plugin", "isparta", "isparta-loader",
+    "pluggable-babel-eslint", "mq-polyfill", "condition-node-version",
+    "codegen.macro", "import-all.macro", "ms.macro", "preval.macro",
+    "test-data-bot", "@jackfranklin/test-data-bot", "mdx-test-data",
+    "mocha-mongoose", "cypress-hmr-restarter", "vitest-mock-extended",
+    "chai-string", "kcd-common-tools", "kcd-scripts",
+    "@kcd-internal/search-shared", "@kentcdodds/md-temp",
+    "@kentcdodds/tmp-random-number-2",
 }
 
 

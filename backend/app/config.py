@@ -87,7 +87,7 @@ class Settings(BaseSettings):
     max_html_bytes: int = 5 * 1024 * 1024
     request_timeout_seconds: float = 10.0
     runs_dir: str = str(Path(__file__).resolve().parent.parent / "data" / "runs")
-    persist_run_reports: bool = True
+    persist_run_reports: bool = False
     # Set ICON_CACHE_READ=false for a cold benchmark: reads are skipped, but
     # successful resolutions are still written so normal warm runs are unaffected.
     icon_cache_read: bool = True
@@ -147,6 +147,11 @@ class Settings(BaseSettings):
     @classmethod
     def parse_rate_limits(cls, v):
         return _coerce_rate_limits(v)
+
+    @field_validator("app_public_url", "frontend_url", mode="before")
+    @classmethod
+    def normalize_public_url(cls, v):
+        return str(v or "").strip().rstrip("/")
 
     def effective_rate_limits(self) -> dict[str, tuple[float, int]]:
         """Default host limits with RATE_LIMIT_OVERRIDES applied."""

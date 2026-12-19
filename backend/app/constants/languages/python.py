@@ -55,6 +55,11 @@ NOISE_PYTHON = {
     "astunparse", "decorator", "deprecation", "docstring-parser", "entrypoints",
     "gast", "google-pasta", "monotonic", "nvidia-cudnn-cu12", "opt-einsum",
     "pandocfilters", "tomli",
+    # IPython internals, stdlib backports & low-level plumbing (from Dec 19 scan audit)
+    "backcall", "executing", "pure-eval", "stack-data",
+    "standard-aifc", "standard-chunk",
+    "fastjsonschema", "frozendict", "pytokens",
+    "foo", "bar",
 }
 
 
