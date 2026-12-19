@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import logging
+import re
 import time
 from typing import Optional
 
@@ -162,11 +163,21 @@ class IconStore(BaseStore):
 
     async def delete_miss(self, slug: str) -> None:
         key = slug.strip().lower()
-        self._mem_misses.pop(key, None)
+        suffix = f":{key}"
+        # Misses are stored under "dep_origin:slug" as well as the bare slug,
+        # so clear both forms when an icon is saved for this slug.
+        for mem_key in list(self._mem_misses):
+            if mem_key == key or mem_key.endswith(suffix):
+                self._mem_misses.pop(mem_key, None)
         if not self._db_available:
             return
         try:
-            await self.miss_collection.delete_one({"_id": key})
+            await self.miss_collection.delete_many({
+                "$or": [
+                    {"_id": key},
+                    {"_id": {"$regex": f"{re.escape(suffix)}$"}},
+                ]
+            })
             self._mark_db_ok()
         except Exception as e:
             self._warn_db(e)

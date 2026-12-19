@@ -101,33 +101,73 @@ class GraphGithubAPI:
     async def _fetch_tarball_bytes(self, repo: str) -> Optional[bytes]:
         max_bytes = max(1, int(getattr(settings, "max_tarball_bytes", 15 * 1024 * 1024)))
 
+        def _declared_length(headers) -> Optional[int]:
+            raw_len = (headers or {}).get("content-length")
+            if raw_len is None:
+                raw_len = (headers or {}).get("Content-Length")
+            if not raw_len:
+                return None
+            try:
+                return int(raw_len)
+            except (TypeError, ValueError):
+                return None
+
         def _too_large(res) -> bool:
-            raw_len = (getattr(res, "headers", None) or {}).get("content-length")
-            if raw_len:
-                try:
-                    if int(raw_len) > max_bytes:
-                        return True
-                except ValueError:
-                    pass
+            declared = _declared_length(getattr(res, "headers", None))
+            if declared is not None and declared > max_bytes:
+                return True
             return len(getattr(res, "content", b"") or b"") > max_bytes
+
+        async def _bounded_download(
+            url: str, headers: Optional[dict] = None
+        ) -> tuple[Optional[int], Optional[bytes]]:
+            """Download with a hard byte cap; returns (status, content|None)."""
+            stream_fn = getattr(self.ghc.client, "stream", None)
+            use_stream = stream_fn is not None and "get" not in getattr(
+                self.ghc.client, "__dict__", {}
+            )
+            if use_stream:
+                async with stream_fn(
+                    "GET", url, headers=headers, follow_redirects=True, timeout=25.0
+                ) as res:
+                    if res.status_code != 200:
+                        return res.status_code, None
+                    declared = _declared_length(res.headers)
+                    if declared is not None and declared > max_bytes:
+                        return 200, None
+                    chunks: list[bytes] = []
+                    total = 0
+                    async for chunk in res.aiter_bytes():
+                        total += len(chunk)
+                        if total > max_bytes:
+                            return 200, None
+                        chunks.append(chunk)
+                    return 200, b"".join(chunks)
+
+            res = await self.ghc.client.get(url, headers=headers, follow_redirects=True, timeout=25.0)
+            if res.status_code == 200:
+                if _too_large(res):
+                    return 200, None
+                return 200, res.content
+            return res.status_code, None
 
         archive_url = f"https://github.com/{self.username}/{repo}/archive/HEAD.tar.gz"
         try:
-            res = await self.ghc.client.get(archive_url, follow_redirects=True, timeout=25.0)
-            if res.status_code == 200:
-                if _too_large(res):
+            status, content = await _bounded_download(archive_url)
+            if status == 200:
+                if content is None:
                     log.info("  │  tarball > %d bytes for %s/%s — skipping unpack", max_bytes, self.username, repo)
                     return None
-                return res.content
-            if res.status_code in (401, 403, 404) and self.token:
+                return content
+            if status in (401, 403, 404) and self.token:
                 api_url = f"https://api.github.com/repos/{self.username}/{repo}/tarball"
                 headers = {"Authorization": f"Bearer {self.token}"}
-                res = await self.ghc.client.get(api_url, headers=headers, follow_redirects=True, timeout=25.0)
-                if res.status_code == 200:
-                    if _too_large(res):
+                status, content = await _bounded_download(api_url, headers=headers)
+                if status == 200:
+                    if content is None:
                         log.info("  │  tarball > %d bytes for %s/%s — skipping unpack", max_bytes, self.username, repo)
                         return None
-                    return res.content
+                    return content
         except Exception as e:
             log.warning("  │  tarball fetch failed for %s/%s: %s", self.username, repo, e)
         return None

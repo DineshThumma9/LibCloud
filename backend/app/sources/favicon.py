@@ -3,15 +3,35 @@ import ipaddress
 import logging
 import re
 import socket
+import struct
 import time
 from typing import Optional
 from urllib.parse import urljoin, urlparse
 import httpx
 from bs4 import BeautifulSoup
+from app.config import settings
 from app.constants import is_generic_host
 from app.sources.base import BaseStrategy, GOOGLE_FAVICON_URL
 
 log = logging.getLogger(__name__)
+
+# Bound favicon probing so a logo wall on a landing page cannot fan out into
+# dozens of fetches (or surface a customer's logo instead of the brand).
+MAX_FAVICON_CANDIDATES = 8
+_MAX_CANDIDATES_EXAMINED = 24
+
+# Candidate source priorities: navbar/head icons beat body <img> guesses.
+_CAND_NAVBAR = 0
+_CAND_LINK_ICON = 1
+_CAND_META = 2
+_CAND_BODY_IMG = 3
+
+
+def _png_dimensions(raw: bytes) -> Optional[tuple[int, int]]:
+    """Read PNG width/height from the 24-byte signature + IHDR prefix only."""
+    if len(raw) < 24 or raw[:8] != b"\x89PNG\r\n\x1a\n" or raw[12:16] != b"IHDR":
+        return None
+    return struct.unpack(">II", raw[16:24])
 
 
 class SSRFBlockedError(Exception):
@@ -69,11 +89,12 @@ class FaviconStrategy(BaseStrategy):
         if h.endswith((".localhost", ".local", ".internal", ".lan", ".corp", ".home.arpa")):
             return False
 
-        # Check DNS resolution off the event loop and reject any non-global address
+        # Check DNS resolution off the event loop and reject any non-global address.
+        # Fail closed: if the host cannot be resolved, there is nothing to fetch.
         try:
             infos = await asyncio.to_thread(socket.getaddrinfo, h, None)
         except OSError:
-            return True
+            return False
 
         for info in infos:
             ip_str = str(info[4][0]).split("%", 1)[0]
@@ -86,7 +107,13 @@ class FaviconStrategy(BaseStrategy):
 
         return True
 
-    async def _safe_get(self, url: str, max_redirects: int = 3) -> Optional[httpx.Response]:
+    async def _safe_get(
+        self,
+        url: str,
+        max_redirects: int = 3,
+        max_bytes: Optional[int] = None,
+    ) -> Optional[httpx.Response]:
+        limit = settings.max_image_bytes if max_bytes is None else max_bytes
         current_url = url
         for _ in range(max_redirects + 1):
             parsed = urlparse(current_url)
@@ -94,7 +121,13 @@ class FaviconStrategy(BaseStrategy):
             if not await self._is_safe_host(host):
                 raise SSRFBlockedError(f"Unsafe target host: {host}")
 
-            r = await self.client.get(current_url, follow_redirects=False)
+            r = await self._get_bounded(
+                current_url,
+                max_bytes=limit,
+                follow_redirects=False,
+            )
+            if r is None:
+                return None
             if r.status_code in (301, 302, 303, 307, 308):
                 loc = r.headers.get("location")
                 if not loc:
@@ -121,7 +154,10 @@ class FaviconStrategy(BaseStrategy):
         # 1. Probe domain homepage for high-res vector/SVG brand logo via BeautifulSoup
         try:
             homepage_started = time.perf_counter()
-            r = await self._safe_get(f"https://{domain}/")
+            r = await self._safe_get(
+                f"https://{domain}/",
+                max_bytes=settings.max_html_bytes,
+            )
             self._record_attempt(
                 f"https://{domain}/",
                 str(r.status_code) if r is not None else "no_response",
@@ -132,15 +168,19 @@ class FaviconStrategy(BaseStrategy):
                 html = r.text
                 base_url = str(r.url)
                 soup = BeautifulSoup(html, "html.parser")
-                candidates: list[str] = []
+                candidates: list[tuple[int, str]] = []
 
-                # Navbar / brand anchors
+                def add_candidate(category: int, url: str) -> None:
+                    if url:
+                        candidates.append((category, urljoin(base_url, url)))
+
+                # Navbar / brand anchors (highest priority)
                 for a in soup.find_all("a", class_=re.compile(r"navbar-brand|brand|logo", re.I)):
                     img = a.find("img")
                     if img:
                         src = img.get("src") or img.get("data-src")
                         if src:
-                            candidates.append(urljoin(base_url, src))
+                            add_candidate(_CAND_NAVBAR, src)
                     svg = a.find("svg")
                     if svg:
                         data_uri = self.processor.to_data_uri(str(svg).encode("utf-8"), "image/svg+xml")
@@ -148,7 +188,25 @@ class FaviconStrategy(BaseStrategy):
                             log.info("✓ Brand logo hit for %r via inline SVG (%s)", pkg_name or domain, domain)
                             return data_uri, "homepage_favicon", base_url
 
-                # Direct logo/brand images
+                # Touch icons and standard favicons
+                for link in soup.find_all("link", rel=True):
+                    rels = link.get("rel", [])
+                    rel_str = " ".join(rels).lower() if isinstance(rels, list) else str(rels).lower()
+                    if "icon" in rel_str or "apple-touch-icon" in rel_str:
+                        href = link.get("href")
+                        if href:
+                            add_candidate(_CAND_LINK_ICON, href)
+
+                # Meta tags (og:image, twitter:image with logo/brand)
+                for meta in soup.find_all("meta"):
+                    prop = (meta.get("property") or meta.get("name") or "").lower()
+                    if prop in ("og:image", "twitter:image"):
+                        content = meta.get("content")
+                        if content and any(w in content.lower() for w in ("logo", "brand", "icon")):
+                            add_candidate(_CAND_META, content)
+
+                # Direct logo/brand images (lowest priority so body logo walls
+                # cannot outrank the page's own icon/navbar brand).
                 for img in soup.find_all("img"):
                     src = img.get("src") or img.get("data-src")
                     if not src:
@@ -158,26 +216,9 @@ class FaviconStrategy(BaseStrategy):
                     alt = img.get("alt", "")
                     text_meta = f"{src} {classes} {img_id} {alt}".lower()
                     if "logo" in text_meta or "brand" in text_meta:
-                        candidates.append(urljoin(base_url, src))
+                        add_candidate(_CAND_BODY_IMG, src)
 
-                # Touch icons and standard favicons
-                for link in soup.find_all("link", rel=True):
-                    rels = link.get("rel", [])
-                    rel_str = " ".join(rels).lower() if isinstance(rels, list) else str(rels).lower()
-                    if "icon" in rel_str or "apple-touch-icon" in rel_str:
-                        href = link.get("href")
-                        if href:
-                            candidates.append(urljoin(base_url, href))
-
-                # Meta tags (og:image, twitter:image with logo/brand)
-                for meta in soup.find_all("meta"):
-                    prop = (meta.get("property") or meta.get("name") or "").lower()
-                    if prop in ("og:image", "twitter:image"):
-                        content = meta.get("content")
-                        if content and any(w in content.lower() for w in ("logo", "brand", "icon")):
-                            candidates.append(urljoin(base_url, content))
-
-                # Sort candidates: SVGs first, then PNGs, then other formats
+                # Within a source priority: SVGs first, then logo/brand URLs.
                 def candidate_rank(u: str) -> int:
                     u_low = u.lower()
                     if ".svg" in u_low:
@@ -188,11 +229,24 @@ class FaviconStrategy(BaseStrategy):
                         return 2
                     return 3
 
-                candidates.sort(key=candidate_rank)
+                ordered = sorted(
+                    candidates,
+                    key=lambda item: (item[0], candidate_rank(item[1]), item[1]),
+                )
 
                 host_safety: dict[str, bool] = {}
                 safe_candidates: list[str] = []
-                for u in dict.fromkeys(candidates):
+                seen_urls: set[str] = set()
+                examined = 0
+                for _, u in ordered:
+                    if len(safe_candidates) >= MAX_FAVICON_CANDIDATES:
+                        break
+                    if u in seen_urls:
+                        continue
+                    if examined >= _MAX_CANDIDATES_EXAMINED:
+                        break
+                    seen_urls.add(u)
+                    examined += 1
                     cand_host = urlparse(u).hostname or ""
                     if cand_host not in host_safety:
                         host_safety[cand_host] = await self._is_safe_host(cand_host)
@@ -207,7 +261,7 @@ class FaviconStrategy(BaseStrategy):
                         import base64
                         try:
                             raw = base64.b64decode(icon.split(",", 1)[1])
-                            dims = self.processor._png_pixels(raw)
+                            dims = _png_dimensions(raw)
                             if dims is not None and dims[0] < 64 and dims[1] < 64:
                                 log.debug("Skipping low-res favicon (%dx%d) from %s", dims[0], dims[1], url)
                                 continue

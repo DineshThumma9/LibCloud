@@ -81,6 +81,10 @@ class Settings(BaseSettings):
     github_graphql_batch_size: int = 5
     large_repo_disk_usage_kb: int = 15_000
     max_tarball_bytes: int = 15 * 1024 * 1024
+    # Hard caps for untrusted page assets so a tarpit or huge asset cannot
+    # buffer an unbounded response into RAM.
+    max_image_bytes: int = 5 * 1024 * 1024
+    max_html_bytes: int = 5 * 1024 * 1024
     request_timeout_seconds: float = 10.0
     runs_dir: str = str(Path(__file__).resolve().parent.parent / "data" / "runs")
     persist_run_reports: bool = True

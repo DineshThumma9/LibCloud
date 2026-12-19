@@ -1,4 +1,5 @@
 import asyncio
+from contextlib import asynccontextmanager
 import logging
 import random
 import time
@@ -213,6 +214,41 @@ class RateLimitedClient:
 
     async def post(self, url, **kwargs) -> httpx.Response:
         return await self.request("POST", url, **kwargs)
+
+    @asynccontextmanager
+    async def stream(self, method: str, url, **kwargs):
+        """Rate-limited streaming request yielding a live httpx.Response.
+
+        Mirrors ``request`` retry semantics for rate limits and transport errors
+        while letting callers abort oversized downloads without buffering them.
+        """
+        host = urlparse(str(url)).hostname or ""
+        bucket = self._bucket(host)
+        attempt = 0
+        while True:
+            await bucket.acquire()
+            try:
+                async with self._client.stream(method, url, **kwargs) as response:
+                    if self._is_rate_limited(response) and attempt < self._max_retries:
+                        wait = self._retry_delay(response, attempt)
+                        if wait is not None:
+                            log.warning(
+                                "Rate limited by %s (HTTP %d); pausing %.2fs",
+                                host or "unknown",
+                                response.status_code,
+                                wait,
+                            )
+                            bucket.block(wait)
+                            attempt += 1
+                            continue
+                    yield response
+                    return
+            except httpx.TransportError:
+                if attempt >= self._max_retries:
+                    raise
+                await asyncio.sleep(self._backoff(attempt))
+                attempt += 1
+                continue
 
     async def aclose(self) -> None:
         await self._client.aclose()

@@ -2,6 +2,7 @@ import logging
 import time
 from typing import Callable, Optional
 import httpx
+from app.config import settings
 from app.imaging import ImageProcessor
 from app.reporting.attempts import record_attempt
 
@@ -45,8 +46,83 @@ class BaseStrategy:
             elapsed_ms=elapsed_ms,
         )
 
+    @staticmethod
+    def _content_length(headers) -> Optional[int]:
+        raw = (headers or {}).get("content-length")
+        if raw is None:
+            raw = (headers or {}).get("Content-Length")
+        if raw is None:
+            return None
+        try:
+            return int(raw)
+        except (TypeError, ValueError):
+            return None
+
+    async def _get_bounded(
+        self,
+        url: str,
+        *,
+        max_bytes: int,
+        follow_redirects: bool = True,
+        headers: Optional[dict] = None,
+        timeout: Optional[float] = None,
+    ) -> Optional[httpx.Response]:
+        """GET a URL without buffering more than max_bytes into memory.
+
+        Production clients expose ``stream`` so oversized bodies are aborted
+        mid-transfer. Simple clients/test doubles that only implement ``get``
+        fall back to a normal request with a post-hoc size check.
+        """
+        max_bytes = max(1, int(max_bytes))
+        kwargs = {"headers": headers, "follow_redirects": follow_redirects}
+        if timeout is not None:
+            kwargs["timeout"] = timeout
+        stream = getattr(self.client, "stream", None)
+        # An instance-level ``get`` means the caller is a test double; prefer
+        # its mocked get() over hitting the network through stream().
+        if stream is None or "get" in getattr(self.client, "__dict__", {}):
+            res = await self.client.get(url, **kwargs)
+            if res is None:
+                return None
+            if len(getattr(res, "content", b"") or b"") > max_bytes:
+                log.debug("Response too large (> %d bytes): %s", max_bytes, url)
+                return None
+            return res
+
+        async with stream("GET", url, **kwargs) as res:
+            # Redirect/error bodies are not needed; keep only status and headers.
+            if res.status_code != 200:
+                return httpx.Response(
+                    res.status_code,
+                    headers=res.headers,
+                    request=getattr(res, "request", None),
+                    content=b"",
+                )
+            declared = self._content_length(res.headers)
+            if declared is not None and declared > max_bytes:
+                log.debug("Response too large (> %d bytes): %s", max_bytes, url)
+                return None
+            chunks: list[bytes] = []
+            total = 0
+            async for chunk in res.aiter_bytes():
+                total += len(chunk)
+                if total > max_bytes:
+                    log.debug("Response too large (> %d bytes): %s", max_bytes, url)
+                    return None
+                chunks.append(chunk)
+            return httpx.Response(
+                res.status_code,
+                headers=res.headers,
+                request=getattr(res, "request", None),
+                content=b"".join(chunks),
+            )
+
     async def _get(self, url: str) -> Optional[httpx.Response]:
-        return await self.client.get(url, follow_redirects=True)
+        return await self._get_bounded(
+            url,
+            max_bytes=settings.max_image_bytes,
+            follow_redirects=True,
+        )
 
     async def _fetch_image(self, url: str) -> Optional[str]:
         """Fetch image bytes and return as base64 data URI via ImageProcessor with URL caching."""
