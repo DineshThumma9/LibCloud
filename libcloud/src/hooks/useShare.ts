@@ -10,6 +10,7 @@ import {
   type ScenePayload,
 } from "../lib/svgExport";
 import type { Logo } from "../schemas";
+import { prepareShareScene } from "../lib/shareScene";
 
 export type ShareAction = "link" | "readme" | "svg" | "png";
 
@@ -165,6 +166,7 @@ export function useShare({
         let current = reusable;
         if (!current) {
           toast.loading("Creating share link...", { id: "share-toast" });
+          const compactScene = await prepareShareScene(scene);
           const res = await createShare({
             username: displayName,
             title,
@@ -175,7 +177,7 @@ export function useShare({
               max_logos: maxLogos,
               shape: chipShape,
             },
-            scene,
+            scene: compactScene,
           });
           current = {
             shareId: res.share_id,
