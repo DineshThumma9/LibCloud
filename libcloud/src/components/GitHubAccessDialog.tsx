@@ -61,9 +61,9 @@ export function GitHubAccessDialog({ oauth, token, rateLimited, isLoading, onClo
         <p id="github-access-description" className="mt-2 text-sm leading-relaxed text-muted">
           {rateLimited
             ? personalAccess
-              ? "GitHub has limited requests for your current credentials. You can use another token or try again after your quota resets."
+              ? "GitHub has limited requests for your current credentials. Try again after your account’s quota resets."
               : `Many users share our GitHub API quota, and GitHub has temporarily limited requests. ${oauth.enabled ? "Connect your account or add" : "Add"} a personal access token to use your own quota.`
-            : "Use your own GitHub API quota for more reliable scans, especially when scanning all repositories."}
+            : "Use your own GitHub API quota for faster repository and logo scans, especially when scanning all repositories."}
         </p>
 
         {oauth.enabled && (
@@ -72,7 +72,7 @@ export function GitHubAccessDialog({ oauth, token, rateLimited, isLoading, onClo
               <GithubIcon className="size-5 shrink-0" />
               <div>
                 <p className="text-sm font-medium">{oauth.connected ? "GitHub connected" : "Connect GitHub"}</p>
-                <p className="mt-0.5 text-xs text-muted">{oauth.connected ? "Your account's API quota" : "Sign in with your GitHub account"}</p>
+                <p className="mt-0.5 text-xs text-muted">{oauth.connected ? "Your account's API quota" : "Enable dependency graph scans"}</p>
               </div>
             </div>
             {oauth.connected ? (
@@ -81,6 +81,12 @@ export function GitHubAccessDialog({ oauth, token, rateLimited, isLoading, onClo
               <a href="/api/auth/github/login" onClick={onConnect} className="rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-surface">Connect</a>
             )}
           </div>
+        )}
+
+        {oauth.enabled && (
+          <p className="mt-2 text-xs leading-relaxed text-muted">
+            GitHub requests public repository access, including write permissions. LibCloud uses it to read dependency manifests. Reconnect an existing account to enable the faster scan path.
+          </p>
         )}
 
         <form className="mt-5 space-y-3" onSubmit={(event) => { event.preventDefault(); onApply(draft.trim(), rateLimited); }}>
@@ -102,7 +108,7 @@ export function GitHubAccessDialog({ oauth, token, rateLimited, isLoading, onClo
             />
           </div>
           <p className="text-xs leading-relaxed text-muted">
-            Your token is kept in memory for this tab and takes priority over connected GitHub access. <a href="https://github.com/settings/tokens" target="_blank" rel="noreferrer" className="font-medium text-accent underline underline-offset-2">Create a token</a>.
+            A classic token with public_repo enables dependency graph scans. Your token is kept in memory for this tab and takes priority over connected GitHub access. <a href="https://github.com/settings/tokens" target="_blank" rel="noreferrer" className="font-medium text-accent underline underline-offset-2">Create a token</a>.
           </p>
           <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
             <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm text-muted hover:text-ink cursor-pointer">{rateLimited ? "Try later" : "Cancel"}</button>

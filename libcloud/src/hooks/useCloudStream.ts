@@ -53,6 +53,11 @@ export function useCloudStream({ username, token, scanAll }: UseCloudStreamArgs)
             if (abortControllerRef.current !== controller) return;
             useCloudStore.getState().handleEvent(type, data);
             if (type === "warn" && data.code === "github_rate_limit") setRateLimited(true);
+            if (type === "warn" && data.code === "github_dependency_scope") {
+              toast.warning("GitHub dependency graph unavailable", {
+                description: "Reconnect GitHub or use a PAT with public_repo for faster scans. This scan will continue with repository files.",
+              });
+            }
           },
           onError: (err) => {
             if (abortControllerRef.current !== controller) return;

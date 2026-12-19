@@ -89,7 +89,12 @@ Copy `backend/.env.example` to `backend/.env` (do not create `backend/app/.env`)
 | `FRONTEND_URL` | empty | Extra allowed CORS origin. Only needed for split frontend/backend origins. |
 | `APP_PUBLIC_URL` | empty | Public base URL used in generated share links and README Markdown (no trailing slash). Set to your public domain in production. |
 | `MAX_CONCURRENT_REPO_SCANS` | `5` | Parallel repository scans. |
-| `MAX_CONCURRENT_ICON_RESOLVES` | `10` | Parallel icon lookups. |
+| `MAX_CONCURRENT_ICON_RESOLVES` | `10` | Shared-access icon lookup pool. |
+| `GITHUB_GRAPHQL_BATCH_SIZE` | `5` | Shared-access repositories per dependency query. |
+| `PERSONAL_MAX_CONCURRENT_REPO_SCANS` / `PERSONAL_MAX_CONCURRENT_ICON_RESOLVES` | `10` / `20` | Separate, globally bounded worker pools for PAT and OAuth scans. |
+| `PERSONAL_GITHUB_GRAPHQL_BATCH_SIZE` | `10` | Repositories per authenticated dependency query. |
+| `PERSONAL_GITHUB_RPS` / `PERSONAL_GITHUB_BURST` | `4.0` / `10` | GitHub API pacing per verified GitHub account. |
+| `GITHUB_MAX_CONCURRENT_REQUESTS` | `30` | Global GitHub API request concurrency cap across both pools. |
 | `REQUEST_TIMEOUT_SECONDS` | `10.0` | HTTP timeout for icon/registry requests. |
 | `CRATES_CONTACT_EMAIL` / `APP_REPO_URL` | author / repo defaults | Identity strings sent in `User-Agent` (required by Crates.io crawler policy). |
 | `RATE_LIMITS` / `RATE_LIMIT_OVERRIDES` | built-in host map | JSON map of `host -> [requests_per_second, burst]`; overrides merge into defaults. |
@@ -208,7 +213,7 @@ Local maintenance scripts in `backend/scripts/` (ignored by `.gitignore` except 
 | `GET` | `/api/ops/search?q=` | Search run details. |
 | `GET` | `/api/ops/runs/{run_id}/{kind}.csv` | CSV export. |
 
-The scan toolbar lets users select all repositories and manage GitHub access through OAuth (when configured) or a personal access token. The CLI supports `scan --scan-all`. GitHub quota exhaustion is reported with the `github_rate_limit` event code.
+The scan toolbar lets users select all repositories and manage GitHub access through OAuth (when configured) or a personal access token. The CLI supports `scan --scan-all`. Public GitHub OAuth sign-in requests `read:user public_repo` to enable dependency-graph scanning. The `public_repo` scope includes write permissions, while private repository access requires explicit opt-in. Existing OAuth sessions must reconnect to authorize the new scope. Authenticated scans use larger batches and dedicated worker pools, and their GitHub API and repository-search quotas are paced per verified GitHub account. Requests slow as the quota approaches exhaustion. Quota exhaustion is reported with the `github_rate_limit` event code.
 
 For `/libcloud`, pass the token as `Authorization: Bearer <token>`. The `token` query parameter is not accepted so user PATs never end up in access logs or browser history.
 
