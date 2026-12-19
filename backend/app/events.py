@@ -2,9 +2,14 @@ import asyncio
 import time
 from asyncio import Queue, Task
 from fastapi.requests import Request
-from .models import Event,Error
+from app.models import Event,Error
+
+SSE_POLL_SECONDS = 2.0
+SSE_KEEPALIVE_SECONDS = 15.0
+
 
 async def stream_events(queue: Queue, job_task: Task, request: Request):
+    last_sent = time.monotonic()
     try:
         while True:
             if await request.is_disconnected():
@@ -12,10 +17,15 @@ async def stream_events(queue: Queue, job_task: Task, request: Request):
                 break
 
             try:
-                event = await asyncio.wait_for(queue.get(), timeout=2.0)
+                event = await asyncio.wait_for(queue.get(), timeout=SSE_POLL_SECONDS)
             except asyncio.TimeoutError:
+                now = time.monotonic()
+                if now - last_sent >= SSE_KEEPALIVE_SECONDS:
+                    yield ": keepalive\n\n"
+                    last_sent = now
                 continue
 
+            last_sent = time.monotonic()
             yield f"data: {event.model_dump_json()}\n\n"
 
             if event.type and event.type in ("done", "error"):

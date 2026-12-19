@@ -68,7 +68,7 @@ export function GitHubConnectButton() {
         <span>Connect</span>
       </a>
       <div role="tooltip" className={tooltipClass}>
-        Connect to GitHub for better rate limits &amp; private repos (5,000/hr)
+        Connect to GitHub for public repo scans (5,000/hr)
       </div>
     </div>
   );

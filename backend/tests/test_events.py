@@ -27,6 +27,32 @@ async def test_stream_events_reads_from_event_bus():
 
 
 @pytest.mark.anyio
+async def test_stream_events_emits_keepalive_during_silence(monkeypatch):
+    from types import SimpleNamespace
+    from app import events as events_mod
+
+    bus = EventBus()
+    job_task = asyncio.create_task(asyncio.sleep(60))
+    clock = iter([0.0, 16.0])
+    monkeypatch.setattr(
+        events_mod, "time", SimpleNamespace(monotonic=lambda: next(clock, 16.0))
+    )
+
+    async def fake_wait_for(awaitable, timeout):
+        awaitable.close()
+        raise asyncio.TimeoutError
+
+    monkeypatch.setattr(events_mod.asyncio, "wait_for", fake_wait_for)
+    stream = stream_events(bus, job_task, FakeRequest())
+    try:
+        chunk = await stream.__anext__()
+        assert chunk == ": keepalive\n\n"
+    finally:
+        await stream.aclose()
+        job_task.cancel()
+
+
+@pytest.mark.anyio
 async def test_no_duplicate_sse_events_for_resolved_package():
     from unittest.mock import AsyncMock
     from app.models import PKGInfo

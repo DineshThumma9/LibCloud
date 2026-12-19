@@ -72,15 +72,25 @@ async def oauth_status(request: Request):
 
 
 @router.get("/github/login")
-async def github_login(request: Request):
+async def github_login(
+    request: Request,
+    private: bool = False,
+    private_repos: bool = False,
+    scope: str | None = None,
+):
     if not _oauth_ready():
         raise HTTPException(status_code=503, detail="GitHub OAuth is not configured")
     state = secrets.token_urlsafe(24)
+    # `repo` grants read/write access to every private repository, so only
+    # request it when the user explicitly opts in. Public scans only need the
+    # default identity scope to unlock the 5,000 req/hr authenticated quota.
+    requested_scopes = set((scope or "").replace(",", " ").split())
+    request_private_repos = private or private_repos or "repo" in requested_scopes
     params = urlencode(
         {
             "client_id": settings.github_client_id,
             "redirect_uri": _callback_uri(request),
-            "scope": "repo",
+            "scope": "repo" if request_private_repos else "read:user",
             "state": state,
         }
     )

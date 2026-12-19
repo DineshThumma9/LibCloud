@@ -29,7 +29,8 @@ def test_oauth_flow_and_scan_cookie_precedence(monkeypatch):
     login = client.get("/api/auth/github/login", follow_redirects=False)
     assert login.status_code == 307
     assert "https://github.com/login/oauth/authorize?" in login.headers["location"]
-    assert "scope=repo" in login.headers["location"]
+    assert "scope=read%3Auser" in login.headers["location"]
+    assert "scope=repo" not in login.headers["location"]
     state = client.cookies.get(STATE_COOKIE)
     assert state
 
@@ -68,3 +69,23 @@ def test_oauth_flow_and_scan_cookie_precedence(monkeypatch):
     disc = client.post("/api/auth/disconnect")
     assert disc.status_code == 200
     assert client.get("/api/auth/status").json() == {"enabled": True, "connected": False}
+
+
+def test_oauth_private_repo_scope_requires_explicit_opt_in(monkeypatch):
+    monkeypatch.setattr(settings, "github_client_id", "client-id")
+    monkeypatch.setattr(settings, "github_client_secret", "client-secret")
+    monkeypatch.setattr(settings, "oauth_session_secret", "session-secret")
+
+    client = TestClient(app)
+
+    private_login = client.get(
+        "/api/auth/github/login?private=true", follow_redirects=False
+    )
+    assert private_login.status_code == 307
+    assert "scope=repo" in private_login.headers["location"]
+
+    scope_login = client.get(
+        "/api/auth/github/login?scope=repo", follow_redirects=False
+    )
+    assert scope_login.status_code == 307
+    assert "scope=repo" in scope_login.headers["location"]

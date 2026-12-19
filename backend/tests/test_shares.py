@@ -234,6 +234,41 @@ def test_png_and_og_routes(client_and_db):
     assert og.content.startswith(b"\x89PNG\r\n\x1a\n")
 
 
+@pytest.mark.anyio
+async def test_png_rasterization_is_concurrency_capped(monkeypatch):
+    import asyncio
+    import threading
+    import time
+    from app.routes import shares as shares_mod
+
+    active = 0
+    peak = 0
+    lock = threading.Lock()
+
+    def fake_rasterize(svg):
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        time.sleep(0.05)
+        with lock:
+            active -= 1
+        return b"png"
+
+    async def fake_render_svg(doc, theme, size, sort_by, max_logos, shape):
+        return b"<svg/>"
+
+    monkeypatch.setattr(shares_mod, "_rasterize", fake_rasterize)
+    monkeypatch.setattr(shares_mod, "_render_svg", fake_render_svg)
+
+    docs = [{"share_id": f"s_test_{i}", "render_version": 1} for i in range(5)]
+    pngs = await asyncio.gather(
+        *(shares_mod._render_png(doc, "png", "paper", "web", "most-used", 100, "circle") for doc in docs)
+    )
+    assert pngs == [b"png"] * 5
+    assert peak <= 2
+
+
 def test_share_page_escapes_script_breakout_in_base_url():
     from app.routes.shares import _page_html
 

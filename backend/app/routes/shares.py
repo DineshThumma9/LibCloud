@@ -44,6 +44,7 @@ from app.export.themes import (
 )
 from app.storage import DepsDB
 from app.storage.render_cache import render_cache
+from app.services.abuse import enforce_share_rate_limit
 
 log = logging.getLogger(__name__)
 
@@ -51,6 +52,7 @@ router = APIRouter()
 
 RENDER_VERSION = 1
 MAX_SCENE_BYTES = 8_000_000
+_RASTERIZE_SEMAPHORE = asyncio.Semaphore(2)
 
 ThemeId = Literal["paper", "ink", "graph", "techy", "space"]
 SizeId = Literal["web", "readme", "social"]
@@ -249,7 +251,8 @@ async def _render_png(
     if cached is not None:
         return cached
     svg = await _render_svg(doc, theme, size, sort_by, max_logos, shape)
-    png = await asyncio.to_thread(_rasterize, svg)
+    async with _RASTERIZE_SEMAPHORE:
+        png = await asyncio.to_thread(_rasterize, svg)
     render_cache.set(key, png)
     return png
 
@@ -358,12 +361,14 @@ async def create_share_endpoint(
     background: BackgroundTasks,
     db: DepsDB = Depends(get_db),
 ):
+    enforce_share_rate_limit(request)
+
     share_id = _layout_id(req)
     doc = _build_doc(req, share_id)
 
-    # Respond immediately; the memory cache makes the share readable before
-    # the Mongo write completes.
-    background.add_task(db.upsert_share, doc)
+    # Persist and remember the share before responding so an immediate
+    # redirect or another worker can always resolve it.
+    await db.upsert_share(doc)
     background.add_task(_warm, doc)
 
     base = _base_url(request)
