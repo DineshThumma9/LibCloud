@@ -1,5 +1,5 @@
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 import logging
 import random
 import time
@@ -12,6 +12,10 @@ import httpx
 
 from app.config import settings
 from app.services.bucket import TokenBucket
+from app.services.github_quota import (
+    GitHubAccount, get_github_request_semaphore, get_github_search_bucket,
+    personal_github_token, resolve_github_account,
+)
 
 log = logging.getLogger(__name__)
 
@@ -70,10 +74,15 @@ class RateLimitedClient:
         max_retries: Optional[int] = None,
         backoff_base: Optional[float] = None,
         backoff_max: Optional[float] = None,
+        github_token: Optional[str] = None,
         **client_kwargs,
     ):
         self._client = httpx.AsyncClient(**client_kwargs)
         self._buckets = buckets if buckets is not None else {}
+        self._personal_token = personal_github_token(github_token)
+        self._github_account: GitHubAccount | None = None
+        self._github_account_checked = False
+        self._github_identity_lock = asyncio.Lock()
 
         effective_limits = limits if limits is not None else settings.effective_rate_limits()
         self._limits = {
@@ -115,12 +124,86 @@ class RateLimitedClient:
         key = (host or "").lower()
         bucket = self._buckets.pop(key, None)
         if bucket is None:
-            rate, burst = self._limits.get(key, self._default_limit)
+            limit_host = "api.github.com" if key == "api.github.com:identity" else key
+            rate, burst = self._limits.get(limit_host, self._default_limit)
             bucket = TokenBucket(capacity=burst, fill_rate=rate)
         self._buckets[key] = bucket
         while len(self._buckets) > self.MAX_BUCKETS:
             self._buckets.pop(next(iter(self._buckets)), None)
         return bucket
+
+    async def _github_context(self, url, kwargs) -> tuple[GitHubAccount | None, str]:
+        parsed = urlparse(str(url))
+        if parsed.hostname != "api.github.com":
+            return None, ""
+        path = parsed.path
+        resource = "graphql" if path == "/graphql" else "search" if path.startswith("/search/") else "core"
+
+        if not self._personal_token:
+            return None, resource
+        headers = httpx.Headers(self._client.headers)
+        headers.update(kwargs.get("headers") or {})
+        scheme, _, token = headers.get("Authorization", "").partition(" ")
+        if scheme.lower() != "bearer" or token != self._personal_token:
+            return None, resource
+
+        async with self._github_identity_lock:
+            if not self._github_account_checked:
+                # Verification traffic has its own small shared budget.
+                self._github_account = await resolve_github_account(
+                    self._client, self._personal_token, self._bucket("api.github.com:identity")
+                )
+                self._github_account_checked = True
+        return self._github_account, resource
+
+    async def _acquire_request(
+        self, bucket: TokenBucket, account: GitHubAccount | None, resource: str, method: str, url,
+    ) -> httpx.Response | None:
+        if account is not None:
+            blocked = account.blocked_response(resource, method, str(url))
+            if blocked is not None:
+                return blocked
+            await account.acquire(resource)
+            return account.blocked_response(resource, method, str(url))
+
+        if resource == "search":
+            await get_github_search_bucket().acquire()
+        await bucket.acquire()
+        return None
+
+    def _observe_github_response(
+        self, account: GitHubAccount | None, resource: str, response: httpx.Response,
+    ) -> None:
+        if account is None:
+            if resource == "search" and self._is_rate_limited(response):
+                retry_after = parse_retry_after(response.headers.get("Retry-After"))
+                if retry_after:
+                    get_github_search_bucket().block(min(retry_after, 60))
+            return
+
+        account.observe(resource, response.headers)
+        limited = self._is_rate_limited(response)
+        if response.is_stream_consumed and response.status_code == 403:
+            limited = limited or "rate limit" in response.text.lower()
+        if resource == "graphql" and response.status_code == 200 and response.is_stream_consumed:
+            try:
+                errors = response.json().get("errors") or []
+                limited = any(
+                    isinstance(error, dict) and (
+                        error.get("type") == "RATE_LIMITED"
+                        or "rate limit" in str(error.get("message", "")).lower()
+                    )
+                    for error in errors
+                )
+            except (ValueError, AttributeError):
+                pass
+
+        if limited and response.headers.get("X-RateLimit-Remaining") != "0":
+            retry_after = parse_retry_after(response.headers.get("Retry-After"))
+            # A short, explicit Retry-After can use the normal retry path.
+            # Otherwise stop subsequent calls until the secondary cooldown.
+            if retry_after is None or retry_after > self._backoff_max:
+                account.cooldown_until = max(account.cooldown_until, time.time() + (retry_after or 60))
 
     def _backoff(self, attempt: int) -> float:
         """Exponential backoff with full jitter, capped at backoff_max."""
@@ -159,21 +242,28 @@ class RateLimitedClient:
 
     async def request(self, method: str, url, **kwargs) -> httpx.Response:
         host = urlparse(str(url)).hostname or ""
-        bucket = self._bucket(host)
+        account, resource = await self._github_context(url, kwargs)
+        bucket = account.api if account is not None else self._bucket(host)
         response: Optional[httpx.Response] = None
 
         for attempt in range(self._max_retries + 1):
-            await bucket.acquire()
+            blocked = await self._acquire_request(bucket, account, resource, method, url)
+            if blocked is not None:
+                return blocked
 
             try:
-                response = await self._client.request(method, url, **kwargs)
+                async with get_github_request_semaphore() if resource else nullcontext():
+                    response = await self._client.request(method, url, **kwargs)
             except httpx.TransportError:
                 if attempt >= self._max_retries:
                     raise
                 await asyncio.sleep(self._backoff(attempt))
                 continue
 
+            self._observe_github_response(account, resource, response)
             if self._is_rate_limited(response):
+                if account is not None and account.blocked_response(resource, method, str(url)) is not None:
+                    return response
                 wait = self._retry_delay(response, attempt)
                 if wait is None:
                     log.warning(
@@ -223,26 +313,35 @@ class RateLimitedClient:
         while letting callers abort oversized downloads without buffering them.
         """
         host = urlparse(str(url)).hostname or ""
-        bucket = self._bucket(host)
+        account, resource = await self._github_context(url, kwargs)
+        bucket = account.api if account is not None else self._bucket(host)
         attempt = 0
         while True:
-            await bucket.acquire()
+            blocked = await self._acquire_request(bucket, account, resource, method, url)
+            if blocked is not None:
+                yield blocked
+                return
             try:
-                async with self._client.stream(method, url, **kwargs) as response:
-                    if self._is_rate_limited(response) and attempt < self._max_retries:
-                        wait = self._retry_delay(response, attempt)
-                        if wait is not None:
-                            log.warning(
-                                "Rate limited by %s (HTTP %d); pausing %.2fs",
-                                host or "unknown",
-                                response.status_code,
-                                wait,
-                            )
-                            bucket.block(wait)
-                            attempt += 1
-                            continue
-                    yield response
-                    return
+                async with get_github_request_semaphore() if resource else nullcontext():
+                    async with self._client.stream(method, url, **kwargs) as response:
+                        self._observe_github_response(account, resource, response)
+                        if account is not None and account.blocked_response(resource, method, str(url)) is not None:
+                            yield response
+                            return
+                        if self._is_rate_limited(response) and attempt < self._max_retries:
+                            wait = self._retry_delay(response, attempt)
+                            if wait is not None:
+                                log.warning(
+                                    "Rate limited by %s (HTTP %d); pausing %.2fs",
+                                    host or "unknown",
+                                    response.status_code,
+                                    wait,
+                                )
+                                bucket.block(wait)
+                                attempt += 1
+                                continue
+                        yield response
+                        return
             except httpx.TransportError:
                 if attempt >= self._max_retries:
                     raise

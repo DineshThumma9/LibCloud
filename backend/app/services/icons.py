@@ -1,4 +1,5 @@
 from app.services.ratelimit import RateLimitedClient, get_shared_rate_limit_buckets
+from app.services.github_quota import personal_github_token
 from app.jobs import JobManager
 import asyncio
 import logging
@@ -43,10 +44,15 @@ from app.sources import (
 log = logging.getLogger(__name__)
 
 _ICON_RESOLVE_SEMAPHORE: Optional[asyncio.Semaphore] = None
+_PERSONAL_ICON_RESOLVE_SEMAPHORE: Optional[asyncio.Semaphore] = None
 
 
-def get_icon_resolve_semaphore() -> asyncio.Semaphore:
-    global _ICON_RESOLVE_SEMAPHORE
+def get_icon_resolve_semaphore(personal: bool = False) -> asyncio.Semaphore:
+    global _ICON_RESOLVE_SEMAPHORE, _PERSONAL_ICON_RESOLVE_SEMAPHORE
+    if personal:
+        if _PERSONAL_ICON_RESOLVE_SEMAPHORE is None:
+            _PERSONAL_ICON_RESOLVE_SEMAPHORE = asyncio.Semaphore(settings.personal_max_concurrent_icon_resolves)
+        return _PERSONAL_ICON_RESOLVE_SEMAPHORE
     if _ICON_RESOLVE_SEMAPHORE is None:
         _ICON_RESOLVE_SEMAPHORE = asyncio.Semaphore(settings.max_concurrent_icon_resolves)
     return _ICON_RESOLVE_SEMAPHORE
@@ -85,6 +91,7 @@ class ImageResolver:
     ):
 
         self.cache = cache if cache is not None else get_db()
+        self.personal_access = personal_github_token(github_token) is not None
         self.url_cache: dict[str, str] = {}
         self.failed_icons: list[dict] = []
         self._seen_failed: set[str] = set()
@@ -111,6 +118,7 @@ class ImageResolver:
             buckets=get_shared_rate_limit_buckets(),
             timeout=timeout,
             headers=client_headers,
+            github_token=github_token,
         )
         self.ghc = GraphGithubClient(token=github_token, client=self.client)
         self.github_token = self.ghc.token
@@ -784,7 +792,7 @@ class ImageResolver:
             await self._emit_merged(merge)
 
         total = len(grouped)
-        semp = get_icon_resolve_semaphore()
+        semp = get_icon_resolve_semaphore(self.personal_access)
 
         async def task(i: int, entry: dict):
             async with semp:
@@ -802,7 +810,7 @@ class ImageResolver:
         theme: Optional[str] = None,
     ) -> list[tuple[str, str, int]]:
         """Consume packages from pkg_queue as repos finish scanning and resolve concurrently."""
-        semp = get_icon_resolve_semaphore()
+        semp = get_icon_resolve_semaphore(self.personal_access)
         seen_keys: set[str] = set()
         tasks: list[asyncio.Task] = []
         seq = 0

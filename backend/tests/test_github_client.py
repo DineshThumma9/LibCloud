@@ -279,3 +279,18 @@ async def test_github_rate_limit_error_including_graphql_partial_data(response):
         with pytest.raises(GitHubRateLimitError):
             await github.execute({"query": "{viewer{login}}"})
         assert github.rate_limited
+
+
+@pytest.mark.anyio
+async def test_insufficient_scopes_are_detected_in_partial_graphql_response():
+    from app.client import GitHubInsufficientScopesError
+
+    async with make_client(lambda req: httpx.Response(200, json={
+        "data": {"repository": {"dependencyGraphManifests": None}},
+        "errors": [
+            {"type": "INSUFFICIENT_SCOPES", "message": "The filename field requires public_repo"}
+        ],
+    })) as client:
+        github = GraphGithubClient(token="token", client=client)
+        with pytest.raises(GitHubInsufficientScopesError):
+            await github.execute({"query": "{repository{dependencyGraphManifests{nodes{filename}}}}"})

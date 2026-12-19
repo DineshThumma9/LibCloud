@@ -13,11 +13,15 @@ from typing import Callable, Iterable, Optional
 
 import httpx
 
-from app.client import GitHubAPIError, GitHubRateLimitError, GraphGithubClient, is_github_rate_limited
+from app.client import (
+    GitHubAPIError, GitHubInsufficientScopesError, GitHubRateLimitError,
+    GraphGithubClient, is_github_rate_limited,
+)
 from app.config import settings
 from app.constants import TARGETS, is_noise_pkg, slug_for
 from app.deps import get_db
 from app.jobs import JobManager, gather_scan_tasks
+from app.services.github_quota import personal_github_token
 from app.models import PKGInfo, merge_pkg_dicts
 from app.parsers import DependencyParser, cargo_workspace_names
 from app.queries import REPO_DEP_QUERY, REPOS_QUERY, build_batch_repo_dep_query
@@ -29,12 +33,17 @@ log = logging.getLogger(__name__)
 DEFAULT_REPO_LIMIT = 300
 
 _SCAN_SEMAPHORE: Optional[asyncio.Semaphore] = None
+_PERSONAL_SCAN_SEMAPHORE: Optional[asyncio.Semaphore] = None
 _SCAN_IGNORE_PARTS = frozenset({"node_modules", ".venv", "venv", ".git", "target"})
 _DOCKER_TARGETS = frozenset({"dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yaml"})
 
 
-def get_scan_semaphore() -> asyncio.Semaphore:
-    global _SCAN_SEMAPHORE
+def get_scan_semaphore(personal: bool = False) -> asyncio.Semaphore:
+    global _SCAN_SEMAPHORE, _PERSONAL_SCAN_SEMAPHORE
+    if personal:
+        if _PERSONAL_SCAN_SEMAPHORE is None:
+            _PERSONAL_SCAN_SEMAPHORE = asyncio.Semaphore(settings.personal_max_concurrent_repo_scans)
+        return _PERSONAL_SCAN_SEMAPHORE
     if _SCAN_SEMAPHORE is None:
         _SCAN_SEMAPHORE = asyncio.Semaphore(settings.max_concurrent_repo_scans)
     return _SCAN_SEMAPHORE
@@ -67,16 +76,19 @@ class GraphGithubAPI:
         cache: Optional[DepsDB] = None,
         scan_all: bool = False,
     ):
+        self.personal_access = personal_github_token(token) is not None
         self.token = token or os.environ.get("GITHUB_TOKEN")
         self.allow_fork = allow_fork
         self.username = username
-        self.ghc = GraphGithubClient(token=self.token, client=client)
+        self.ghc = GraphGithubClient(token=token, client=client)
         self.dep_db = cache if cache is not None else get_db()
         self.parser = DependencyParser()
         self.job_manager = job_manager 
         self.report_dir = Path(report_dir) if report_dir is not None else None
         self.repo_count = 0
         self.repo_limit = None if scan_all else DEFAULT_REPO_LIMIT
+        self._dependency_graph_available: bool | None = None
+        self._dependency_graph_probe_lock = asyncio.Lock()
         
 
     @property
@@ -659,6 +671,35 @@ class GraphGithubAPI:
         await self.dep_db.save_repo_deps(username=self.username, repo=repo, repo_sha=repo_sha, pkg_dic=pkg_dic)
         log.info("  └─ total: %d unique packages", len(pkg_dic))
 
+    async def _query_dependencies(self, payload: dict) -> dict | None:
+        """Discover whether the credential supports the dependency graph once."""
+        async def execute():
+            try:
+                result = await self.ghc.execute(payload)
+            except GitHubInsufficientScopesError:
+                if self._dependency_graph_available is not False:
+                    self._dependency_graph_available = False
+                    log.warning("GitHub token lacks dependency graph permissions; scanning repository files instead")
+                    if self.job_manager:
+                        await self.job_manager.emit("warn", {
+                            "code": "github_dependency_scope",
+                            "message": "GitHub dependency graph requires public_repo. Reconnect GitHub or use an appropriately scoped PAT for faster scans.",
+                        })
+                return None
+            if self._dependency_graph_available is not False:
+                self._dependency_graph_available = True
+            return result
+
+        if self._dependency_graph_available is None:
+            # Only the initial query probes scopes; other batches can proceed
+            # in parallel once its response establishes availability.
+            async with self._dependency_graph_probe_lock:
+                if self._dependency_graph_available is None:
+                    return await execute()
+        if self._dependency_graph_available is False:
+            return None
+        return await execute()
+
     async def fetch_repo_deps(
         self,
         repo: str,
@@ -693,7 +734,7 @@ class GraphGithubAPI:
             variables = {"owner": self.username, "repo": repo}
             dep_json = {"query": REPO_DEP_QUERY, "variables": variables}
             try:
-                result = await self.ghc.execute(dep_json)
+                result = await self._query_dependencies(dep_json)
             except GitHubAPIError as e:
                 if isinstance(e, GitHubRateLimitError) or e.status_code == 401:
                     raise
@@ -751,7 +792,7 @@ class GraphGithubAPI:
             log.info("Scanning dependencies across %d repos for %s", len(repos), self.username)
             log.info("=" * 60)
 
-            semp = get_scan_semaphore()
+            semp = get_scan_semaphore(self.personal_access)
             total_repos = len(repos)
 
             targets: list[tuple[int, str, str, int]] = []
@@ -799,7 +840,10 @@ class GraphGithubAPI:
                 item for item, cached_pkg in cache_results if cached_pkg is None
             ]
 
-            batch_size = max(1, int(getattr(settings, "github_graphql_batch_size", 10) or 10))
+            batch_size = (
+                settings.personal_github_graphql_batch_size if self.personal_access
+                else max(1, settings.github_graphql_batch_size)
+            )
             batches = [uncached[idx:idx + batch_size] for idx in range(0, len(uncached), batch_size)]
 
             async def scan_batch(batch: list[tuple[int, str, str, int]]) -> None:
@@ -808,7 +852,7 @@ class GraphGithubAPI:
                 )
                 try:
                     async with semp:
-                        batch_data = await self.ghc.execute(payload)
+                        batch_data = await self._query_dependencies(payload)
                 except GitHubAPIError as e:
                     if isinstance(e, GitHubRateLimitError) or e.status_code == 401:
                         raise

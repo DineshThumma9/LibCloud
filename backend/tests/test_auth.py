@@ -1,4 +1,5 @@
 from unittest.mock import AsyncMock, patch
+from urllib.parse import parse_qs, urlparse
 
 from fastapi.testclient import TestClient
 
@@ -30,8 +31,8 @@ def test_oauth_flow_and_scan_cookie_precedence(monkeypatch):
     login = client.get("/api/auth/github/login", follow_redirects=False)
     assert login.status_code == 307
     assert "https://github.com/login/oauth/authorize?" in login.headers["location"]
-    assert "scope=read%3Auser" in login.headers["location"]
-    assert "scope=repo" not in login.headers["location"]
+    scopes = parse_qs(urlparse(login.headers["location"]).query)["scope"][0].split()
+    assert set(scopes) == {"read:user", "public_repo"}
     state = client.cookies.get(STATE_COOKIE)
     assert state
 
@@ -117,3 +118,26 @@ def test_oauth_callback_redirects_to_frontend_url(monkeypatch):
 
     assert cb.status_code == 307
     assert cb.headers["location"] == "https://frontend.example"
+
+
+def test_public_oauth_login_requests_dependency_graph_scope(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+    from starlette.datastructures import URL
+    from app.routes.auth import github_login
+
+    monkeypatch.setattr(settings, "github_client_id", "client-id")
+    monkeypatch.setattr(settings, "github_client_secret", "client-secret")
+    monkeypatch.setattr(settings, "oauth_session_secret", "session-secret")
+    request = SimpleNamespace(
+        headers={},
+        url=URL("http://testserver/api/auth/github/login"),
+        url_for=lambda name: URL("http://testserver/api/auth/github/callback"),
+    )
+
+    public = asyncio.run(github_login(request))
+    private = asyncio.run(github_login(request, private=True))
+    public_scopes = parse_qs(urlparse(public.headers["location"]).query)["scope"][0].split()
+    private_scopes = parse_qs(urlparse(private.headers["location"]).query)["scope"][0].split()
+    assert set(public_scopes) == {"read:user", "public_repo"}
+    assert private_scopes == ["repo"]

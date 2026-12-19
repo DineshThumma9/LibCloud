@@ -3,7 +3,7 @@ import os
 import time
 from typing import Optional
 from app.reporting.attempts import record_attempt
-from app.services.ratelimit import RateLimitedClient
+from app.services.ratelimit import RateLimitedClient, get_shared_rate_limit_buckets
 
 log = logging.getLogger(__name__)
 
@@ -21,6 +21,13 @@ class GitHubAPIError(RuntimeError):
         self.status_code = status_code
         self.message = message
         super().__init__(message)
+
+
+class GitHubInsufficientScopesError(GitHubAPIError):
+    """GitHub denied part or all of the query due to token permissions."""
+
+    def __init__(self):
+        super().__init__("GitHub token lacks the required permissions.", status_code=200)
 
 
 class GitHubRateLimitError(GitHubAPIError):
@@ -68,7 +75,12 @@ class GraphGithubClient:
         self._headers = req_headers
         self._timeout = timeout
         self.rate_limited = False
-        self.client = client or RateLimitedClient(headers=req_headers, timeout=timeout)
+        self.client = client or RateLimitedClient(
+            headers=req_headers,
+            timeout=timeout,
+            buckets=get_shared_rate_limit_buckets(),
+            github_token=token,
+        )
 
     async def __aenter__(self):
         return self
@@ -126,6 +138,11 @@ class GraphGithubClient:
         ):
             self.rate_limited = True
             raise GitHubRateLimitError(response.status_code)
+        if any(
+            isinstance(err, dict) and err.get("type") == "INSUFFICIENT_SCOPES"
+            for err in errors
+        ):
+            raise GitHubInsufficientScopesError()
         if errors:
             log.warning("GraphQL errors: %s", errors)
             # Only NOT_FOUND errors are expected when probing missing users/repos.

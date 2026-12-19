@@ -711,11 +711,13 @@ def test_build_batch_repo_dep_query_aliases_and_variables():
 
 
 @pytest.mark.anyio
-async def test_fetch_all_repos_deps_batches_graphql_and_skips_cached(monkeypatch):
+@pytest.mark.parametrize("token, expected_calls", [(None, 2), ("tok-personal", 1)])
+async def test_fetch_all_repos_deps_batches_graphql_and_skips_cached(monkeypatch, token, expected_calls):
     from unittest.mock import AsyncMock
     from app.services.scanning import GraphGithubAPI
 
     monkeypatch.setattr("app.services.scanning.settings.github_graphql_batch_size", 2)
+    monkeypatch.setattr("app.services.scanning.settings.personal_github_graphql_batch_size", 4)
 
     repos = [
         {"name": f"repo-{i}", "defaultBranchRef": {"target": {"oid": f"sha-{i}"}}}
@@ -750,7 +752,7 @@ async def test_fetch_all_repos_deps_batches_graphql_and_skips_cached(monkeypatch
             }
         return data
 
-    api = GraphGithubAPI("test_user", token="tok-123")
+    api = GraphGithubAPI("test_user", token=token)
     api.fetch_all_user_repos = AsyncMock(return_value=repos)
     api.dep_db = type("StubDB", (), {
         "get_repo_deps": AsyncMock(side_effect=fake_get_cache),
@@ -763,8 +765,8 @@ async def test_fetch_all_repos_deps_batches_graphql_and_skips_cached(monkeypatch
     finally:
         await api.aclose()
 
-    # 1 cached + 4 uncached in batches of 2 -> 2 GraphQL calls
-    assert len(graphql_calls) == 2
+    # One cached repo; personal scans batch the four uncached repos together.
+    assert len(graphql_calls) == expected_calls
     assert pkg_dic["React"].count == 1
     assert pkg_dic["Axios"].count == 4
 
@@ -1026,3 +1028,32 @@ async def test_batch_rate_limit_does_not_fall_back_to_individual_scans():
         await api.aclose()
 
     api.fetch_repo_deps.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_dependency_scope_denied_only_probes_once(monkeypatch):
+    from app.client import GitHubInsufficientScopesError
+    from tests.helpers import make_api
+
+    monkeypatch.setattr("app.services.scanning.settings.github_graphql_batch_size", 2)
+    api, job_manager = make_api()
+    api.fetch_all_user_repos = AsyncMock(return_value=[
+        {"name": f"repo-{i}", "defaultBranchRef": {"target": {"oid": str(i)}}}
+        for i in range(5)
+    ])
+    api.ghc.execute = AsyncMock(side_effect=GitHubInsufficientScopesError())
+
+    async def fallback(repo, repo_sha, pkg_dic, disk_usage_kb=0):
+        pkg_dic["Axios"] = PKGInfo(count=1, dep_origin="ts", raw_names={"axios"})
+
+    api._fallback_scan_repo = AsyncMock(side_effect=fallback)
+    try:
+        packages = await api.fetch_all_repos_deps(export_csv=False)
+    finally:
+        await api.aclose()
+
+    assert api.ghc.execute.await_count == 1
+    assert api._fallback_scan_repo.await_count == 5
+    assert packages["Axios"].count == 5
+    warnings = [data for event, data in job_manager.events if event == "warn"]
+    assert [warning["code"] for warning in warnings] == ["github_dependency_scope"]

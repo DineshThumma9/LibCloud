@@ -12,8 +12,8 @@ from app.constants import is_generic_host
 from app.queries import IMAGE_QUERY
 from app.imaging import ImageProcessor
 from app.reporting.attempts import record_attempt
-from app.services.bucket import TokenBucket
-from app.services.ratelimit import parse_retry_after
+from app.services.github_quota import get_github_search_bucket
+from app.services.ratelimit import RateLimitedClient, parse_retry_after
 from app.sources.base import BaseStrategy
 from app.sources.favicon import FaviconStrategy
 
@@ -33,21 +33,6 @@ _GITHUB_SEARCH_LANGUAGES = {
     "kotlin": "kotlin",
     "ruby": "ruby",
 }
-
-_GITHUB_SEARCH_BUCKET: Optional[TokenBucket] = None
-_GITHUB_SEARCH_BUCKET_CONFIG: tuple[float, int] = (0.0, 0)
-
-
-def get_github_search_bucket() -> TokenBucket:
-    """Shared bucket for GitHub's separate Search API rate limit."""
-    global _GITHUB_SEARCH_BUCKET, _GITHUB_SEARCH_BUCKET_CONFIG
-    rps = max(0.001, float(settings.github_search_rps))
-    burst = max(1, int(settings.github_search_burst))
-    config = (rps, burst)
-    if _GITHUB_SEARCH_BUCKET is None or _GITHUB_SEARCH_BUCKET_CONFIG != config:
-        _GITHUB_SEARCH_BUCKET = TokenBucket(capacity=burst, fill_rate=rps)
-        _GITHUB_SEARCH_BUCKET_CONFIG = config
-    return _GITHUB_SEARCH_BUCKET
 
 # Org avatars for these owners are language/tooling logos, not package logos.
 GENERIC_AVATAR_ORGS = {"golang", "rust-lang", "rust-lang-nursery", "google", "golangci"}
@@ -412,8 +397,12 @@ class HeuristicStrategy(BaseStrategy):
                 query += f"+language:{language}"
             search_url = f"https://api.github.com/search/repositories?q={query}&sort=stars"
             gh_headers = self._get_github_headers()
-            search_bucket = get_github_search_bucket()
-            await search_bucket.acquire()
+            # The rate-limited client owns account-aware search throttling.
+            # Plain HTTP clients still use the shared search bucket.
+            search_bucket = None
+            if not isinstance(self.client, RateLimitedClient):
+                search_bucket = get_github_search_bucket()
+                await search_bucket.acquire()
             res_search = await self.client.get(search_url, headers=gh_headers)
             if res_search.status_code == 200:
                 items = res_search.json().get("items", [])
@@ -436,7 +425,7 @@ class HeuristicStrategy(BaseStrategy):
                 retry_after = parse_retry_after(
                     headers.get("Retry-After") or headers.get("retry-after")
                 )
-                if retry_after:
+                if retry_after and search_bucket is not None:
                     search_bucket.block(min(retry_after, 60.0))
                 log.warning("GitHub search rate limited (HTTP %d) for query %r", res_search.status_code, clean_name)
         except Exception as e:

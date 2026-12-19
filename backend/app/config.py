@@ -79,6 +79,9 @@ class Settings(BaseSettings):
     max_concurrent_repo_scans: int = 5
     max_concurrent_icon_resolves: int = 10
     github_graphql_batch_size: int = 5
+    personal_max_concurrent_repo_scans: int = Field(10, ge=1)
+    personal_max_concurrent_icon_resolves: int = Field(20, ge=1)
+    personal_github_graphql_batch_size: int = Field(10, ge=1)
     large_repo_disk_usage_kb: int = 15_000
     max_tarball_bytes: int = 15 * 1024 * 1024
     # Hard caps for untrusted page assets so a tarpit or huge asset cannot
@@ -119,6 +122,9 @@ class Settings(BaseSettings):
     # core 5,000/hour quota that api.github.com normally runs under.
     github_search_rps: float = 0.4
     github_search_burst: int = 3
+    personal_github_rps: float = Field(4.0, gt=0)
+    personal_github_burst: int = Field(10, ge=1)
+    github_max_concurrent_requests: int = Field(30, ge=1, le=100)
     rate_limit_max_retries: int = 3
     rate_limit_backoff_base_seconds: float = 1.0
     rate_limit_backoff_max_seconds: float = 30.0
