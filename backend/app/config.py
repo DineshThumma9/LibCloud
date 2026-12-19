@@ -115,6 +115,10 @@ class Settings(BaseSettings):
     rate_limit_overrides: dict[str, list[float]] = Field(default_factory=dict)
     rate_limit_default_rps: float = 10.0
     rate_limit_default_burst: int = 10
+    # GitHub Search API has its own 30 requests/minute cap, separate from the
+    # core 5,000/hour quota that api.github.com normally runs under.
+    github_search_rps: float = 0.4
+    github_search_burst: int = 3
     rate_limit_max_retries: int = 3
     rate_limit_backoff_base_seconds: float = 1.0
     rate_limit_backoff_max_seconds: float = 30.0

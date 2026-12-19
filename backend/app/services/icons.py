@@ -123,8 +123,15 @@ class ImageResolver:
         catalog_store = getattr(self.cache, "catalog_store", None)
         self.iconlib = IconLib(self.client, self.processor, self.url_cache, catalog_store=catalog_store)
         self.registry = RegistryStrategy(self.client, self.processor, self.url_cache)
-        self.github = HeuristicStrategy(self.client, self.processor, self.github_token, self.url_cache, self.ghc)
         self.favicon = FaviconStrategy(self.client, self.processor, self.url_cache)
+        self.github = HeuristicStrategy(
+            self.client,
+            self.processor,
+            self.github_token,
+            self.url_cache,
+            self.ghc,
+            favicon=self.favicon,
+        )
         for strategy in (self.iconlib, self.github, self.favicon):
             strategy.accept_image = self._accept_image
 
@@ -485,7 +492,7 @@ class ImageResolver:
         # Search fallback if registry metadata had missing/placeholder URLs
         if not (links.github_owner and links.github_repo):
             await wait_scan_done()
-            search_match = await self.github.search_repo(pkg_name)
+            search_match = await self.github.search_repo(pkg_name, dep_origin)
             if search_match:
                 owner, repo, custom_domain = search_match
                 links.github_owner = owner

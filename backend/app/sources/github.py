@@ -7,13 +7,47 @@ from urllib.parse import quote, quote_plus, unquote, urlparse
 from bs4 import BeautifulSoup
 import httpx
 from app.client import GitHubAPIError, GraphGithubClient
+from app.config import settings
 from app.constants import is_generic_host
 from app.queries import IMAGE_QUERY
 from app.imaging import ImageProcessor
 from app.reporting.attempts import record_attempt
-from app.sources.base import BaseStrategy, GOOGLE_FAVICON_URL
+from app.services.bucket import TokenBucket
+from app.services.ratelimit import parse_retry_after
+from app.sources.base import BaseStrategy
+from app.sources.favicon import FaviconStrategy
 
 log = logging.getLogger(__name__)
+
+# Map ecosystems to GitHub repository language filters for Search API queries.
+_GITHUB_SEARCH_LANGUAGES = {
+    "py": "python",
+    "python": "python",
+    "ts": "javascript",
+    "js": "javascript",
+    "javascript": "javascript",
+    "rust": "rust",
+    "rs": "rust",
+    "go": "go",
+    "java": "java",
+    "kotlin": "kotlin",
+    "ruby": "ruby",
+}
+
+_GITHUB_SEARCH_BUCKET: Optional[TokenBucket] = None
+_GITHUB_SEARCH_BUCKET_CONFIG: tuple[float, int] = (0.0, 0)
+
+
+def get_github_search_bucket() -> TokenBucket:
+    """Shared bucket for GitHub's separate Search API rate limit."""
+    global _GITHUB_SEARCH_BUCKET, _GITHUB_SEARCH_BUCKET_CONFIG
+    rps = max(0.001, float(settings.github_search_rps))
+    burst = max(1, int(settings.github_search_burst))
+    config = (rps, burst)
+    if _GITHUB_SEARCH_BUCKET is None or _GITHUB_SEARCH_BUCKET_CONFIG != config:
+        _GITHUB_SEARCH_BUCKET = TokenBucket(capacity=burst, fill_rate=rps)
+        _GITHUB_SEARCH_BUCKET_CONFIG = config
+    return _GITHUB_SEARCH_BUCKET
 
 # Org avatars for these owners are language/tooling logos, not package logos.
 GENERIC_AVATAR_ORGS = {"golang", "rust-lang", "rust-lang-nursery", "google", "golangci"}
@@ -151,15 +185,18 @@ class HeuristicStrategy(BaseStrategy):
         github_token: Optional[str] = None,
         url_cache: Optional[dict[str, str]] = None,
         ghc: Optional[GraphGithubClient] = None,
+        favicon: Optional[FaviconStrategy] = None,
     ):
         super().__init__(client, processor, url_cache)
         self.github_token = github_token
         self.ghc = ghc or GraphGithubClient(token=github_token)
+        self.favicon = favicon or FaviconStrategy(client, processor, self.url_cache)
         self.github_avatar_url = "https://github.com/{owner}.png?size=128"
         self.github_identicon_url = "https://github.com/identicons/{owner}.png?size=128"
         self.gh_cache: dict[str, str] = {}
         self._tree_cache: dict[str, Optional[tuple[str, str]]] = {}
-        self._search_cache: dict[str, Optional[tuple[str, str, Optional[str]]]] = {}
+        self._search_cache: dict[tuple[str, str], Optional[tuple[str, str, Optional[str]]]] = {}
+        self._homepage_domains: dict[tuple[str, str], str] = {}
         self._resolved_repos: dict[tuple[str, str], tuple[str, str]] = {}
 
     def _record_canonical_repo(self, orig_owner: str, orig_repo: str, full_name: str) -> tuple[str, str]:
@@ -255,56 +292,16 @@ class HeuristicStrategy(BaseStrategy):
                 if cache_key in self._tree_cache:
                     return self._tree_cache[cache_key]
             tree = response.json().get("tree", [])
-            noise = {
-                "tests", "test", "__test__", "__tests__", "fixture", "fixtures",
-                "vendor", "node_modules", "examples", "example", "example-app",
-                "demos", "demo", "fonts", "font",
-            }
-
-            clean_repo = eff_repo.lower().replace("-", "").replace("_", "")
             candidates: list[tuple[int, str]] = []
-
             for item in tree:
                 if item.get("type") != "blob":
                     continue
-                path = item["path"]
-                path_lower = path.lower()
-                if not path_lower.endswith((".svg", ".png", ".ico", ".webp")):
-                    continue
-                parts = set(path_lower.split("/"))
-                if parts & noise:
-                    continue
-                diagram_noise = (
-                    "diagram", "flowchart", "request", "architecture", "screenshot",
-                    "preview", "workflow", "overview", "schema", "banner", "header",
-                    "benchmark", "anchor", "sample", "sponsor", "sponsors", "sponsorkit",
-                    "glyphicons", "backicon", "mapboxgl-ctrl-logo", "logout", "logon",
-                )
-                if any(term in path_lower for term in diagram_noise):
-                    continue
+                path = item.get("path", "")
+                score = _asset_score(path, eff_repo)
+                if score > 0:
+                    candidates.append((score, path))
 
-                filename = path_lower.split("/")[-1]
-                clean_filename = filename.replace("-", "").replace("_", "")
-
-                name_score = 0
-                if clean_repo in clean_filename:
-                    name_score += 60
-                elif "logo" in filename:
-                    name_score += 40
-                elif "icon" in filename or "brand" in filename:
-                    name_score += 30
-                elif "favicon" in filename:
-                    name_score += 15
-
-                # Must have semantic match with repo, logo, icon, brand, or favicon
-                if name_score == 0:
-                    continue
-
-                format_score = 50 if path_lower.endswith(".svg") else (20 if path_lower.endswith(".png") else 5)
-                score = name_score + format_score
-                candidates.append((score, path))
-
-            candidates.sort(key=lambda x: (x[0], -len(x[1])), reverse=True)
+            candidates.sort(key=lambda x: (-x[0], len(x[1]), x[1]))
             for _, image_path in candidates[:5]:
                 raw_url = f"https://raw.githubusercontent.com/{eff_owner}/{eff_repo}/HEAD/{image_path}"
                 icon = await self._fetch_image(raw_url)
@@ -345,6 +342,11 @@ class HeuristicStrategy(BaseStrategy):
             eff_owner, eff_repo = self._record_canonical_repo(
                 owner, repo, data.get("nameWithOwner") or ""
             )
+            homepage = data.get("homepageUrl") or ""
+            homepage_domain = urlparse(homepage).netloc
+            if not homepage_domain or is_generic_host(homepage_domain):
+                homepage_domain = ""
+            self._homepage_domains[(eff_owner.lower(), eff_repo.lower())] = homepage_domain
             targets = ["logo_root", "logo_assets", "logo_docs", "logo_github"]
             for target in targets:
                 dest = data.get(target)
@@ -379,22 +381,13 @@ class HeuristicStrategy(BaseStrategy):
                         log.info("✓ Icon hit for %r via custom OpenGraph (%s)", pkg_name or repo, og_url)
                         return icon, "github_opengraph", og_url
 
-            # Use only the site's real favicon. Guessed /logo.svg paths produce
-            # generic 404 pages and unrelated site chrome on many homepages.
-            homepage = data.get("homepageUrl")
-            if homepage:
-                domain = urlparse(homepage).netloc
-                if domain and not is_generic_host(domain):
-                    fav_url = GOOGLE_FAVICON_URL.format(domain=domain)
-                    icon = await self._fetch_image(fav_url)
-                    if icon:
-                        log.info("✓ Icon hit for %r via homepage favicon (%s)", pkg_name or repo, domain)
-                        return icon, "homepage_favicon", fav_url
-
         return None
 
-    async def search_repo(self, pkg_name: str) -> Optional[tuple[str, str, Optional[str]]]:
+    async def search_repo(
+        self, pkg_name: str, dep_origin: str = ""
+    ) -> Optional[tuple[str, str, Optional[str]]]:
         """Search GitHub for repositories when registry metadata has missing/placeholder URLs. Returns (owner, repo, homepage_domain)."""
+        cache_key: tuple[str, str] = ("", "")
         try:
             bare_name = pkg_name.split(":")[-1]
             if bare_name.startswith("@") and "/" in bare_name:
@@ -402,11 +395,18 @@ class HeuristicStrategy(BaseStrategy):
             clean_name = bare_name.split("@")[0].strip().lower()
             if not clean_name:
                 return None
-            if clean_name in self._search_cache:
-                return self._search_cache[clean_name]
+            language = _GITHUB_SEARCH_LANGUAGES.get((dep_origin or "").strip().lower(), "")
+            cache_key = (clean_name, language)
+            if cache_key in self._search_cache:
+                return self._search_cache[cache_key]
 
-            search_url = f"https://api.github.com/search/repositories?q={quote_plus(clean_name)}+in:name&sort=stars"
+            query = f"{quote_plus(clean_name)}+in:name"
+            if language:
+                query += f"+language:{language}"
+            search_url = f"https://api.github.com/search/repositories?q={query}&sort=stars"
             gh_headers = self._get_github_headers()
+            search_bucket = get_github_search_bucket()
+            await search_bucket.acquire()
             res_search = await self.client.get(search_url, headers=gh_headers)
             if res_search.status_code == 200:
                 items = res_search.json().get("items", [])
@@ -421,13 +421,19 @@ class HeuristicStrategy(BaseStrategy):
                             if parsed_hp and not is_generic_host(parsed_hp):
                                 custom_domain = parsed_hp
                         res = (owner, repo, custom_domain)
-                        self._search_cache[clean_name] = res
+                        self._search_cache[cache_key] = res
                         return res
             elif res_search.status_code in (403, 429):
+                headers = getattr(res_search, "headers", None) or {}
+                retry_after = parse_retry_after(
+                    headers.get("Retry-After") or headers.get("retry-after")
+                )
+                if retry_after:
+                    search_bucket.block(min(retry_after, 60.0))
                 log.warning("GitHub search rate limited (HTTP %d) for query %r", res_search.status_code, clean_name)
         except Exception as e:
             log.debug("GitHub search fallback failed for %s: %s", pkg_name, e)
-        self._search_cache[clean_name] = None
+        self._search_cache[cache_key] = None
         return None
 
     async def resolve_avatar(self, owner: str, pkg_name: str = "") -> Optional[tuple[str, str, str]]:
@@ -458,24 +464,35 @@ class HeuristicStrategy(BaseStrategy):
         return icon, "github_org_avatar", avatar_url
 
     async def resolve(self, owner: str, repo: str, pkg_name: str = "") -> Optional[tuple[str, str, str]]:
-        """Resolves package to icon via GitHub explore topics, GraphQL probes, OpenGraph, or tree assets."""
-        # 1. Topics
+        """Resolves package to icon via GitHub GraphQL probes, topics, tree assets, or homepage favicon."""
+        self._homepage_domains.pop((owner.lower(), repo.lower()), None)
+
+        # 1. GraphQL probes against the actual repository
+        res_gql = await self.resolve_graphql(owner, repo, pkg_name)
+        eff_owner, eff_repo = self.canonical_repo(owner, repo)
+        homepage_domain = self._homepage_domains.pop(
+            (eff_owner.lower(), eff_repo.lower()), ""
+        )
+        if res_gql:
+            return res_gql
+
+        # 2. Topics (name-only fallback)
         topic_name = _topic_name(pkg_name, repo)
         if topic_name:
             res_topic = await self.resolve_topics(topic_name)
             if res_topic:
                 return res_topic
 
-        # 2. GraphQL probes
-        res_gql = await self.resolve_graphql(owner, repo, pkg_name)
-        if res_gql:
-            return res_gql
-
         # 3. Git Tree scan (using canonical owner/repo if GraphQL reported a move)
-        eff_owner, eff_repo = self.canonical_repo(owner, repo)
         res_tree = await self.fetch_logo_candidates(eff_owner, eff_repo)
         if res_tree:
             icon, url = res_tree
             return icon, "github_repo_tree", url
+
+        # 4. Homepage favicon only after repo assets, preferring homepage SVGs
+        if homepage_domain:
+            res_fav = await self.favicon.resolve_domain(homepage_domain, pkg_name)
+            if res_fav:
+                return res_fav
 
         return None

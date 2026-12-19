@@ -19,6 +19,10 @@ log = logging.getLogger(__name__)
 # Public detail kinds exposed by the dashboard and ops API.
 DETAIL_KINDS = ("resolved", "failures", "no_logo", "unnormalized", "filtered", "validation", "attempts")
 
+# Attempt rows are high-volume telemetry (one per outbound probe per package),
+# so let MongoDB expire them instead of growing the collection forever.
+ATTEMPT_TTL_SECONDS = 14 * 24 * 60 * 60
+
 _SEARCH_FIELDS = {
     "resolved": ("norm_name", "slug"),
     "failures": ("norm_name", "raw_name", "slug_tried", "reason"),
@@ -145,6 +149,11 @@ class RunStore(BaseStore):
             await self.no_logo.create_index([("username", 1), ("norm_name", 1)])
             await self.attempts.create_index("run_id")
             await self.attempts.create_index([("username", 1), ("package", 1)])
+            await self.attempts.create_index(
+                "created_at",
+                expireAfterSeconds=ATTEMPT_TTL_SECONDS,
+                name="idx_run_attempts_ttl",
+            )
             self._mark_db_ok()
             self._indexes_ready = True
         except Exception as e:
@@ -183,6 +192,7 @@ class RunStore(BaseStore):
             "started_at": run.started_at,
         }
         self._remember_run(run.run_id, doc)
+        await self.ensure_indexes()
         await self._upsert_run(doc)
 
         details = {
@@ -487,8 +497,14 @@ class RunStore(BaseStore):
         if not self._db_available:
             return
         collection = getattr(self, kind)
+        created_at = datetime.now(timezone.utc)
         docs = [
-            {**row, "run_id": run.run_id, "username": run.username}
+            {
+                **row,
+                "run_id": run.run_id,
+                "username": run.username,
+                **({"created_at": created_at} if kind == "attempts" else {}),
+            }
             for row in rows
         ]
         try:

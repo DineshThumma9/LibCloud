@@ -62,29 +62,32 @@ class IconStore(BaseStore):
 
     async def get_icon_entry(self, slug: str) -> Optional[tuple[str, str]]:
         key = slug.strip().lower()
-        if self._db_available:
-            try:
-                doc = await self.collection.find_one({"_id": key})
-                self._mark_db_ok()
-                if doc:
-                    icon_uri = doc.get("icon_uri")
-                    source_url = doc.get("source_url", "")
-                    if icon_uri:
-                        self._remember(key, icon_uri, source_url)
-                        log.info("⚡ [Cache HIT: MongoDB] Icon for %r", key)
-                        return icon_uri, source_url
-                self._mem_icons.pop(key, None)
-                self._mem_urls.pop(key, None)
-                return None
-            except Exception as e:
-                self._warn_db(e)
+        # Hot icons (React, Docker, Python, ...) should resolve from the local
+        # LRU without an Atlas round-trip on every scan.
         if key in self._mem_icons:
             icon_uri = self._mem_icons[key]
             source_url = self._mem_urls.get(key, "")
             self._remember(key, icon_uri, source_url)
             log.info("⚡ [Cache HIT: Memory] Icon for %r", key)
             return icon_uri, source_url
-        return None
+        if not self._db_available:
+            return None
+        try:
+            doc = await self.collection.find_one({"_id": key})
+            self._mark_db_ok()
+            if doc:
+                icon_uri = doc.get("icon_uri")
+                source_url = doc.get("source_url", "")
+                if icon_uri:
+                    self._remember(key, icon_uri, source_url)
+                    log.info("⚡ [Cache HIT: MongoDB] Icon for %r", key)
+                    return icon_uri, source_url
+            self._mem_icons.pop(key, None)
+            self._mem_urls.pop(key, None)
+            return None
+        except Exception as e:
+            self._warn_db(e)
+            return None
 
     async def delete_icon(self, slug: str):
         key = slug.strip().lower()
@@ -172,12 +175,10 @@ class IconStore(BaseStore):
         if not self._db_available:
             return
         try:
-            await self.miss_collection.delete_many({
-                "$or": [
-                    {"_id": key},
-                    {"_id": {"$regex": f"{re.escape(suffix)}$"}},
-                ]
-            })
+            await self.miss_collection.delete_one({"_id": key})
+            delete_many = getattr(self.miss_collection, "delete_many", None)
+            if delete_many is not None:
+                await delete_many({"_id": {"$regex": f"{re.escape(suffix)}$"}})
             self._mark_db_ok()
         except Exception as e:
             self._warn_db(e)

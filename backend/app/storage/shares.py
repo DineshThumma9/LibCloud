@@ -22,6 +22,17 @@ class ShareStore(BaseStore):
         super().__init__(db)
         self.collection = db["shares"]
         self._mem_shares: dict[str, dict] = {}
+        self._indexes_ready = False
+
+    async def ensure_indexes(self):
+        if self._indexes_ready or not self._db_available:
+            return
+        try:
+            await self.collection.create_index("share_id", unique=True)
+            self._mark_db_ok()
+            self._indexes_ready = True
+        except Exception as e:
+            self._warn_db(e)
 
     def _remember(self, share_id: str, doc: dict) -> dict:
         """Store a share in the bounded in-memory LRU cache."""
@@ -32,6 +43,7 @@ class ShareStore(BaseStore):
         self._remember(share_id, doc)
         if not self._db_available:
             return share_id
+        await self.ensure_indexes()
         try:
             await self.collection.update_one(
                 {"share_id": share_id},
@@ -48,6 +60,7 @@ class ShareStore(BaseStore):
             return self._remember(share_id, self._mem_shares[share_id])
         if not self._db_available:
             return None
+        await self.ensure_indexes()
         try:
             doc = await self.collection.find_one({"share_id": share_id})
             self._mark_db_ok()
@@ -75,6 +88,7 @@ class ShareStore(BaseStore):
             return
         try:
             await self.collection.drop()
+            self._indexes_ready = False
             self._mark_db_ok()
         except Exception as e:
             self._warn_db(e)

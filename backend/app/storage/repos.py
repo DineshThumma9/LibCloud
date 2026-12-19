@@ -14,6 +14,17 @@ class RepoStore(BaseStore):
         super().__init__(db)
         self.collection = db["repos"]
         self._mem_repos: dict[str, dict] = {}
+        self._indexes_ready = False
+
+    async def ensure_indexes(self):
+        if self._indexes_ready or not self._db_available:
+            return
+        try:
+            await self.collection.create_index("user_repo", unique=True)
+            self._mark_db_ok()
+            self._indexes_ready = True
+        except Exception as e:
+            self._warn_db(e)
 
     async def get_repo_deps(self, username: str, repo: str, repo_sha: str):
         user_repo_key = f"{username}/{repo}"
@@ -28,6 +39,7 @@ class RepoStore(BaseStore):
         if not self._db_available:
             return None
 
+        await self.ensure_indexes()
         try:
             doc = await self.collection.find_one({"user_repo": user_repo_key})
             self._mark_db_ok()
@@ -61,6 +73,7 @@ class RepoStore(BaseStore):
         )
         if not self._db_available:
             return pkg_dic
+        await self.ensure_indexes()
         try:
             await self.collection.update_one(
                 {"user_repo": user_repo_key},
@@ -79,6 +92,7 @@ class RepoStore(BaseStore):
             return
         try:
             await self.collection.drop()
+            self._indexes_ready = False
             self._mark_db_ok()
         except Exception as e:
             self._warn_db(e)

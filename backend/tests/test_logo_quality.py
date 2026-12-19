@@ -75,9 +75,9 @@ async def test_generic_graphql_icon_falls_through_to_readme(tmp_path):
     assert method == "github_readme"
     assert url == "https://raw.githubusercontent.com/acme/river-tree/HEAD/assets/river-tree-logo.svg"
     assert resolver.ml_stats["generic_rejected"] == 1
-    assert len(calls) == 2
-    assert calls[0].startswith("https://raw.githubusercontent.com/github/explore/main/topics/")
-    assert calls[1] == "https://raw.githubusercontent.com/acme/river-tree/HEAD/assets/river-tree-logo.svg"
+    assert calls == [
+        "https://raw.githubusercontent.com/acme/river-tree/HEAD/assets/river-tree-logo.svg"
+    ]
 
 
 def test_generic_placeholder_learning_requires_independent_families():
