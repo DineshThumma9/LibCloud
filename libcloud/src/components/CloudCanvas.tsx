@@ -179,7 +179,10 @@ export function CloudCanvas({
   };
 
   return (
-    <div className="relative flex w-full flex-grow items-center justify-center overflow-hidden h-[calc(100vh-130px)]">
+    <div
+      className="relative flex w-full flex-none items-center justify-center overflow-hidden max-sm:min-h-52 sm:flex-1"
+      style={{ "--canvas-aspect": `${width} / ${height}` } as CSSProperties}
+    >
       {logos.length === 0 ? (
         isLoading && statusText ? (
           <StatusBadge text={statusText} variant="center" progress={progress} />
@@ -194,8 +197,8 @@ export function CloudCanvas({
           <svg
             ref={graphRef}
             viewBox={`0 0 ${width} ${height}`}
-            className="h-full w-full select-none"
-            style={{ display: "block", ...presetCssVars(preset) } as CSSProperties}
+            className="block h-full w-full select-none max-sm:h-auto max-sm:[aspect-ratio:var(--canvas-aspect)]"
+            style={presetCssVars(preset) as CSSProperties}
           >
             <style>{`
               .logo-node { cursor: pointer; }

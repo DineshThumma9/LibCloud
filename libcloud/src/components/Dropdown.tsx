@@ -52,11 +52,11 @@ export function Dropdown<T extends string>({
   if (!current) return null;
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="relative w-full min-w-0 sm:w-auto">
       <button
         type="button"
         onClick={() => setOpen((previous) => !previous)}
-        className={`flex h-9 items-center gap-2 rounded-lg border bg-surface pl-2.5 pr-2 text-sm text-ink transition hover:border-accent/60 cursor-pointer ${
+        className={`flex h-9 w-full items-center justify-between gap-2 rounded-lg border bg-surface pl-2.5 pr-2 text-sm text-ink transition hover:border-accent/60 cursor-pointer sm:w-auto sm:justify-start ${
           open ? "border-accent" : "border-line"
         }`}
         aria-haspopup="listbox"
@@ -73,7 +73,7 @@ export function Dropdown<T extends string>({
             {current.icon}
           </span>
         )}
-        <span className="max-w-[9rem] truncate">{current.label}</span>
+        <span className="min-w-0 flex-1 truncate text-left sm:max-w-[9rem] sm:flex-none">{current.label}</span>
         <ChevronDown
           className={`h-3.5 w-3.5 text-muted transition-transform ${
             open ? "rotate-180" : ""

@@ -67,8 +67,8 @@ export function ScanControls({
   };
 
   return (
-    <>
-      <div className="relative flex w-56 items-center">
+    <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:contents">
+      <div className="relative col-start-1 row-start-1 flex min-w-0 items-center sm:w-56">
         <GithubIcon className="pointer-events-none absolute left-3 h-4 w-4 text-muted" />
         <input
           className={`${inputClass} h-9 pl-9`}
@@ -81,7 +81,7 @@ export function ScanControls({
         />
       </div>
 
-      <div className="group relative flex h-9 items-center rounded-lg border border-line bg-canvas p-0.5 text-xs font-medium" role="group" aria-label="Repository scan scope" aria-describedby="repo-scope-hint">
+      <div className="group relative col-start-1 row-start-2 flex h-9 items-center justify-self-start rounded-lg border border-line bg-canvas p-0.5 text-xs font-medium" role="group" aria-label="Repository scan scope" aria-describedby="repo-scope-hint">
         {[
           { all: false, label: "300 recent" },
           { all: true, label: "All repos" },
@@ -104,7 +104,7 @@ export function ScanControls({
 
       <button
         type="button"
-        className={`h-9 min-w-[120px] rounded-lg px-4 font-semibold shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+        className={`col-start-2 row-start-1 h-9 min-w-[112px] rounded-lg px-4 font-semibold shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
           isLoading
             ? "bg-rose-600 text-white hover:bg-rose-500"
             : "bg-accent text-accent-ink hover:opacity-90"
@@ -118,7 +118,7 @@ export function ScanControls({
       <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
 
       <div
-        className="group relative flex h-9 items-center rounded-lg border border-line bg-canvas transition focus-within:border-accent hover:border-accent/60"
+        className="group relative col-start-2 row-start-2 flex h-9 items-center justify-self-end rounded-lg border border-line bg-canvas transition focus-within:border-accent hover:border-accent/60"
         title="Max logos (1–500)"
       >
         <Hash className="pointer-events-none ml-2.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
@@ -182,6 +182,6 @@ export function ScanControls({
           </button>
         </div>
       </div>
-    </>
+    </div>
   );
 }

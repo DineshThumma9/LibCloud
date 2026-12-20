@@ -198,7 +198,7 @@ function App() {
     <div
       data-theme={preset.id}
       style={presetCssVars(preset) as CSSProperties}
-      className="flex min-h-screen flex-col bg-canvas text-ink transition-colors duration-200"
+      className="flex min-h-dvh flex-col bg-canvas text-ink transition-colors duration-200"
     >
       <Toaster richColors position="top-right" theme={preset.dark ? 'dark' : 'light'} />
 

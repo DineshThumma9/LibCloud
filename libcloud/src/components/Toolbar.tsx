@@ -102,8 +102,8 @@ export function Toolbar({
   const size = SIZES[sizeId];
 
   return (
-    <section className="flex flex-col items-center gap-1.5 p-3">
-      <div className="flex w-full flex-wrap items-center justify-center gap-2">
+    <section className="flex flex-col items-center gap-2 p-2.5 sm:gap-1.5 sm:p-3">
+      <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
         <ScanControls
           username={username}
           maxCount={maxCount}
@@ -117,12 +117,14 @@ export function Toolbar({
           onAbort={onAbort}
         />
 
-        <PresetDropdown value={presetId} onChange={onPresetChange} />
-        <SizeDropdown value={sizeId} onChange={onSizeChange} />
-        <ShapeDropdown value={chipShape} onChange={onChipShapeChange} />
-        <SortDropdown value={sort} onChange={onSortChange} />
+        <div className="grid w-full grid-cols-2 gap-2 sm:contents">
+          <PresetDropdown value={presetId} onChange={onPresetChange} />
+          <SizeDropdown value={sizeId} onChange={onSizeChange} />
+          <ShapeDropdown value={chipShape} onChange={onChipShapeChange} />
+          <SortDropdown value={sort} onChange={onSortChange} />
+        </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:contents">
           <SettingsPopover
             open={openSettings}
             showMissingLogos={showMissingLogos}
