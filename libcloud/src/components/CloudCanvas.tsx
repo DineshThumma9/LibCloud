@@ -180,7 +180,7 @@ export function CloudCanvas({
 
   return (
     <div
-      className="relative flex w-full flex-none items-center justify-center overflow-hidden max-sm:min-h-52 sm:flex-1"
+      className="relative flex w-full flex-none items-center justify-center overflow-hidden max-sm:min-h-52 sm:min-h-0 sm:flex-1"
       style={{ "--canvas-aspect": `${width} / ${height}` } as CSSProperties}
     >
       {logos.length === 0 ? (

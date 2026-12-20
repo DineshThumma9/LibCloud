@@ -117,14 +117,12 @@ export function Toolbar({
           onAbort={onAbort}
         />
 
-        <div className="grid w-full grid-cols-2 gap-2 sm:contents">
+        <div className="flex w-full items-center justify-between gap-2 sm:contents">
           <PresetDropdown value={presetId} onChange={onPresetChange} />
           <SizeDropdown value={sizeId} onChange={onSizeChange} />
           <ShapeDropdown value={chipShape} onChange={onChipShapeChange} />
           <SortDropdown value={sort} onChange={onSortChange} />
-        </div>
 
-        <div className="flex w-full items-center gap-2 sm:contents">
           <SettingsPopover
             open={openSettings}
             showMissingLogos={showMissingLogos}
