@@ -129,6 +129,39 @@ def test_oauth_callback_redirects_to_frontend_url(monkeypatch):
     assert cb.headers["cache-control"] == "no-store"
 
 
+def test_oauth_callback_sanitizes_malformed_redirect_url(monkeypatch):
+    monkeypatch.setattr(settings, "github_client_id", "client-id")
+    monkeypatch.setattr(settings, "github_client_secret", "client-secret")
+    monkeypatch.setattr(settings, "oauth_session_secret", "session-secret")
+    monkeypatch.setattr(
+        settings,
+        "frontend_url",
+        "https://frontend.example\n" + " " * 160 + "OPS_USER=admin",
+    )
+
+    client = TestClient(app)
+    login = client.get("/api/auth/github/login", follow_redirects=False)
+    state = client.cookies.get(STATE_COOKIE)
+    assert login.status_code == 307 and state
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {"access_token": "gho_oauth_token"}
+
+    with patch("app.routes.auth.httpx.AsyncClient.post", new=AsyncMock(return_value=FakeResponse())):
+        cb = client.get(
+            f"/api/auth/github/callback?code=abc&state={state}",
+            follow_redirects=False,
+        )
+
+    assert cb.status_code == 200
+    assert 'content="0;url=https://frontend.example"' in cb.text
+    assert "OPS_USER" not in cb.text
+    assert "ops_user" not in cb.text.lower()
+
+
 def test_oauth_callback_falls_back_to_public_url_for_redirect(monkeypatch):
     monkeypatch.setattr(settings, "github_client_id", "client-id")
     monkeypatch.setattr(settings, "github_client_secret", "client-secret")

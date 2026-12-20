@@ -11,7 +11,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from app.config import settings
+from app.config import sanitize_public_url, settings
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 log = logging.getLogger(__name__)
@@ -52,8 +52,9 @@ def _is_https(request: Request) -> bool:
 
 
 def _callback_uri(request: Request) -> str:
-    if settings.app_public_url:
-        return f"{settings.app_public_url.strip().rstrip('/')}/api/auth/github/callback"
+    public_url = sanitize_public_url(settings.app_public_url)
+    if public_url:
+        return f"{public_url}/api/auth/github/callback"
     url = request.url_for("github_callback")
     forwarded_host = request.headers.get("x-forwarded-host")
     if forwarded_host:
@@ -65,7 +66,7 @@ def _callback_uri(request: Request) -> str:
 
 def _post_oauth_redirect() -> str:
     for candidate in (settings.frontend_url, settings.app_public_url):
-        destination = (candidate or "").strip().rstrip("/")
+        destination = sanitize_public_url(candidate)
         if destination:
             return destination
     return "/"

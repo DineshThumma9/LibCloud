@@ -1,7 +1,9 @@
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings
@@ -35,6 +37,32 @@ DEFAULT_RATE_LIMITS: dict[str, list[float]] = {
     "pypi.org": [10.0, 10],
     "rubygems.org": [5.0, 5],
 }
+
+
+_HOSTNAME_RE = re.compile(r"^[A-Za-z0-9.-]+$")
+
+
+def sanitize_public_url(value: Any) -> str:
+    """Return a clean http(s) base URL, ignoring accidentally pasted extra lines."""
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    # Environment editors sometimes receive pasted multi-line values. Keep the
+    # first URL token instead of leaking trailing text into redirects.
+    candidate = raw.split(None, 1)[0]
+    try:
+        parts = urlsplit(candidate)
+    except ValueError:
+        return ""
+    if parts.scheme not in {"http", "https"} or not parts.netloc or not parts.hostname:
+        return ""
+    if parts.username or parts.password:
+        return ""
+    host = parts.hostname
+    if ":" not in host and not _HOSTNAME_RE.fullmatch(host):
+        return ""
+    path = parts.path.rstrip("/")
+    return urlunsplit((parts.scheme, parts.netloc, path, "", ""))
 
 
 def _coerce_rate_limits(value: Any) -> dict[str, list[float]]:
@@ -157,7 +185,7 @@ class Settings(BaseSettings):
     @field_validator("app_public_url", "frontend_url", mode="before")
     @classmethod
     def normalize_public_url(cls, v):
-        return str(v or "").strip().rstrip("/")
+        return sanitize_public_url(v)
 
     @field_validator(
         "github_client_id",

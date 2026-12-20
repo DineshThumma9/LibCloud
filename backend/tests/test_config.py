@@ -54,3 +54,14 @@ def test_oauth_credentials_are_trimmed():
     assert settings.github_client_id == "client-id"
     assert settings.github_client_secret == "client-secret"
     assert settings.oauth_session_secret is None
+
+
+def test_public_urls_ignore_pasted_extra_env_lines():
+    settings = config_mod.Settings(
+        frontend_url="https://frontend.example\n" + " " * 160 + "OPS_USER=admin",
+        app_public_url="https://public.example/",
+    )
+    assert settings.frontend_url == "https://frontend.example"
+    assert settings.app_public_url == "https://public.example"
+    assert config_mod.sanitize_public_url("not-a-url") == ""
+    assert config_mod.sanitize_public_url("https://host.example%20ops_user=admin") == ""
