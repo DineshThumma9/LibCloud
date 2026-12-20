@@ -40,8 +40,15 @@ function App() {
   useEffect(() => {
     try { sessionStorage.removeItem(OAUTH_SCAN_KEY) } catch { /* Storage may be unavailable. */ }
     let active = true
-    getOAuthStatus().then((status) => { if (active) setOAuth(status) })
-    return () => { active = false }
+    const refreshOAuthStatus = () => {
+      getOAuthStatus().then((status) => { if (active) setOAuth(status) })
+    }
+    refreshOAuthStatus()
+    window.addEventListener('pageshow', refreshOAuthStatus)
+    return () => {
+      active = false
+      window.removeEventListener('pageshow', refreshOAuthStatus)
+    }
   }, [])
 
   const logosMap = useCloudStore((s) => s.logos)

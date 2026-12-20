@@ -43,3 +43,14 @@ def test_real_env_var_not_overwritten_by_dotenv(monkeypatch):
     finally:
         monkeypatch.delenv("MONGO_DB_NAME", raising=False)
         importlib.reload(config_mod)
+
+
+def test_oauth_credentials_are_trimmed():
+    settings = config_mod.Settings(
+        github_client_id="  client-id  ",
+        github_client_secret="\tclient-secret\n",
+        oauth_session_secret="   ",
+    )
+    assert settings.github_client_id == "client-id"
+    assert settings.github_client_secret == "client-secret"
+    assert settings.oauth_session_secret is None

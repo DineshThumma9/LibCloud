@@ -86,8 +86,10 @@ Copy `backend/.env.example` to `backend/.env` (do not create `backend/app/.env`)
 | `MONGO_URI` | built from `MONGO_HOST`/`MONGO_PORT` | MongoDB connection string. If unreachable, stores fall back to memory with a 30s retry cooldown. |
 | `MONGO_DB_NAME` | `my_mongodb` | Database name. |
 | `OPS_USER` / `OPS_PASSWORD` | empty | Enable the `/ops` dashboard. If either is empty, `/api/ops/*` returns `503`. |
-| `FRONTEND_URL` | empty | Extra allowed CORS origin. Only needed for split frontend/backend origins. |
+| `FRONTEND_URL` | empty | Extra allowed CORS origin and post-OAuth redirect target. Falls back to `APP_PUBLIC_URL` when unset. |
 | `APP_PUBLIC_URL` | empty | Browser-facing base URL for share links, README Markdown, and GitHub OAuth callbacks (no trailing slash). Set to your public domain in production. |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | empty | GitHub OAuth app credentials for the Connect GitHub button. Whitespace is trimmed on load. |
+| `OAUTH_SESSION_SECRET` | empty | Long random secret used to encrypt the OAuth session cookie. Required to enable GitHub OAuth. |
 | `MAX_CONCURRENT_REPO_SCANS` | `5` | Parallel repository scans. |
 | `MAX_CONCURRENT_ICON_RESOLVES` | `10` | Shared-access icon lookup pool. |
 | `GITHUB_GRAPHQL_BATCH_SIZE` | `5` | Shared-access repositories per dependency query. |
@@ -107,7 +109,7 @@ Copy `backend/.env.example` to `backend/.env` (do not create `backend/app/.env`)
 
 PNG/OG rendering uses the vendored `resvg-py` wheel (no system libraries required), so share images work on managed platforms without `librsvg2-bin`; if `rsvg-convert` is installed it is kept as a local fallback.
 
-The frontend uses relative paths, so the simplest production setup serves it from the same origin as the API (or rewrites `/libcloud`, `/api`, and `/s/` via `libcloud/vercel.json`). `FRONTEND_URL` configures CORS and the destination after a successful OAuth connection. API requests use the configured proxy or rewrites.
+The frontend uses relative paths, so the simplest production setup serves it from the same origin as the API (or rewrites `/libcloud`, `/api`, and `/s/` via `libcloud/vercel.json`). `FRONTEND_URL` configures CORS and the destination after a successful OAuth connection, falling back to `APP_PUBLIC_URL` and then `/`. API requests use the configured proxy or rewrites.
 
 For GitHub OAuth behind a reverse proxy, set `APP_PUBLIC_URL` to the public frontend origin and register `<APP_PUBLIC_URL>/api/auth/github/callback` in the GitHub OAuth app. Start the connection from that same origin so the browser sends its OAuth state cookie on the callback.
 

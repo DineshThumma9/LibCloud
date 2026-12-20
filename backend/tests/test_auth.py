@@ -126,6 +126,38 @@ def test_oauth_callback_redirects_to_frontend_url(monkeypatch):
     assert cb.status_code == 200
     assert "location" not in cb.headers
     assert 'content="0;url=https://frontend.example"' in cb.text
+    assert cb.headers["cache-control"] == "no-store"
+
+
+def test_oauth_callback_falls_back_to_public_url_for_redirect(monkeypatch):
+    monkeypatch.setattr(settings, "github_client_id", "client-id")
+    monkeypatch.setattr(settings, "github_client_secret", "client-secret")
+    monkeypatch.setattr(settings, "oauth_session_secret", "session-secret")
+    monkeypatch.setattr(settings, "frontend_url", "")
+    monkeypatch.setattr(settings, "app_public_url", "https://public.example/")
+
+    client = TestClient(app, base_url="https://public.example")
+    login = client.get("/api/auth/github/login", follow_redirects=False)
+    state = client.cookies.get(STATE_COOKIE)
+    assert login.status_code == 307 and state
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {"access_token": "gho_oauth_token"}
+
+    with patch("app.routes.auth.httpx.AsyncClient.post", new=AsyncMock(return_value=FakeResponse())):
+        cb = client.get(
+            f"/api/auth/github/callback?code=abc&state={state}",
+            follow_redirects=False,
+        )
+
+    assert cb.status_code == 200
+    assert 'content="0;url=https://public.example"' in cb.text
+    status = client.get("/api/auth/status")
+    assert status.headers["cache-control"] == "no-store"
+    assert status.json() == {"enabled": True, "connected": True}
 
 
 def test_oauth_uses_public_callback_behind_proxy(monkeypatch):

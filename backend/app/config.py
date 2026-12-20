@@ -159,6 +159,18 @@ class Settings(BaseSettings):
     def normalize_public_url(cls, v):
         return str(v or "").strip().rstrip("/")
 
+    @field_validator(
+        "github_client_id",
+        "github_client_secret",
+        "oauth_session_secret",
+        mode="before",
+    )
+    @classmethod
+    def strip_oauth_credentials(cls, v):
+        if v is None:
+            return None
+        return str(v).strip() or None
+
     def effective_rate_limits(self) -> dict[str, tuple[float, int]]:
         """Default host limits with RATE_LIMIT_OVERRIDES applied."""
         limits = {host: (float(rate), int(burst)) for host, (rate, burst) in self.rate_limits.items()}

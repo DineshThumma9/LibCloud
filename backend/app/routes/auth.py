@@ -53,7 +53,7 @@ def _is_https(request: Request) -> bool:
 
 def _callback_uri(request: Request) -> str:
     if settings.app_public_url:
-        return f"{settings.app_public_url.rstrip('/')}/api/auth/github/callback"
+        return f"{settings.app_public_url.strip().rstrip('/')}/api/auth/github/callback"
     url = request.url_for("github_callback")
     forwarded_host = request.headers.get("x-forwarded-host")
     if forwarded_host:
@@ -61,6 +61,14 @@ def _callback_uri(request: Request) -> str:
     if _is_https(request) and url.scheme != "https":
         url = url.replace(scheme="https")
     return str(url)
+
+
+def _post_oauth_redirect() -> str:
+    for candidate in (settings.frontend_url, settings.app_public_url):
+        destination = (candidate or "").strip().rstrip("/")
+        if destination:
+            return destination
+    return "/"
 
 
 @router.get("/status")
@@ -73,7 +81,10 @@ async def oauth_status(request: Request):
             settings.oauth_session_secret or "",
         )
     )
-    return {"enabled": enabled, "connected": connected}
+    return JSONResponse(
+        {"enabled": enabled, "connected": connected},
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.get("/github/login")
@@ -148,7 +159,7 @@ async def github_callback(
     if not token:
         raise HTTPException(status_code=400, detail="Failed to obtain GitHub token")
 
-    redirect_to = (settings.frontend_url or "").strip().rstrip("/") or "/"
+    redirect_to = _post_oauth_redirect()
     destination = escape(redirect_to, quote=True)
     # The callback passes through external proxies. Return an HTML navigation
     # so the browser can continue after receiving the OAuth session cookies.
@@ -174,6 +185,6 @@ async def github_callback(
 
 @router.post("/disconnect")
 async def disconnect():
-    resp = JSONResponse({"ok": True})
+    resp = JSONResponse({"ok": True}, headers={"Cache-Control": "no-store"})
     resp.delete_cookie(COOKIE_NAME)
     return resp

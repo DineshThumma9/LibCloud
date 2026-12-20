@@ -90,6 +90,7 @@ export async function getOAuthStatus(): Promise<OAuthStatus> {
   try {
     const response = await fetch("/api/auth/status", {
       credentials: "include",
+      cache: "no-store",
     });
     if (!response.ok) return { enabled: false, connected: false };
     const data = (await response.json()) as Partial<OAuthStatus>;
